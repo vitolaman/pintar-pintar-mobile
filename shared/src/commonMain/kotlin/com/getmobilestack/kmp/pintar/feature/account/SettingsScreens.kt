@@ -257,7 +257,7 @@ internal fun passwordStrength(password: String): Triple<String, Float, BadgeTone
     if (password.any(Char::isUpperCase) && password.any(Char::isLowerCase)) score++
     if (password.any { !it.isLetterOrDigit() }) score++
     return when {
-        score <= 2 -> Triple("lemah", 0.3f, BadgeTone.Red)
+        score <= 1 -> Triple("lemah", 0.3f, BadgeTone.Red)
         score <= 3 -> Triple("sedang", 0.6f, BadgeTone.Amber)
         else -> Triple("kuat", 1f, BadgeTone.Green)
     }
