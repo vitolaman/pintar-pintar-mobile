@@ -30,6 +30,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowUpDown
@@ -73,12 +75,19 @@ private val fileFormats = listOf("pdf" to "PDF", "dwg" to "DWG", "excel" to "Exc
 
 private fun typeOf(value: String?): CatalogType = CatalogType.entries.firstOrNull { it.apiValue == value } ?: CatalogType.ALL
 
+/** Keeps the loaded catalog across navigation, so returning from a product keeps results and scroll position. */
+private class ExploreModel(initial: CatalogState) : ViewModel() {
+    var state by mutableStateOf(initial)
+    var loadedKey: List<Any?>? = null
+}
+
 @Composable
 fun ExploreScreen(route: ExploreRoute) {
     val app = LocalApp.current
     val loader = remember { CatalogLoader(app.graph.catalog) }
-    var state by remember { mutableStateOf(CatalogState(type = typeOf(route.type), category = route.category, loading = true)) }
-    var query by rememberSaveable { mutableStateOf("") }
+    val model = viewModel { ExploreModel(CatalogState(type = typeOf(route.type), category = route.category, loading = true)) }
+    var state by model::state
+    var query by rememberSaveable { mutableStateOf(model.state.search) }
     var showFilters by remember { mutableStateOf(false) }
     val categories = rememberLoad { app.graph.catalog.getCategories() }
     val session by app.session.session.collectAsState()
@@ -89,8 +98,10 @@ fun ExploreScreen(route: ExploreRoute) {
     // Reload from page 1 whenever a filter changes; the search text is debounced.
     val filterKey = listOf(state.type, state.category, state.subcategory, state.level, state.fileFormat, state.sort, state.search, reload)
     LaunchedEffect(filterKey) {
+        if (model.loadedKey == filterKey && state.items.isNotEmpty()) return@LaunchedEffect
         state = state.copy(loading = true, error = false)
         state = loader.load(state)
+        if (!state.error) model.loadedKey = filterKey
     }
     LaunchedEffect(query) {
         delay(400)
