@@ -65,7 +65,7 @@ enum class ProductKind(val apiPath: String, val sitePath: String) {
 }
 
 data class ProductReference(val id: String, val kind: ProductKind) {
-    fun websiteUrl(): String = "https://pintarpintar.id/${kind.sitePath}/${id.encodeURLPathPart()}"
+    fun websiteUrl(): String = com.getmobilestack.kmp.pintar.app.WebConfig.url("${kind.sitePath}/${id.encodeURLPathPart()}")
 }
 
 interface ProductDetailRepository {

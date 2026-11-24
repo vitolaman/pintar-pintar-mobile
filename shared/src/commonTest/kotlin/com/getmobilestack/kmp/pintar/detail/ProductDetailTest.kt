@@ -16,7 +16,7 @@ class ProductDetailTest {
     fun `class and bootcamp both use the class API but different website routes`() {
         assertEquals("classes", ProductKind.CLASS.apiPath)
         assertEquals("classes", ProductKind.BOOTCAMP.apiPath)
-        assertEquals("https://pintarpintar.id/bootcamp/123", ProductReference("123", ProductKind.BOOTCAMP).websiteUrl())
+        assertEquals(com.getmobilestack.kmp.pintar.app.WebConfig.BASE_URL + "/bootcamp/123", ProductReference("123", ProductKind.BOOTCAMP).websiteUrl())
         assertEquals(ProductKind.DIGITAL, ProductKind.fromApiType("digital"))
         assertNull(ProductKind.fromApiType("unknown"))
     }
