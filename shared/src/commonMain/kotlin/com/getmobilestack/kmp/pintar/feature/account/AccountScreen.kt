@@ -93,7 +93,7 @@ fun AccountScreen() {
     val profile by app.session.profile.collectAsState()
     val learning = rememberLoad(session?.token) { session?.token?.let { app.graph.account.getLearning(it) } ?: emptyList() }
 
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
                 if (session == null) SignedOutHero() else ProfileHero(profile, (learning.state as? Load.Ready)?.value)

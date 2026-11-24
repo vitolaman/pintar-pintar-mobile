@@ -88,6 +88,7 @@ import com.getmobilestack.kmp.pintar.designsystem.discountPercent
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
 import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
+import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
@@ -261,7 +262,7 @@ private fun AboutTab(d: ProductDetail, isBootcamp: Boolean) {
             PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 8.dp)) {
                 Column {
                     PpText("Jadwal Sesi Live", Pp.type.h3, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), heading = true)
-                    d.meetings.forEach { m -> PpListRow(m.title, subtitle = listOfNotNull(m.date?.let { formatDate(it) }, m.time).joinToString(" · ").ifBlank { null }, icon = Lucide.Video, tone = BadgeTone.Red) }
+                    d.meetings.forEach { m -> PpListRow(m.title, subtitle = listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { null }, icon = Lucide.Video, tone = BadgeTone.Red) }
                 }
             }
         }

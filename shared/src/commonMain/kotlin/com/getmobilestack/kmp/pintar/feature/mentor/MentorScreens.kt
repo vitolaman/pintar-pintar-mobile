@@ -92,6 +92,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
+import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
@@ -106,7 +107,7 @@ fun MentorHomeScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
     val dashboard = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorDashboard(it) } ?: error("Belum masuk") }
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
                 PpHero {
@@ -167,7 +168,7 @@ private fun MentorHomeContent(data: MentorDashboard) {
                         Column(Modifier.weight(1f)) {
                             Text(session.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(session.classTitle, style = Pp.type.sm, color = Pp.colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(formatDate(session.date), session.time?.let { "$it WIB" }).joinToString(" · "), style = Pp.type.xs, color = Pp.colors.primary)
+                            Text(listOfNotNull(formatDate(session.date), session.time?.let { formatWibTime(it) }).joinToString(" · "), style = Pp.type.xs, color = Pp.colors.primary)
                         }
                     }
                 }
@@ -439,7 +440,7 @@ fun MentorAccountScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
     val mentor = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorProfile(it) } }
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
                 PpHero {

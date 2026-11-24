@@ -102,7 +102,7 @@ private fun AuthHero(title: String, subtitle: String, showBack: Boolean) {
 /** Scrollable auth layout: hero plus a card lifted over its rounded bottom edge. */
 @Composable
 private fun AuthLayout(title: String, subtitle: String, showBack: Boolean = true, footer: @Composable () -> Unit = {}, card: @Composable () -> Unit) {
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
             AuthHero(title, subtitle, showBack)
             PpCard(Modifier.padding(horizontal = 16.dp).offset(y = (-40).dp).fillMaxWidth().staggerIn(1), padding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {

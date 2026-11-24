@@ -73,6 +73,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
+import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
@@ -257,7 +258,7 @@ private fun BootcampHeader(meetings: List<LearningMeeting>, onOpen: (LearningMee
             Text(next.title, style = Pp.type.title, color = Color.White)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Lucide.CalendarClock, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Text(listOfNotNull(next.date?.let { formatDate(it) }, next.time?.take(5)?.replace(':', '.')?.plus(" WIB")).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
+                Text(listOfNotNull(next.date?.let { formatDate(it) }, next.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
             }
             val live = safeLearningUrl(next.liveUrl)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -363,7 +364,7 @@ private fun MeetingsTab(meetings: List<LearningMeeting>, isBootcamp: Boolean, on
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(meeting.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull(meeting.date?.let { formatDate(it) }, meeting.time?.take(5)?.replace(':', '.')?.plus(" WIB")).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.xs, color = Pp.colors.text2)
+                        Text(listOfNotNull(meeting.date?.let { formatDate(it) }, meeting.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.xs, color = Pp.colors.text2)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PpBadge(if (completed) "Selesai" else "Akan datang", if (completed) BadgeTone.Neutral else BadgeTone.Blue)
                             attendanceLabel(meeting.attendanceStatus)?.let { (label, tone) -> PpBadge(label, tone) }

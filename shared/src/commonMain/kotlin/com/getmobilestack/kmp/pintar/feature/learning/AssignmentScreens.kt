@@ -73,6 +73,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
+import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
@@ -411,7 +412,7 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                             data.course?.let { Text(it.title, style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f)) }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Lucide.CalendarClock, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                Text(listOfNotNull(m.date?.let { formatDate(it) }, m.time?.take(5)?.replace(':', '.')?.plus(" WIB")).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
+                                Text(listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
                             }
                             val mentors = data.mentorNames.ifEmpty { listOfNotNull(m.mentor?.name) }
                             if (mentors.isNotEmpty()) Text("Mentor: ${mentors.joinToString(", ")}", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f))

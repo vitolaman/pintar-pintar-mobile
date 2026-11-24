@@ -132,7 +132,7 @@ fun HomeScreen() {
     val list = rememberLazyListState()
     val heroScroll by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 1000f } }
 
-    PpScreen(lightStatusIcons = heroScroll < 600f || Pp.colors.isDark) {
+    PpScreen {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
                 val continueItem = (learning.state as? Load.Ready)?.value?.firstOrNull { it.progress < 100 } ?: (learning.state as? Load.Ready)?.value?.firstOrNull()

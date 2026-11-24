@@ -95,7 +95,7 @@ fun PromoScreen() {
     val busy = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
 
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
             item(key = "hero") {
                 PpHero {

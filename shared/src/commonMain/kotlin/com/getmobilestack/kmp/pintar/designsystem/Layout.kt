@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +36,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +52,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,11 +65,38 @@ import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 
-/** Screen background with status bar padding handled by the top bar or hero. */
+/** Tracks whether a [PpHero] is on screen so [PpScreen] can choose status bar icons and the scrim. */
+private class HeroTracker {
+    var present by androidx.compose.runtime.mutableStateOf(false)
+    var visible by androidx.compose.runtime.mutableStateOf(false)
+}
+
+private val LocalHeroTracker = androidx.compose.runtime.staticCompositionLocalOf<HeroTracker?> { null }
+
+/**
+ * Screen container. Status bar icons are light while a blue [PpHero] is under them and follow the theme otherwise;
+ * once the hero scrolls away a scrim backs the status bar. Pass explicit values for screens with custom covers.
+ */
 @Composable
-fun PpScreen(modifier: Modifier = Modifier, lightStatusIcons: Boolean = Pp.colors.isDark, content: @Composable BoxScope.() -> Unit) {
-    SystemBarsEffect(lightStatusIcons)
-    Box(modifier.fillMaxSize().background(Pp.colors.bg), content = content)
+fun PpScreen(
+    modifier: Modifier = Modifier,
+    lightStatusIcons: Boolean? = null,
+    statusBarScrim: Boolean? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val tracker = androidx.compose.runtime.remember { HeroTracker() }
+    val heroShown = tracker.present && tracker.visible
+    SystemBarsEffect(lightStatusIcons ?: (Pp.colors.isDark || heroShown))
+    val scrim = statusBarScrim ?: (tracker.present && !tracker.visible)
+    androidx.compose.runtime.CompositionLocalProvider(LocalHeroTracker provides tracker) {
+        Box(modifier.fillMaxSize().background(Pp.colors.bg)) {
+            content()
+            // Backs the status bar once scrolled content would otherwise run under the clock and icons.
+            androidx.compose.animation.AnimatedVisibility(scrim, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+                Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Pp.colors.bg.copy(alpha = 0.94f)))
+            }
+        }
+    }
 }
 
 /** Entrance used for list items and sections: rise 14dp and fade in, staggered by [index] (design B `.stagger`). */
@@ -117,7 +148,20 @@ fun PpHero(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(bottomStart = bottomRadius, bottomEnd = bottomRadius)
-    Box(modifier.fillMaxWidth().clip(shape).background(Pp.colors.hero)) {
+    val tracker = LocalHeroTracker.current
+    val statusBarPx = WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
+    androidx.compose.runtime.DisposableEffect(tracker) {
+        tracker?.present = true
+        tracker?.visible = true
+        onDispose { tracker?.visible = false }
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coords -> tracker?.visible = coords.boundsInWindow().bottom > statusBarPx + 8 }
+            .clip(shape)
+            .background(Pp.colors.hero),
+    ) {
         if (image != null || imageUrl != null) {
             Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.22f }) {
                 image?.invoke() ?: PpRemoteImage(imageUrl, null, Modifier.fillMaxSize())

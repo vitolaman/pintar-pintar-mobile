@@ -61,7 +61,7 @@ fun HelpScreen() {
     var category by rememberSaveable { mutableIntStateOf(-1) }
     var feedback by remember { mutableStateOf(false) }
 
-    PpScreen(lightStatusIcons = true) {
+    PpScreen {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item(key = "hero") {
                 PpHero {
