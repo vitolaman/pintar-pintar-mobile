@@ -12,7 +12,7 @@ fun NavGraphBuilder.merchantGraph() {
     screen<MerchantBalanceRoute> { MerchantBalanceScreen() }
     screen<MerchantMoreRoute> { PlaceholderScreen("Lainnya", showBack = false) }
     screen<MerchantClassRoute> { entry -> MerchantClassScreen(entry.toRoute()) }
-    screen<MerchantClassEditRoute> { PlaceholderScreen("Kelas") }
+    screen<MerchantClassEditRoute> { entry -> MerchantClassEditScreen(entry.toRoute()) }
     screen<MerchantCustomersRoute> { PlaceholderScreen("Pelanggan") }
     screen<MerchantAnalyticsRoute> { PlaceholderScreen("Analitik") }
 }
