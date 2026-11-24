@@ -137,7 +137,7 @@ fun CommunityScreen(repository: CommunityRepository, imageUploader: AvatarUpload
                 }
                 items(groups, key = { "group-${it.id}" }) { entry -> Card(Modifier.fillMaxWidth().clickable { group = entry; retry++ }) { Row(Modifier.padding(12.dp)) {
                     entry.imageUrl?.let { AsyncImage(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
-                    Column(Modifier.padding(start = 8.dp)) { Text(entry.name, fontWeight = FontWeight.SemiBold); Text("${entry.memberCount} anggota · ${entry.membership}"); Text(entry.description) }
+                    Column(Modifier.padding(start = 8.dp)) { Text(entry.name, fontWeight = FontWeight.SemiBold); Text("${entry.memberCount} anggota · ${entry.membership}"); Text(entry.description.orEmpty()) }
                 } } }
                 if (moreGroups) item { OutlinedButton(enabled = !loading, onClick = {
                     loading = true
@@ -152,7 +152,7 @@ fun CommunityScreen(repository: CommunityRepository, imageUploader: AvatarUpload
             } else {
                 val selected = group!!
                 item {
-                    Text(selected.description); Text("${selected.memberCount} anggota · ${selected.membership}")
+                    Text(selected.description.orEmpty()); Text("${selected.memberCount} anggota · ${selected.membership}")
                     when (selected.membership) {
                         "member" -> OutlinedButton(enabled = !loading, onClick = { if (token != null) mutate { repository.leave(token, selected.id); group = null } }) { Text("Keluar Grup") }
                         "none" -> Button(enabled = !loading, onClick = { if (token == null) onSignIn() else mutate { repository.join(token, selected.id) } }) { Text(if (selected.access == "request") "Ajukan Bergabung" else "Gabung Grup") }

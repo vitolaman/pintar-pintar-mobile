@@ -21,8 +21,8 @@ import kotlinx.serialization.json.Json
 @Serializable data class Job(
     val id: String,
     val title: String,
-    val location: String,
-    val salary: String,
+    val location: String? = null,
+    val salary: String? = null,
     val requirements: String,
     val skills: List<String> = emptyList(),
     val merchant: JobMerchant,

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 
 @Serializable data class BundleItem(val id: String, val type: String, val title: String, val price: Double, @SerialName("is_available") val available: Boolean = true)
 @Serializable data class Bundle(
-    val id: String, val title: String, val description: String, val merchant: Merchant,
+    val id: String, val title: String, val description: String? = null, val merchant: Merchant,
     val items: List<BundleItem>, val price: Double, @SerialName("original_price") val originalPrice: Double,
     @SerialName("cover_url") val coverUrl: String? = null, @SerialName("discount_percent") val discountPercent: Int = 0,
 )

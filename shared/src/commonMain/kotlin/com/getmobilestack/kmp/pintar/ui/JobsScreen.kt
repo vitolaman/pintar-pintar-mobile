@@ -77,7 +77,7 @@ fun JobsScreen(repository: JobsRepository, applicationRepository: JobApplication
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(current.merchant.name, fontWeight = FontWeight.SemiBold)
                 Text("${current.location} · ${current.contractType} · ${current.workType}")
-                Text(current.salary)
+                Text(current.salary ?: "Gaji tidak dicantumkan")
                 Text("Persyaratan", fontWeight = FontWeight.Bold)
                 Text(current.requirements)
                 if (current.skills.isNotEmpty()) Text("Keahlian: ${current.skills.joinToString(", ")}")
@@ -129,7 +129,7 @@ fun JobsScreen(repository: JobsRepository, applicationRepository: JobApplication
                         Text(job.title, fontWeight = FontWeight.Bold)
                         Text(job.merchant.name)
                         Text("${job.location} · ${job.workType}")
-                        Text(job.salary, color = MaterialTheme.colorScheme.primary)
+                        Text(job.salary ?: "Gaji tidak dicantumkan", color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

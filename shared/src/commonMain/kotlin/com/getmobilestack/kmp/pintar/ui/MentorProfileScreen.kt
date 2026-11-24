@@ -25,7 +25,7 @@ fun MentorProfileScreen(token: String, repository: DashboardRepository, onBack: 
     LaunchedEffect(token, retry) {
         loading = true; error = null
         try {
-            val value = repository.mentorProfile(token); profile = value; phone = value.phone; headline = value.headline.orEmpty(); bio = value.bio.orEmpty(); skills = value.skills.joinToString(", "); experience = value.experienceYears.toString(); education = value.education; portfolio = value.portfolioUrl.orEmpty(); linkedin = value.linkedinUrl
+            val value = repository.mentorProfile(token); profile = value; phone = value.phone.orEmpty(); headline = value.headline.orEmpty(); bio = value.bio.orEmpty(); skills = value.skills.joinToString(", "); experience = value.experienceYears?.toString().orEmpty(); education = value.education.orEmpty(); portfolio = value.portfolioUrl.orEmpty(); linkedin = value.linkedinUrl.orEmpty()
         } catch (e: CancellationException) { throw e }
         catch (e: AccountApiException) { error = e.message }
         catch (_: Exception) { error = "Profil mentor belum dapat dimuat." }

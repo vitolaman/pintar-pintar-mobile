@@ -27,7 +27,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 @Serializable data class CommunityUser(val id: String, val name: String)
-@Serializable data class CommunityGroup(val id: String, val name: String, val description: String, val access: String, val membership: String, @SerialName("member_count") val memberCount: Int, @SerialName("image_url") val imageUrl: String? = null, val owner: CommunityUser)
+@Serializable data class CommunityGroup(val id: String, val name: String, val description: String? = null, val access: String, val membership: String, @SerialName("member_count") val memberCount: Int, @SerialName("image_url") val imageUrl: String? = null, val owner: CommunityUser)
 @Serializable data class CommunityAttachment(val name: String, @SerialName("download_url") val downloadUrl: String)
 @Serializable data class CommunityProduct(val id: String, val type: String, val title: String)
 @Serializable data class CommunityReply(val id: String, val author: CommunityUser, val content: String, @SerialName("created_at") val createdAt: String)

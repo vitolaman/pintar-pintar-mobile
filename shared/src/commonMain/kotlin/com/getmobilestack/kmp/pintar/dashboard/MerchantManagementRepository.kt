@@ -21,10 +21,12 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 @Serializable data class MerchantRegistration(@SerialName("store_name") val storeName: String, @SerialName("store_description") val description: String, @SerialName("terms_accepted") val termsAccepted: Boolean, @SerialName("business_type") val businessType: String, @SerialName("category_label") val category: String? = null, val city: String, @SerialName("public_phone") val phone: String, @SerialName("product_types") val productTypes: List<String>)
-@Serializable data class ClassDraft(val title: String, val description: String? = null, val type: String, val status: String = "draft", @SerialName("original_price") val originalPrice: Double = 0.0, @SerialName("discount_price") val discountPrice: Double? = null)
+@Serializable data class ClassDraft(val title: String, val description: String? = null, val type: String, val status: String = "draft", @SerialName("original_price") val originalPrice: Double = 0.0, @SerialName("discount_price") val discountPrice: Double? = null, @SerialName("skill_category") val skillCategory: String? = null)
 @Serializable data class ClassDetails(val id: String, val title: String, val description: String? = null, val type: String, val status: String, @SerialName("original_price") val originalPrice: Double? = null, @SerialName("discount_price") val discountPrice: Double? = null)
 @Serializable private data class ClassResponse(val data: ClassDetails)
 @Serializable data class ManagedVideo(val id: String, val title: String, @SerialName("youtube_url") val youtubeUrl: String? = null, val source: String)
@@ -32,6 +34,9 @@ import kotlinx.serialization.json.jsonObject
 @Serializable private data class ChaptersResponse(val data: List<ManagedChapter>)
 @Serializable private data class ChapterRequest(val title: String, val description: String? = null)
 @Serializable private data class VideoRequest(val title: String, @SerialName("youtube_url") val youtubeUrl: String)
+@Serializable private data class VideosRequest(val videos: List<VideoRequest>)
+
+private val classDraftJson = Json { encodeDefaults = true; explicitNulls = true }
 
 interface MerchantManagementRepository {
     suspend fun register(token: String, registration: MerchantRegistration)
@@ -72,7 +77,7 @@ class ApiMerchantManagementRepository(private val client: HttpClient, private va
     }
     override suspend fun addVideoLink(token: String, classId: String, chapterId: String, title: String, url: String) {
         require(classId.isNotBlank() && chapterId.isNotBlank() && title.isNotBlank() && title.length <= 255 && url.length <= 2048 && com.getmobilestack.kmp.pintar.learning.safeLearningUrl(url)?.startsWith("https://", true) == true)
-        val response = client.post(api("classes/${classId.encodeURLPathPart()}/chapters/${chapterId.encodeURLPathPart()}/videos")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(VideoRequest(title.trim(), url.trim()))) }
+        val response = client.post(api("classes/${classId.encodeURLPathPart()}/chapters/${chapterId.encodeURLPathPart()}/videos")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(VideosRequest(listOf(VideoRequest(title.trim(), url.trim()))))) }
         checked(response.status.value, response.status.isSuccess(), response.bodyAsText())
     }
     override suspend fun deleteChapter(token: String, classId: String, chapterId: String) {
@@ -87,7 +92,11 @@ class ApiMerchantManagementRepository(private val client: HttpClient, private va
     }
     private suspend fun save(token: String, id: String?, draft: ClassDraft): ClassDetails {
         require(draft.title.isNotBlank() && draft.title.length <= 255 && (draft.description?.length ?: 0) <= 10000 && draft.type in setOf("kelas", "bootcamp") && draft.status in setOf("draft", "published", "archived") && draft.originalPrice >= 0 && (draft.discountPrice == null || draft.discountPrice in 0.0..draft.originalPrice))
-        val body = json.encodeToString(draft)
+        require(id != null || !draft.skillCategory.isNullOrBlank()) { "skill_category is required to create a class" }
+        // Every field is sent so that edits back to a default value (draft, price 0) or clearing a text are not dropped;
+        // skill_category is omitted when unset because the backend rejects null for it.
+        val encoded = classDraftJson.encodeToJsonElement(ClassDraft.serializer(), draft).jsonObject
+        val body = JsonObject(encoded.filterNot { (key, value) -> key == "skill_category" && value is JsonNull }).toString()
         val response = if (id == null) client.post(api("merchant/classes")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(body) }
         else client.patch(api("classes/${id.encodeURLPathPart()}")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(body) }
         return json.decodeFromString<ClassResponse>(checked(response.status.value, response.status.isSuccess(), response.bodyAsText())).data

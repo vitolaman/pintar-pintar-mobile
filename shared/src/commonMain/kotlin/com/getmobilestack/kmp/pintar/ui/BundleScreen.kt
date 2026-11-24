@@ -72,7 +72,7 @@ fun BundleScreen(repository: BundleRepository, shopping: ShoppingRepository, tok
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     bundle.coverUrl?.let { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(180.dp)) }
-                    Text("Oleh ${bundle.merchant.name}"); Text(bundle.description)
+                    Text("Oleh ${bundle.merchant.name}"); Text(bundle.description.orEmpty())
                     Text("Harga normal: ${formatRupiah(bundle.originalPrice)}")
                     Text("Harga bundling: ${formatRupiah(bundle.price)}", fontWeight = FontWeight.Bold)
                     if (bundle.discountPercent > 0) Text("Hemat ${bundle.discountPercent}%")
