@@ -327,7 +327,7 @@ private fun MeetingContent(classId: String) {
                     if (m.status == "completed") PpBadge("Selesai", BadgeTone.Green, icon = Lucide.CircleCheck) else PpBadge("Akan datang", BadgeTone.Blue)
                 }
                 Text(
-                    listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { "$it WIB" }, m.durationMinutes?.let { "$it menit" }).joinToString(" · ").ifBlank { "Jadwal belum diatur" },
+                    listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { it.take(5).replace(':', '.') + " WIB" }, m.durationMinutes?.let { "$it menit" }).joinToString(" · ").ifBlank { "Jadwal belum diatur" },
                     style = Pp.type.sm, color = Pp.colors.text2,
                 )
                 m.mentor?.name?.takeIf { it.isNotBlank() }?.let { Text("Mentor: $it", style = Pp.type.xs, color = Pp.colors.text2) }
