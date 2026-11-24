@@ -4,8 +4,6 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinAndroid)
-    alias(libs.plugins.googleServices)
-    alias(libs.plugins.firebaseCrashlytics)
     alias(libs.plugins.compose.compiler)
 }
 
@@ -44,12 +42,10 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
-            manifestPlaceholders["crashlyticsEnabled"] = "false"
         }
         getByName("release") {
             isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("release")
-            manifestPlaceholders["crashlyticsEnabled"] = "true"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -69,6 +65,4 @@ dependencies {
     implementation(projects.shared)
     implementation(libs.kvault)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.billing)
-    implementation(libs.review.ktx)
 }

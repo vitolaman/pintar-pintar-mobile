@@ -52,8 +52,6 @@ kotlin {
         it.binaries.framework {
             baseName = "shared"
             isStatic = true
-            export(libs.decompose)
-            export(libs.essenty.lifecycle)
         }
     }
 
@@ -66,43 +64,21 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.components.resources)
             implementation(compose.components.uiToolingPreview)
-            api(libs.decompose)
-            api(libs.decompose.composeExtensions)
-            implementation(libs.gitlive.firebase.common)
-            implementation(libs.gitlive.firebase.firestore)
-            implementation(libs.gitlive.firebase.auth)
-            implementation(libs.gitlive.firebase.config)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.core)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
-            implementation(libs.essenty.lifecycle)
             api(libs.napier)
-            implementation(libs.kotlinx.datetime)
-            implementation(libs.multiplatform.settings.no.arg)
             implementation(libs.kvault)
             implementation(libs.filekit.compose)
-            implementation(libs.revenuecat.purchases.core)
-            implementation(libs.revenuecat.purchases.datetime)
-            implementation(libs.revenuecat.purchases.ui)
-            implementation(libs.openai.client)
-            implementation(libs.material.icons)
-            implementation(projects.camera)
-            implementation(projects.imagePicker)
+            implementation(libs.navigation.compose)
+            implementation(libs.haze)
+            implementation(libs.icons.lucide)
         }
         androidMain.dependencies {
-            implementation(libs.decompose.composeExtensions)
-            api(project.dependencies.platform(libs.firebase.bom))
-            api(libs.firebase.auth)
-            api(libs.firebase.common)
-            api(libs.firebase.analytics)
-            api(libs.firebase.crashlytics)
-            api(libs.firebase.config)
             implementation(libs.ktor.okhttp)
         }
         iosMain.dependencies {
-            api(libs.decompose)
-            api(libs.essenty.lifecycle)
             implementation(libs.ktor.darwin)
         }
         commonTest.dependencies {
@@ -110,7 +86,6 @@ kotlin {
             implementation(libs.ktor.mock)
         }
 
-        // RevenueCat uses generated Kotlin bindings for native code on iOS
         named { it.lowercase().startsWith("ios") }.configureEach {
             languageSettings {
                 optIn("kotlinx.cinterop.ExperimentalForeignApi")
