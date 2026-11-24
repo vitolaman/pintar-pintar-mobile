@@ -37,7 +37,25 @@ import kotlinx.serialization.json.jsonObject
 @Serializable data class Attendance(val status: String, @SerialName("check_in_time") val checkInTime: String? = null, val feedback: String? = null)
 @Serializable data class MeetingAttendance(val meeting: MeetingDetails, @SerialName("my_attendance") val myAttendance: Attendance? = null, @SerialName("class") val course: MeetingClass? = null, @SerialName("mentor_names") val mentorNames: List<String> = emptyList())
 @Serializable data class CertificateRequirements(@SerialName("min_attendance_percent") val minAttendancePercent: Double, @SerialName("min_score") val minScore: Double, @SerialName("auto_issue") val autoIssue: Boolean = false)
-@Serializable data class CertificateStatus(val status: String, val progress: Double = 0.0, @SerialName("cert_no") val certificateNumber: String? = null, @SerialName("file_download_url") val downloadUrl: String? = null, @SerialName("attendance_percent") val attendancePercent: Double? = null, @SerialName("average_score") val averageScore: Double? = null, val requirements: CertificateRequirements? = null)
+/** Data to draw a template certificate (delivery `template`). */
+@Serializable data class CertificateTemplate(@SerialName("class_name") val className: String, @SerialName("mentor_name") val mentorName: String? = null, @SerialName("final_score") val finalScore: Double? = null, @SerialName("verification_code") val verificationCode: String, @SerialName("merchant_logo_url") val merchantLogoUrl: String? = null, @SerialName("signature_url") val signatureUrl: String? = null)
+@Serializable data class CertificateStatus(val status: String, val progress: Double = 0.0, @SerialName("cert_no") val certificateNumber: String? = null, @SerialName("file_download_url") val downloadUrl: String? = null, @SerialName("attendance_percent") val attendancePercent: Double? = null, @SerialName("average_score") val averageScore: Double? = null, val requirements: CertificateRequirements? = null, val delivery: String? = null, @SerialName("certificate_url") val certificateUrl: String? = null, val template: CertificateTemplate? = null, @SerialName("graded_assignments") val gradedAssignments: Int = 0, @SerialName("assignment_count") val assignmentCount: Int = 0)
+
+/** How an issued certificate is opened: the merchant's link, an uploaded file, or drawn from the template. */
+sealed interface CertificateView {
+    data class Link(val url: String) : CertificateView
+    data class File(val url: String) : CertificateView
+    data class Template(val template: CertificateTemplate, val number: String?) : CertificateView
+}
+
+fun certificateView(certificate: CertificateStatus?): CertificateView? {
+    if (certificate?.status != "issued") return null
+    return when (certificate.delivery) {
+        "link" -> safeLearningUrl(certificate.certificateUrl)?.let(CertificateView::Link)
+        "template" -> certificate.template?.let { CertificateView.Template(it, certificate.certificateNumber) }
+        else -> safeLearningUrl(certificate.downloadUrl)?.let(CertificateView::File)
+    }
+}
 
 fun certificateDownloadUrl(certificate: CertificateStatus?): String? =
     certificate?.takeIf { it.status == "issued" }?.downloadUrl?.let(::safeLearningUrl)
