@@ -1,18 +1,28 @@
 package com.getmobilestack.kmp.pintar.feature.account
 
 import androidx.navigation.NavGraphBuilder
-import com.getmobilestack.kmp.pintar.app.*
+import com.getmobilestack.kmp.pintar.app.AccountRoute
+import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
+import com.getmobilestack.kmp.pintar.app.HelpRoute
+import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
+import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
+import com.getmobilestack.kmp.pintar.app.NotificationSettingsRoute
+import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
+import com.getmobilestack.kmp.pintar.app.SecuritySettingsRoute
+import com.getmobilestack.kmp.pintar.app.SettingsRoute
+import com.getmobilestack.kmp.pintar.app.ThemeSettingsRoute
+import com.getmobilestack.kmp.pintar.app.screen
 
-/** Routes owned by this feature. */
+/** Routes owned by the account feature. */
 fun NavGraphBuilder.accountGraph() {
-    screen<AccountRoute> { PlaceholderScreen("Akun", showBack = false) }
-    screen<ProfileEditRoute> { PlaceholderScreen("Edit Profil") }
-    screen<SettingsRoute> { PlaceholderScreen("Pengaturan") }
-    screen<NotificationSettingsRoute> { PlaceholderScreen("Notifikasi") }
-    screen<SecuritySettingsRoute> { PlaceholderScreen("Keamanan") }
-    screen<ThemeSettingsRoute> { PlaceholderScreen("Tampilan") }
-    screen<DeleteAccountRoute> { PlaceholderScreen("Hapus Akun") }
-    screen<HelpRoute> { PlaceholderScreen("Pusat Bantuan") }
-    screen<MerchantRegisterRoute> { PlaceholderScreen("Daftar Merchant") }
-    screen<MentorRegisterRoute> { PlaceholderScreen("Daftar Mentor") }
+    screen<AccountRoute> { AccountScreen() }
+    screen<ProfileEditRoute> { ProfileEditScreen() }
+    screen<SettingsRoute> { SettingsScreen() }
+    screen<NotificationSettingsRoute> { NotificationSettingsScreen() }
+    screen<SecuritySettingsRoute> { SecuritySettingsScreen() }
+    screen<ThemeSettingsRoute> { ThemeSettingsScreen() }
+    screen<DeleteAccountRoute> { DeleteAccountScreen() }
+    screen<HelpRoute> { HelpScreen() }
+    screen<MerchantRegisterRoute> { MerchantRegisterScreen() }
+    screen<MentorRegisterRoute> { MentorRegisterScreen() }
 }
