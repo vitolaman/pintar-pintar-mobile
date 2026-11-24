@@ -147,6 +147,16 @@ fun WishlistScreen() {
     val removed = remember { mutableStateListOf<String>() }
     val busy = remember { mutableStateListOf<String>() }
     val wishlist = rememberLoad(session?.token) { session?.token?.let { app.graph.shopping.getWishlist(it, 1) } }
+    var more by remember { mutableStateOf<List<ShoppingEntry>>(emptyList()) }
+    var nextPage by remember { mutableStateOf(2) }
+    val wishList = rememberLazyListState()
+    val first = (wishlist.state as? Load.Ready)?.value
+    val hasMore = first != null && nextPage <= first.meta.totalPages
+    val nearEnd by remember { derivedStateOf { (wishList.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= wishList.layoutInfo.totalItemsCount - 3 } }
+    LaunchedEffect(nearEnd, hasMore) {
+        val token = session?.token ?: return@LaunchedEffect
+        if (nearEnd && hasMore) runCatching { app.graph.shopping.getWishlist(token, nextPage) }.onSuccess { more = more + it.data; nextPage++ }
+    }
     PpScreen {
         Column {
             PpTopBar("Wishlist", onBack = app.nav::back, actions = { PpIconButton(Lucide.ShoppingCart, "Keranjang", { if (app.requireToken() != null) app.nav.open(CartRoute) }) })
@@ -155,12 +165,12 @@ fun WishlistScreen() {
                 return@Column
             }
             LoadContent(wishlist, loading = { ListSkeleton() }) { page ->
-                val entries = page?.data.orEmpty()
+                val entries = (page?.data.orEmpty() + more).distinctBy { it.id }
                 if (entries.none { it.id !in removed }) {
                     PpEmptyState(Lucide.Heart, "Wishlist masih kosong", subtitle = "Tekan ikon hati di halaman produk untuk menyimpannya.", actionLabel = "Jelajahi", onAction = { app.nav.open(ExploreRoute()) })
                     return@LoadContent
                 }
-                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(state = wishList, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     itemsIndexed(entries, key = { _, e -> e.id }) { i, entry ->
                         AnimatedVisibility(entry.id !in removed, exit = shrinkVertically() + fadeOut()) {
                             PpCard(Modifier.fillMaxWidth().staggerIn(i), padding = PaddingValues(10.dp)) {
