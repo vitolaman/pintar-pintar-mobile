@@ -323,7 +323,7 @@ fun CheckoutScreen(route: CheckoutRoute) {
         val p = (preview.state as? Load.Ready)?.value ?: return@LaunchedEffect
         val rejected = p.rejectedCodes.firstOrNull { it.code.equals(codes.lastOrNull(), true) }
         if (rejected != null) {
-            codeError = "Kode ${rejected.code} tidak berlaku: ${rejected.reason}"
+            codeError = "${rejected.code}: " + com.getmobilestack.kmp.pintar.shopping.codeRejectionMessage(rejected.reason)
             codes = codes.filterNot { it.equals(rejected.code, true) }
         }
     }
