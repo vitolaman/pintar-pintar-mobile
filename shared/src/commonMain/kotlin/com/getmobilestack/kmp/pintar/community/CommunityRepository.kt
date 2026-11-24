@@ -26,12 +26,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
-@Serializable data class CommunityUser(val id: String, val name: String)
+@Serializable data class CommunityUser(val id: String, val name: String, @SerialName("avatar_url") val avatarUrl: String? = null, val badge: String? = null)
+@Serializable data class CommunityGroupRef(val id: String, val name: String)
 @Serializable data class CommunityGroup(val id: String, val name: String, val description: String? = null, val access: String, val membership: String, @SerialName("member_count") val memberCount: Int, @SerialName("image_url") val imageUrl: String? = null, val owner: CommunityUser)
 @Serializable data class CommunityAttachment(val name: String, @SerialName("download_url") val downloadUrl: String)
 @Serializable data class CommunityProduct(val id: String, val type: String, val title: String)
 @Serializable data class CommunityReply(val id: String, val author: CommunityUser, val content: String, @SerialName("created_at") val createdAt: String)
-@Serializable data class CommunityThread(val id: String, val author: CommunityUser, val content: String = "", @SerialName("like_count") val likes: Int = 0, val liked: Boolean = false, @SerialName("reply_count") val replyCount: Int = 0, val replies: List<CommunityReply> = emptyList(), val attachment: CommunityAttachment? = null, val item: CommunityProduct? = null, @SerialName("created_at") val createdAt: String)
+@Serializable data class CommunityThread(val id: String, val author: CommunityUser, val content: String = "", @SerialName("like_count") val likes: Int = 0, val liked: Boolean = false, @SerialName("reply_count") val replyCount: Int = 0, val replies: List<CommunityReply> = emptyList(), val attachment: CommunityAttachment? = null, val item: CommunityProduct? = null, @SerialName("created_at") val createdAt: String, val group: CommunityGroupRef? = null)
 @Serializable data class CommunityGroupPage(val data: List<CommunityGroup>, val meta: CatalogMeta)
 @Serializable data class CommunityThreadPage(val data: List<CommunityThread>, val meta: CatalogMeta)
 @Serializable data class CommunityRequest(val user: CommunityUser)

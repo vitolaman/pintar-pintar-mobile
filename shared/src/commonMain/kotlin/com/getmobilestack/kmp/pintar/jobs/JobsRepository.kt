@@ -17,7 +17,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-@Serializable data class JobMerchant(val name: String)
+@Serializable data class JobMerchant(val name: String, val id: String? = null, @SerialName("logo_url") val logoUrl: String? = null)
 @Serializable data class Job(
     val id: String,
     val title: String,
@@ -31,6 +31,10 @@ import kotlinx.serialization.json.Json
     @SerialName("is_saved") val isSaved: Boolean = false,
     @SerialName("is_open") val isOpen: Boolean = true,
     val status: String? = null,
+    val category: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("is_new") val isNew: Boolean = false,
+    @SerialName("applicants_count") val applicantsCount: Int = 0,
 )
 fun Job.canApply(): Boolean = isOpen && (status == null || status == "active")
 @Serializable data class JobBoard(val jobs: List<Job>, @SerialName("active_jobs") val activeJobs: Int = 0, @SerialName("recruiting_merchants") val recruitingMerchants: Int = 0)
