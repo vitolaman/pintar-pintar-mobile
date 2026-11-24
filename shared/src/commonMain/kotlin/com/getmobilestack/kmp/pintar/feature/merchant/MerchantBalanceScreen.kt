@@ -121,8 +121,8 @@ fun MerchantBalanceScreen() {
             item(key = "totals") {
                 (wallet.state as? Load.Ready)?.value?.let { w ->
                     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TotalCard("Total Pendapatan", w.lifetimeEarnings, Lucide.ArrowDownLeft, BadgeTone.Green, Modifier.weight(1f).staggerIn(0))
-                        TotalCard("Berhasil Ditarik", w.totalWithdrawn, Lucide.Landmark, BadgeTone.Purple, Modifier.weight(1f).staggerIn(1))
+                        TotalCard("Total Pendapatan", w.lifetimeEarnings, visible, Lucide.ArrowDownLeft, BadgeTone.Green, Modifier.weight(1f).staggerIn(0))
+                        TotalCard("Berhasil Ditarik", w.totalWithdrawn, visible, Lucide.Landmark, BadgeTone.Purple, Modifier.weight(1f).staggerIn(1))
                     }
                 }
                 if (wallet.state is Load.Failed) LoadContent(wallet, loading = {}) {}
@@ -193,12 +193,12 @@ private fun GlassFigure(label: String, amount: Double?, visible: Boolean, modifi
 }
 
 @Composable
-private fun TotalCard(label: String, amount: Double, icon: androidx.compose.ui.graphics.vector.ImageVector, tone: BadgeTone, modifier: Modifier) {
+private fun TotalCard(label: String, amount: Double, visible: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, tone: BadgeTone, modifier: Modifier) {
     PpCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val (bg, fg) = toneColors(tone)
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp)) }
-            Text(formatRupiah(amount), style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            MaskedAmount(amount, visible, Pp.type.bodyStrong, Pp.colors.text)
             Text(label, style = Pp.type.xs, color = Pp.colors.text2)
         }
     }
