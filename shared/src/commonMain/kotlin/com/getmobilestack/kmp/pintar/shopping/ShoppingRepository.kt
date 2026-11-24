@@ -53,6 +53,9 @@ data class ShoppingProduct(
     @SerialName("rejected_codes") val rejectedCodes: List<RejectedCode> = emptyList(),
     val items: List<PreviewItem> = emptyList(),
     val codes: List<AppliedCode> = emptyList(),
+    @SerialName("platform_fee_amount") val platformFeeAmount: Double = 0.0,
+    @SerialName("claimed_vouchers") val claimedVouchers: List<PublicVoucher> = emptyList(),
+    @SerialName("recommended_vouchers") val recommendedVouchers: List<PublicVoucher> = emptyList(),
 )
 @Serializable private data class PreviewResponse(val data: CheckoutPreview)
 

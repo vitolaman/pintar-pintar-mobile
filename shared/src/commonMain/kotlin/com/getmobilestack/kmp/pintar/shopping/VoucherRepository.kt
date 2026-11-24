@@ -21,18 +21,21 @@ import kotlinx.serialization.json.Json
     @SerialName("discount_value") val discountValue: Double,
     @SerialName("minimum_purchase") val minimumPurchase: Double? = null,
     @SerialName("ends_at") val endsAt: String? = null,
+    @SerialName("maximum_discount_amount") val maximumDiscount: Double? = null,
+    @SerialName("is_claimed") val isClaimed: Boolean = false,
 )
 @Serializable private data class VoucherContent(val featured: List<PublicVoucher> = emptyList(), val vouchers: List<PublicVoucher> = emptyList())
 @Serializable private data class VoucherResponse(val data: VoucherContent)
 
 interface VoucherRepository {
-    suspend fun list(): List<PublicVoucher>
+    /** With a token the backend marks the vouchers the caller already claimed. */
+    suspend fun list(token: String? = null): List<PublicVoucher>
     suspend fun claim(token: String, id: String)
 }
 
 class ApiVoucherRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : VoucherRepository {
-    override suspend fun list(): List<PublicVoucher> {
-        val response = client.get("${baseUrl.trimEnd('/')}/api/v1/promo/vouchers")
+    override suspend fun list(token: String?): List<PublicVoucher> {
+        val response = client.get("${baseUrl.trimEnd('/')}/api/v1/promo/vouchers") { token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
         check(response.status.isSuccess()) { "Vouchers request failed (${response.status.value})" }
         val data = json.decodeFromString<VoucherResponse>(response.bodyAsText()).data
         return (data.featured + data.vouchers).distinctBy { it.id }
