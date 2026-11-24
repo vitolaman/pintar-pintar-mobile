@@ -1,15 +1,18 @@
 package com.getmobilestack.kmp
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
-import com.getmobilestack.kmp.pintar.ui.PintarApp
+import com.getmobilestack.kmp.pintar.account.AccountSession
 import com.getmobilestack.kmp.pintar.account.SecureSessionStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
-import com.getmobilestack.kmp.pintar.account.AccountSession
+import com.getmobilestack.kmp.pintar.app.PintarRoot
+import com.getmobilestack.kmp.pintar.app.PreferenceStore
 import com.liftric.kvault.KVault
+import platform.Foundation.NSUserDefaults
 
 fun createRootViewController() =
     ComposeUIViewController {
-        val store = androidx.compose.runtime.remember {
+        val store = remember {
             object : SessionStore {
                 private val delegate by lazy {
                     SecureSessionStore(KVault(serviceName = "id.pintarpintar.session", accessibility = KVault.Accessible.WhenUnlockedThisDeviceOnly))
@@ -19,5 +22,14 @@ fun createRootViewController() =
                 override fun clear() = delegate.clear()
             }
         }
-        PintarApp(store)
+        val preferences = remember {
+            object : PreferenceStore {
+                private val defaults = NSUserDefaults.standardUserDefaults
+                override fun get(key: String): String? = defaults.stringForKey("pintar.$key")
+                override fun set(key: String, value: String?) {
+                    if (value == null) defaults.removeObjectForKey("pintar.$key") else defaults.setObject(value, "pintar.$key")
+                }
+            }
+        }
+        PintarRoot(store, preferences)
     }

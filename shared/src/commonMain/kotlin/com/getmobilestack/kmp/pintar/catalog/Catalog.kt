@@ -37,6 +37,12 @@ data class CatalogItem(
     val rating: Double = 0.0,
     val merchant: Merchant = Merchant(),
     @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("original_price") val originalPrice: Double = 0.0,
+    @SerialName("discount_percent") val discountPercent: Double? = null,
+    val level: String? = null,
+    @SerialName("review_count") val reviewCount: Int = 0,
+    @SerialName("students_count") val studentsCount: Int = 0,
+    @SerialName("file_format") val fileFormat: String? = null,
 )
 
 @Serializable
