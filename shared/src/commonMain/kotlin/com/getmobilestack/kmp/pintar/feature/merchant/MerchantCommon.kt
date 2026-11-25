@@ -1,7 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.merchant
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,7 +61,6 @@ import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
 import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.composables.icons.lucide.LogIn
 import com.getmobilestack.kmp.pintar.app.LoginRoute
@@ -252,12 +250,8 @@ fun WebsiteRow(title: String, subtitle: String, path: String, icon: androidx.com
 fun BarChart(values: List<Double>, description: String, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 120.dp) {
     val c = Pp.colors
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-    val progress = remember(values) { Animatable(0f) }
-    LaunchedEffect(values) {
-        delay(120)
-        progress.animateTo(1f, tween(700))
-    }
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    val progress = com.getmobilestack.kmp.pintar.designsystem.rememberOnceInView(delayMillis = 120, spec = tween(700))
+    Canvas(modifier.then(progress.trigger).fillMaxWidth().height(height).semantics { contentDescription = description }) {
         if (values.isEmpty()) return@Canvas
         val gap = 4.dp.toPx()
         val barWidth = ((size.width - gap * (values.size - 1)) / values.size).coerceAtLeast(2f)

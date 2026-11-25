@@ -85,10 +85,11 @@ fun PpScreen(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tracker = androidx.compose.runtime.remember { HeroTracker() }
+    val screenStart = androidx.compose.runtime.remember { kotlin.time.TimeSource.Monotonic.markNow() }
     val heroShown = tracker.present && tracker.visible
     SystemBarsEffect(lightStatusIcons ?: (Pp.colors.isDark || heroShown))
     val scrim = statusBarScrim ?: (tracker.present && !tracker.visible)
-    androidx.compose.runtime.CompositionLocalProvider(LocalHeroTracker provides tracker) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalHeroTracker provides tracker, LocalScreenStart provides screenStart) {
         Box(modifier.fillMaxSize().background(Pp.colors.bg)) {
             content()
             // Backs the status bar once scrolled content would otherwise run under the clock and icons.
@@ -99,17 +100,52 @@ fun PpScreen(
     }
 }
 
-/** Entrance used for list items and sections: rise 14dp and fade in, staggered by [index] (design B `.stagger`). */
+/** When the current screen was first shown; entrances revealed later by scrolling skip the stagger delay. */
+private val LocalScreenStart = androidx.compose.runtime.staticCompositionLocalOf<kotlin.time.TimeSource.Monotonic.ValueTimeMark?> { null }
+
+/** Progress (0 to 1) of a one-time entrance; apply [trigger] to the element that must come into view. */
+class OnceInView internal constructor(
+    val trigger: Modifier,
+    private val animatable: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+) {
+    val value: Float get() = animatable.value
+}
+
+/**
+ * One-time entrance (owner, 2026-11-25): it starts only when the element first shows inside the window, never while
+ * it is composed off screen, and the finished state is saved with the screen, so scrolling away and back or
+ * returning from another page does not replay it. [delayMillis] applies only while the screen is first revealed.
+ */
+@Composable
+fun rememberOnceInView(
+    delayMillis: Long = 0,
+    spec: androidx.compose.animation.core.AnimationSpec<Float> =
+        androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow),
+): OnceInView {
+    var played by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (played) 1f else 0f) }
+    var inView by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val screenStart = LocalScreenStart.current
+    LaunchedEffect(inView) {
+        if (!inView || progress.value >= 1f) return@LaunchedEffect
+        played = true
+        val revealing = screenStart == null || screenStart.elapsedNow().inWholeMilliseconds < 700
+        if (revealing) kotlinx.coroutines.delay(delayMillis)
+        progress.animateTo(1f, spec)
+    }
+    val trigger = if (played || inView) Modifier else Modifier.onGloballyPositioned { coordinates ->
+        if (!coordinates.boundsInWindow().isEmpty) inView = true
+    }
+    return OnceInView(trigger, progress)
+}
+
+/** Entrance for list items and sections: rise 14dp and fade in, staggered by [index] (design B `.stagger`), once. */
 @Composable
 fun Modifier.staggerIn(index: Int): Modifier {
-    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay((index.coerceAtMost(8) * 50).toLong())
-        progress.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow))
-    }
-    return graphicsLayer {
-        alpha = progress.value
-        translationY = (1f - progress.value) * 14.dp.toPx()
+    val entrance = rememberOnceInView(delayMillis = (index.coerceAtMost(8) * 50).toLong())
+    return this.then(entrance.trigger).graphicsLayer {
+        alpha = entrance.value
+        translationY = (1f - entrance.value) * 14.dp.toPx()
     }
 }
 
