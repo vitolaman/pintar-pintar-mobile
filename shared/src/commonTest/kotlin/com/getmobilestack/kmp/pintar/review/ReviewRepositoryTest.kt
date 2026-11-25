@@ -47,4 +47,19 @@ class ReviewRepositoryTest {
             assertEquals(listOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete, HttpMethod.Post), requests.map { it.second })
         } finally { client.close() }
     }
+
+    @Test fun `all reviews follows every page at the maximum limit`() = runBlocking {
+        val pages = mutableListOf<String?>()
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("100", request.url.parameters["limit"])
+            val page = request.url.parameters["page"]
+            pages += page
+            respond("""{"data":{"average_rating":4.0,"review_count":2,"reviews":[{"id":"$page","rating":4,"reviewer_name":"R$page"}]},"meta":{"page":$page,"total_page":2}}""")
+        })
+        try {
+            val result = ApiReviewRepository(client, "https://example.com").allReviews(ProductReference("c", ProductKind.CLASS), null)
+            assertEquals(listOf("1", "2"), result.reviews.map { it.id })
+            assertEquals(listOf<String?>("1", "2"), pages)
+        } finally { client.close() }
+    }
 }

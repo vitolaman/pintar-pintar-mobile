@@ -35,17 +35,17 @@ import kotlinx.serialization.json.jsonObject
 @Serializable private data class ReplyRequest(val comment: String)
 
 interface ReviewRepository {
-    suspend fun getReviews(reference: ProductReference, page: Int, token: String? = null): ReviewPage
+    suspend fun getReviews(reference: ProductReference, page: Int, token: String? = null, limit: Int = 10): ReviewPage
     suspend fun createReview(reference: ProductReference, token: String, rating: Int, comment: String)
     suspend fun setHelpful(reviewId: String, token: String, helpful: Boolean)
     suspend fun reply(reviewId: String, token: String, comment: String)
 }
 
 class ApiReviewRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : ReviewRepository {
-    override suspend fun getReviews(reference: ProductReference, page: Int, token: String?): ReviewPage {
-        require(page > 0)
+    override suspend fun getReviews(reference: ProductReference, page: Int, token: String?, limit: Int): ReviewPage {
+        require(page > 0 && limit in 1..100)
         val family = if (reference.kind == ProductKind.DIGITAL) "digital-products" else "classes"
-        val response = client.get("${baseUrl.trimEnd('/')}/api/v1/reviews/$family/${reference.id.encodeURLPathPart()}") { parameter("page", page); parameter("limit", 10); token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
+        val response = client.get("${baseUrl.trimEnd('/')}/api/v1/reviews/$family/${reference.id.encodeURLPathPart()}") { parameter("page", page); parameter("limit", limit); token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
         check(response.status.isSuccess()) { "Review request failed (${response.status.value})" }
         return json.decodeFromString(response.bodyAsText())
     }
@@ -78,4 +78,11 @@ class ApiReviewRepository(private val client: HttpClient, private val baseUrl: S
             throw AccountApiException(status.value, message ?: "Ulasan belum dapat disimpan.")
         }
     }
+}
+
+/** Every review of an item, page by page at the backend's maximum of 100, so the rating split covers all of them. */
+suspend fun ReviewRepository.allReviews(reference: ProductReference, token: String?): ReviewSummary {
+    val first = getReviews(reference, 1, token, limit = 100)
+    val rest = (2..first.meta.totalPages).flatMap { page -> getReviews(reference, page, token, limit = 100).data.reviews }
+    return first.data.copy(reviews = (first.data.reviews + rest).distinctBy { it.id })
 }

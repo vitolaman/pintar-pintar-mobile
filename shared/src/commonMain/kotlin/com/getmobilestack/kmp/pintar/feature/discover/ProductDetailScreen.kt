@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.discover
 
+import com.getmobilestack.kmp.pintar.review.allReviews
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.animation.animateContentSize
@@ -345,7 +346,7 @@ fun Expandable(title: String, subtitle: String? = null, number: Int? = null, ini
 @Composable
 private fun ReviewsTab(reference: ProductReference) {
     val app = LocalApp.current
-    val reviews = rememberLoad(reference.id) { app.graph.reviews.getReviews(reference, 1, app.session.token).data }
+    val reviews = rememberLoad(reference.id) { app.graph.reviews.allReviews(reference, app.session.token) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LoadContent(reviews, loading = { PpSkeleton(Modifier.fillMaxWidth().height(120.dp)) }) { summary ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
