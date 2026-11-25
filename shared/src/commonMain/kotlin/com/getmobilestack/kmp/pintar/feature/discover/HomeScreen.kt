@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -97,7 +99,7 @@ import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.resources.Res
 import com.getmobilestack.kmp.resources.hero_learning
-import com.getmobilestack.kmp.resources.logo_pintar
+import com.getmobilestack.kmp.resources.logo_pintar_white
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.painterResource
@@ -260,9 +262,7 @@ private fun HomeTopBar(cartCount: Int) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 8.dp, vertical = 4.dp)) {
-            Image(painterResource(Res.drawable.logo_pintar), "Pintar Pintar", Modifier.height(30.dp))
-        }
+        Image(painterResource(Res.drawable.logo_pintar_white), "Pintar Pintar", Modifier.height(38.dp))
         Spacer(Modifier.weight(1f))
         PpIconButton(Lucide.Search, "Cari", { app.nav.open(SearchRoute) }, glass = true)
         PpIconButton(Lucide.Heart, "Wishlist", { if (app.requireToken() != null) app.nav.open(WishlistRoute) }, glass = true)
@@ -287,18 +287,23 @@ private fun HeroStats(state: Load<com.getmobilestack.kmp.pintar.catalog.HomeStat
     val tiles = (state as? Load.Ready)?.value?.let {
         listOf(formatCount(it.activeStudents) to "Siswa Aktif", formatCount(it.learningProducts) to "Kelas & Bootcamp", formatCount(it.digitalProducts) to "Produk Digital", formatDecimal(it.platformRating) to "Rating")
     }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Equal tiles: the tallest label sets the row height, values stay on the top line and every label is centred in
+    // the space below, so one two-line label ("Kelas & Bootcamp") does not put the others out of line.
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(4) { i ->
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(vertical = 10.dp, horizontal = 4.dp)
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(vertical = 10.dp, horizontal = 4.dp)
                     .semantics(mergeDescendants = true) {},
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (tiles == null) {
                     PpSkeleton(Modifier.size(32.dp, 18.dp))
                 } else {
-                    Text(tiles[i].first, style = Pp.type.h3.copy(fontSize = Pp.type.title.fontSize), color = Color.White)
-                    Text(tiles[i].second, style = Pp.type.xs.copy(fontSize = Pp.type.xs.fontSize * 0.95f), color = Color.White.copy(alpha = 0.85f), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    val labelStyle = Pp.type.xs.copy(fontSize = Pp.type.xs.fontSize * 0.95f)
+                    Text(tiles[i].first, style = Pp.type.h3.copy(fontSize = Pp.type.title.fontSize), color = Color.White, maxLines = 1)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Text(tiles[i].second, style = labelStyle, color = Color.White.copy(alpha = 0.85f), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
             }
         }
