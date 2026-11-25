@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.discover
 
+import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -208,7 +209,7 @@ fun BundleCard(b: Bundle, modifier: Modifier = Modifier) {
             }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PpText(b.title, Pp.type.title, maxLines = 2)
-                b.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = Pp.colors.text2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                b.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary, maxLines = 2) }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     b.items.forEach { item ->
                         Row(

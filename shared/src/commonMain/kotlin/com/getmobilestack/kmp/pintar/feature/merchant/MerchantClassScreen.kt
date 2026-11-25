@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.merchant
 
+import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -179,7 +180,7 @@ private fun DetailTab(cls: MerchantClass) {
             PpCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpText("Deskripsi", Pp.type.h3, heading = true)
-                    Text(it, style = Pp.type.sm, color = Pp.colors.text)
+                    UserText(it, style = Pp.type.sm, color = Pp.colors.text, linkColor = Pp.colors.primary)
                 }
             }
         }

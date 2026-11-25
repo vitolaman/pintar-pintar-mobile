@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.discover
 
+import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -184,7 +185,7 @@ private fun AboutStore(store: MerchantStorefront) {
     PpCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PpText("Tentang Merchant", Pp.type.h3, heading = true)
-            Text(store.description?.takeIf { it.isNotBlank() } ?: "Merchant ini belum menulis deskripsi toko.", style = Pp.type.sm, color = Pp.colors.text2)
+            UserText(store.description?.takeIf { it.isNotBlank() } ?: "Merchant ini belum menulis deskripsi toko.", style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary)
             store.categoryLabel?.let { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { PpBadge(it, BadgeTone.Blue) } }
             if (store.skills.isNotEmpty()) {
                 Text("Bidang", style = Pp.type.smStrong, color = Pp.colors.text)
