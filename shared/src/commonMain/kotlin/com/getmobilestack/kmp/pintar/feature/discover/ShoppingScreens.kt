@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -49,7 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.ExternalLink
+import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
@@ -62,12 +61,12 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import com.getmobilestack.kmp.pintar.app.CartRoute
 import com.getmobilestack.kmp.pintar.app.CheckoutRoute
+import com.getmobilestack.kmp.pintar.app.OrderPaymentRoute
 import com.getmobilestack.kmp.pintar.app.ExploreRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.PromoRoute
-import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -97,7 +96,9 @@ import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
-import com.getmobilestack.kmp.pintar.shopping.ApiOrderRepository
+import com.getmobilestack.kmp.pintar.shopping.OrderAwaitingPaymentException
+import com.getmobilestack.kmp.pintar.shopping.OrderRepository
+import com.getmobilestack.kmp.pintar.shopping.checkoutErrorMessage
 import com.getmobilestack.kmp.pintar.shopping.Cart
 import com.getmobilestack.kmp.pintar.shopping.CheckoutPreview
 import com.getmobilestack.kmp.pintar.shopping.OrderStatus
@@ -302,13 +303,14 @@ private fun SelectDot(on: Boolean, onToggle: (() -> Unit)?, label: String? = nul
     ) { if (on) Icon(Lucide.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
 }
 
-/* ---------------- Checkout (preview only; payment continues on the website) ---------------- */
+/* ---------------- Checkout: preview, then the order and its Duitku payment in the app ---------------- */
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CheckoutScreen(route: CheckoutRoute) {
     val app = LocalApp.current
-    val uri = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    var creating by remember { mutableStateOf(false) }
     val ids = remember(route) { route.itemIds.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct() }
     var codes by remember { mutableStateOf<List<String>>(emptyList()) }
     var codeInput by remember { mutableStateOf("") }
@@ -341,7 +343,7 @@ fun CheckoutScreen(route: CheckoutRoute) {
         Column {
             PpTopBar("Checkout", onBack = app.nav::back)
             if (token == null) {
-                SignInPrompt("Masuk untuk checkout", "Pesananmu tersimpan di akun dan bisa dibayar di website.")
+                SignInPrompt("Masuk untuk checkout", "Pesananmu tersimpan di akun kamu.")
                 return@Column
             }
             LoadContent(preview, loading = { ListSkeleton() }) { p ->
@@ -399,7 +401,10 @@ fun CheckoutScreen(route: CheckoutRoute) {
                     item(key = "note") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Lucide.Info, null, tint = Pp.colors.text2, modifier = Modifier.size(16.dp))
-                            Text("Pembayaran di aplikasi segera hadir. Untuk sekarang, selesaikan pembayaran di website Pintar Pintar dengan akun yang sama.", style = Pp.type.xs, color = Pp.colors.text2)
+                            Text(
+                                if (p.totalAmount <= 0.0) "Pesanan gratis langsung aktif tanpa pembayaran." else "Setelah pesanan dibuat, kamu memilih metode pembayaran di halaman Duitku tanpa keluar dari aplikasi.",
+                                style = Pp.type.xs, color = Pp.colors.text2,
+                            )
                         }
                     }
                 }
@@ -412,7 +417,31 @@ fun CheckoutScreen(route: CheckoutRoute) {
                     Text("Total bayar", style = Pp.type.xs, color = Pp.colors.text2)
                     Text(formatPrice(p.totalAmount), style = Pp.type.price, color = Pp.colors.primary)
                 }
-                PpButton("Bayar di Website", { uri.openUri(WebConfig.url("payment?items=" + ids.joinToString(","))) }, trailingIcon = Lucide.ExternalLink)
+                PpButton(
+                    if (p.totalAmount <= 0.0) "Dapatkan Gratis" else "Bayar Sekarang",
+                    {
+                        val t = app.requireToken() ?: return@PpButton
+                        creating = true
+                        scope.launch {
+                            try {
+                                val order = app.graph.orders.create(t, p.items.map { it.itemId }.ifEmpty { ids }, codes)
+                                // A free order is paid at once; a paid one opens its Duitku page on the status screen.
+                                app.nav.replace(OrderPaymentRoute(order.id, pay = order.status == OrderStatus.PENDING.apiValue))
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (error: Throwable) {
+                                if (error is com.getmobilestack.kmp.pintar.account.AccountApiException && error.statusCode == 401) app.session.onUnauthorized()
+                                app.message(checkoutErrorMessage(error))
+                                val pending = (error as? OrderAwaitingPaymentException)?.orderId
+                                if (pending != null) app.nav.replace(OrderPaymentRoute(pending))
+                            } finally {
+                                creating = false
+                            }
+                        }
+                    },
+                    loading = creating,
+                    enabled = p.rejectedCodes.isEmpty() && p.items.isNotEmpty(),
+                )
             }
         }
     }
@@ -498,7 +527,7 @@ private fun statusLabel(status: String) = OrderStatus.of(status)?.label ?: statu
 fun OrdersScreen() {
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
-    val orders = remember(app.graph.client) { ApiOrderRepository(app.graph.client) }
+    val orders = app.graph.orders
     var filter by remember { mutableStateOf<OrderStatus?>(null) }
     var items by remember { mutableStateOf<List<OrderSummary>>(emptyList()) }
     var page by remember { mutableStateOf(1) }
@@ -563,9 +592,8 @@ fun OrdersScreen() {
 }
 
 @Composable
-private fun OrderDetailSheet(id: String, orders: ApiOrderRepository, onDismiss: () -> Unit) {
+private fun OrderDetailSheet(id: String, orders: OrderRepository, onDismiss: () -> Unit) {
     val app = LocalApp.current
-    val uri = LocalUriHandler.current
     val detail = rememberLoad(id) { orders.detail(app.session.token ?: throw com.getmobilestack.kmp.pintar.account.AccountApiException(401, ""), id) }
     PpSheet(onDismiss, title = "Detail Pesanan") {
         LoadContent(detail, loading = { PpSkeleton(Modifier.fillMaxWidth().height(180.dp)) }) { d ->
@@ -597,7 +625,10 @@ private fun OrderDetailSheet(id: String, orders: ApiOrderRepository, onDismiss: 
                 d.paidAt?.let { SummaryLine("Dibayar", formatDate(it, withTime = true)) }
                 if (OrderStatus.of(d.status) == OrderStatus.PENDING) {
                     d.expiresAt?.let { Text("Bayar sebelum ${formatDate(it, withTime = true)}", style = Pp.type.xs, color = Pp.colors.warning) }
-                    PpButton("Lanjutkan di Website", { uri.openUri(WebConfig.url("orders")) }, Modifier.fillMaxWidth(), trailingIcon = Lucide.ExternalLink)
+                    if (d.paymentUrl != null) {
+                        PpButton("Lanjut ke Pembayaran", { onDismiss(); app.nav.open(OrderPaymentRoute(d.id, pay = true)) }, Modifier.fillMaxWidth(), icon = Lucide.CreditCard)
+                    }
+                    PpButton("Lihat Status Pembayaran", { onDismiss(); app.nav.open(OrderPaymentRoute(d.id)) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Secondary)
                 }
             }
         }

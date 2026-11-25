@@ -11,9 +11,10 @@ import com.getmobilestack.kmp.pintar.app.MerchantDashboardRoute
 import com.getmobilestack.kmp.pintar.app.MerchantMoreRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProductsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantSalesRoute
+import com.getmobilestack.kmp.pintar.app.ProSubscriptionRoute
 import com.getmobilestack.kmp.pintar.app.screen
 
-/** Merchant workspace routes: five bottom-bar tabs plus the class manager, class form, customers and analytics. */
+/** Merchant workspace routes: five bottom-bar tabs plus the class manager, class form, customers, analytics and Pro. */
 fun NavGraphBuilder.merchantGraph() {
     screen<MerchantDashboardRoute> { MerchantDashboardScreen() }
     screen<MerchantSalesRoute> { MerchantSalesScreen() }
@@ -24,4 +25,5 @@ fun NavGraphBuilder.merchantGraph() {
     screen<MerchantClassEditRoute> { entry -> MerchantClassEditScreen(entry.toRoute()) }
     screen<MerchantCustomersRoute> { MerchantCustomersScreen() }
     screen<MerchantAnalyticsRoute> { MerchantAnalyticsScreen() }
+    screen<ProSubscriptionRoute> { ProSubscriptionScreen() }
 }
