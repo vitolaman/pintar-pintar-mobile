@@ -41,7 +41,6 @@ import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingDown
 import com.composables.icons.lucide.TrendingUp
-import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.AppScope
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.WebConfig
@@ -124,7 +123,6 @@ fun <T> rememberPaged(vararg keys: Any?, fetch: suspend (page: Int) -> Pair<List
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Throwable) {
-                if (failure is AccountApiException && failure.statusCode == 401) app.session.onUnauthorized()
                 error = userMessage(failure)
             } finally {
                 loading = false

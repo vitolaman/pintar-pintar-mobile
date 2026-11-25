@@ -296,7 +296,15 @@ fun OrderPaymentScreen(route: OrderPaymentRoute) {
                         PpButton("Batalkan Pesanan", { confirmCancel = true }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Ghost, loading = busy)
                     }
                     when (view.status) {
-                        OrderStatus.PAID -> PpButton("Buka Portal Saya", { app.nav.switchTab(PortalRoute) }, Modifier.fillMaxWidth())
+                        OrderStatus.PAID -> PpButton(
+                            "Buka Portal Saya",
+                            {
+                                // Leave the finished checkout: the tab it started from returns to the product, not this receipt.
+                                app.nav.back()
+                                app.nav.switchTab(PortalRoute)
+                            },
+                            Modifier.fillMaxWidth(),
+                        )
                         OrderStatus.EXPIRED, OrderStatus.FAILED, OrderStatus.CANCELLED ->
                             PpButton("Lihat Riwayat Pesanan", { app.nav.replace(OrdersRoute) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Secondary)
                         else -> Unit

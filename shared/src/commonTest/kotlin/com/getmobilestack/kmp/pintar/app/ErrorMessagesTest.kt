@@ -41,6 +41,11 @@ class ErrorMessagesTest {
         assertNull(businessReason("  "))
     }
 
+    @Test fun `upload errors keep their Indonesian sentence`() {
+        val size = "Ukuran file maksimal 500 MB. Pilih file yang lebih kecil."
+        assertEquals(size, userMessage(com.getmobilestack.kmp.pintar.upload.UploadException(size)))
+    }
+
     @Test fun `flow messages for sign-in, sign-up and reset`() {
         assertEquals("Email atau kata sandi salah. Periksa lagi lalu coba masuk.", signInErrorMessage(api(401, "invalid username or password")))
         assertEquals("Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.", signInErrorMessage(api(429)))
