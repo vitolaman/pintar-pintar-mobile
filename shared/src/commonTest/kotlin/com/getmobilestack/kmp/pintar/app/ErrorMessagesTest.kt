@@ -41,6 +41,15 @@ class ErrorMessagesTest {
         assertNull(businessReason("  "))
     }
 
+    @Test fun `business reasons found on device are translated`() {
+        assertEquals("Kamu tidak bisa melamar lowongan dari tokomu sendiri.", userMessage(api(400, "You cannot apply to your own job posting")))
+        assertEquals(
+            "Penyimpanan penuh: level Basic memberi 30 GB dan 29.5 GB sudah terpakai.",
+            userMessage(api(400, "Storage is full: the Basic level allows 30 GB and 29.5 GB is in use")),
+        )
+        assertEquals("Item ini masih menunggu pembayaran di pesananmu yang lain.", userMessage(api(409, "Item 6f1c is awaiting payment in order 9a2b")))
+    }
+
     @Test fun `upload errors keep their Indonesian sentence`() {
         val size = "Ukuran file maksimal 500 MB. Pilih file yang lebih kecil."
         assertEquals(size, userMessage(com.getmobilestack.kmp.pintar.upload.UploadException(size)))

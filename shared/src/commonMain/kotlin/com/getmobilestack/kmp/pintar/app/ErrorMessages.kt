@@ -74,6 +74,20 @@ private val translations: List<Pair<Regex, (MatchResult) -> String>> = listOf(
     Regex("Name must not be empty") to { _ -> "Nama tidak boleh kosong." },
     Regex("class_id must be one of your classes") to { _ -> "Pilih salah satu kelasmu." },
     Regex("search must be shorter.*") to { _ -> "Kata kunci pencarian terlalu panjang." },
+    Regex("You cannot apply to your own job posting") to { _ -> "Kamu tidak bisa melamar lowongan dari tokomu sendiri." },
+    Regex("The due time has passed; the submission can no longer be changed") to { _ -> "Tenggat sudah lewat, jawaban tidak bisa diubah lagi." },
+    Regex("The amount exceeds the withdrawable balance") to { _ -> "Jumlah melebihi saldo yang bisa ditarik." },
+    Regex("Storage is full: the (\\S+) level allows (.+) and (.+) is in use") to { m ->
+        "Penyimpanan penuh: level ${m.groupValues[1]} memberi ${m.groupValues[2]} dan ${m.groupValues[3]} sudah terpakai."
+    },
+    Regex("Only one voucher and one discount code can be used") to { _ -> "Hanya satu voucher dan satu kode diskon yang bisa dipakai." },
+    Regex("Only pending unpaid subscriptions can be cancelled") to { _ -> "Hanya pembayaran Pro yang masih menunggu yang bisa dibatalkan." },
+    Regex("Remove this product from its active bundles before deleting it") to { _ -> "Keluarkan produk ini dari paket aktif sebelum menghapusnya." },
+    Regex("Make another payout account primary instead") to { _ -> "Jadikan rekening lain sebagai rekening utama dulu." },
+    Regex("The first payout account is always primary") to { _ -> "Rekening pertama selalu menjadi rekening utama." },
+    Regex("This upload is already registered") to { _ -> "File ini sudah terdaftar. Coba unggah ulang." },
+    Regex("Item \\S+ is awaiting payment in order \\S+") to { _ -> "Item ini masih menunggu pembayaran di pesananmu yang lain." },
+    Regex("A live bootcamp that has meetings cannot become a video class") to { _ -> "Bootcamp yang sudah punya sesi live tidak bisa diubah menjadi kelas video." },
 )
 
 // Validation output (class-validator, field names, ids) is never shown; a friendly fallback replaces it.
