@@ -41,7 +41,7 @@ import kotlinx.serialization.json.jsonObject
 @Serializable data class LearningChapter(val id: String, val title: String, val videos: List<LearningVideo> = emptyList(), val files: List<LearningResource> = emptyList(), val description: String? = null)
 @Serializable data class LearningMeeting(val id: String, val title: String, val date: String? = null, val time: String? = null, @SerialName("live_url") val liveUrl: String? = null, val content: String? = null, val status: String? = null, @SerialName("duration_minutes") val durationMinutes: Int? = null, @SerialName("my_attendance_status") val attendanceStatus: String? = null)
 @Serializable data class NextVideo(val id: String, val title: String, @SerialName("chapter_id") val chapterId: String)
-@Serializable data class LearningMentor(val id: String, val name: String)
+@Serializable data class LearningMentor(val id: String, val name: String, @SerialName("user_id") val userId: String? = null, @SerialName("avatar_url") val avatarUrl: String? = null)
 @Serializable data class LearningFaq(val question: String, val answer: String)
 @Serializable data class LearningClass(
     val id: String,

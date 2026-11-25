@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.app
 import com.getmobilestack.kmp.pintar.account.ApiAccountRepository
 import com.getmobilestack.kmp.pintar.account.ApiAccountSettingsRepository
 import com.getmobilestack.kmp.pintar.account.ApiAvatarUploader
+import com.getmobilestack.kmp.pintar.account.ApiProfileRepository
 import com.getmobilestack.kmp.pintar.catalog.ApiBundleRepository
 import com.getmobilestack.kmp.pintar.catalog.ApiCatalogRepository
 import com.getmobilestack.kmp.pintar.catalog.ApiHomeRepository
@@ -46,4 +47,5 @@ class AppGraph(val client: HttpClient) {
     val merchantManagement = ApiMerchantManagementRepository(client)
     val help = ApiHelpRepository(client)
     val community = ApiCommunityRepository(client)
+    val profiles = ApiProfileRepository(client)
 }
