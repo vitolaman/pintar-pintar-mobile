@@ -1,5 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
+import androidx.compose.ui.text.style.TextDecoration
+import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -415,7 +417,13 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                                 Text(listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
                             }
                             val mentors = data.mentorNames.ifEmpty { listOfNotNull(m.mentor?.name) }
-                            if (mentors.isNotEmpty()) Text("Mentor: ${mentors.joinToString(", ")}", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f))
+                            val leadProfile = m.mentor?.userId?.takeIf { it.isNotBlank() }
+                            if (mentors.isNotEmpty()) Text(
+                                "Mentor: ${mentors.joinToString(", ")}",
+                                Modifier.pressable(leadProfile?.let { id -> { app.nav.open(PublicProfileRoute(id)) } }, label = "Profil mentor"),
+                                style = Pp.type.sm.copy(textDecoration = if (leadProfile != null) TextDecoration.Underline else null),
+                                color = Color.White.copy(alpha = 0.85f),
+                            )
                             safeLearningUrl(m.liveUrl)?.let { link -> PpButton("Gabung Sesi Live", { uri.openUri(link) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.OnHero, icon = Lucide.Video) }
                         }
                         m.content?.takeIf { it.isNotBlank() }?.let {
