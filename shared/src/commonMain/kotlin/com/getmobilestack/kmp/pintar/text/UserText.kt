@@ -55,8 +55,9 @@ private fun htmlText(html: String, linkColor: Color): AnnotatedString {
     }
     fun appendText(raw: String) {
         if (dropping != null) return
-        val text = decodeEntities(raw).replace(Regex("""\s+"""), " ")
-        out.append(if (endsWithBreak()) text.trimStart() else text)
+        // The web shows these descriptions with `white-space: pre-wrap`, so typed line breaks stay.
+        val text = decodeEntities(raw).replace("\r\n", "\n").replace(Regex("""[ \t\r\f]+"""), " ")
+        out.append(if (endsWithBreak()) text.trimStart(' ') else text)
     }
     fun pop(name: String) {
         val index = open.indexOfLast { it.first == name }

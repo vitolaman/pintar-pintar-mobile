@@ -21,6 +21,10 @@ class UserTextTest {
         assertEquals("AutoCAD", result.text.substring(bold.start, bold.end))
     }
 
+    @Test fun `line breaks typed inside formatted text stay`() {
+        assertEquals("Baris satu\nBaris dua", text("<b>Baris satu</b>\nBaris  dua").text)
+    }
+
     @Test fun `ordered lists are numbered`() {
         assertEquals("1. Satu\n2. Dua", text("<ol><li>Satu</li><li>Dua</li></ol>").text)
     }
