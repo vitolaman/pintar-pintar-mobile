@@ -127,4 +127,24 @@ class MerchantWorkspaceRepositoriesTest {
             assertEquals(2, repo.assignments("t", "c", 1).data.single().submissionCount)
         }
     }
+
+    @Test fun `platform fee payer is saved and read back`() = runBlocking {
+        var patched = ""
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/api/v1/merchant/profile", request.url.encodedPath)
+            if (request.method == HttpMethod.Patch) {
+                patched = (request.body as TextContent).text
+                respond("""{"data":{}}""")
+            } else {
+                respond("""{"data":{"id":"m","store_name":"Toko","platform_fee_paid_by":"buyer"}}""")
+            }
+        })
+        client.use {
+            val repo = ApiMerchantWalletRepository(it, "https://example.com")
+            assertEquals("buyer", repo.setPlatformFeePayer("t", "buyer").platformFeePaidBy)
+            assertEquals("""{"platform_fee_paid_by":"buyer"}""", patched)
+            assertFailsWith<IllegalArgumentException> { repo.setPlatformFeePayer("t", "admin") }
+        }
+        Unit
+    }
 }

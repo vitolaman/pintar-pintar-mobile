@@ -1,5 +1,12 @@
 package com.getmobilestack.kmp.pintar.feature.merchant
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.getmobilestack.kmp.pintar.app.userMessage
+import com.getmobilestack.kmp.pintar.designsystem.PpSwitchRow
+import com.getmobilestack.kmp.pintar.dashboard.MerchantStore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,6 +111,7 @@ fun MerchantMoreScreen() {
                         PpListRow("Lihat Toko Publik", subtitle = "Halaman toko seperti dilihat pembeli", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantStoreRoute(id)) })
                     }
                 }
+                s?.let { PlatformFeeCard(it) { saved -> store.update { _ -> saved } } }
                 PpSectionHeader("Kelola di website", Modifier.padding(start = 0.dp))
                 PpGroup {
                     WebsiteRow("Diskon & Voucher", "Kode diskon dan voucher toko", "merchant/discount-voucher", Lucide.TicketPercent, BadgeTone.Green)
@@ -132,6 +140,45 @@ fun MerchantMoreScreen() {
                     })
                 }
             }
+        }
+    }
+}
+
+/** "Fee Platform" setting of the web's store settings: charge the platform fee to buyers or absorb it. */
+@Composable
+private fun PlatformFeeCard(store: MerchantStore, onSaved: (MerchantStore) -> Unit) {
+    val app = LocalApp.current
+    val repos = rememberMerchantRepos()
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    val saved = store.platformFeePaidBy
+    PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+        Column {
+            PpSwitchRow(
+                "Bebankan fee platform ke pelanggan",
+                checked = saved == "buyer",
+                onCheckedChange = { chargeBuyer ->
+                    val token = app.requireToken() ?: return@PpSwitchRow
+                    saving = true
+                    scope.launch {
+                        runCatching { repos.wallet.setPlatformFeePayer(token, if (chargeBuyer) "buyer" else "merchant") }
+                            .onSuccess {
+                                onSaved(it)
+                                app.message(if (it.platformFeePaidBy == "buyer") "Fee platform ditambahkan ke total pembayaran pelanggan untuk checkout baru." else "Fee platform dipotong dari pendapatanmu untuk checkout baru.")
+                            }
+                            .onFailure { app.message(userMessage(it)) }
+                        saving = false
+                    }
+                },
+                subtitle = "Fee Platform",
+                enabled = saved != null && !saving,
+            )
+            Text(
+                "Membebankan fee platform ke pelanggan dapat mempengaruhi pelanggan menyelesaikan checkout, harap dipertimbangkan dengan matang.",
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                style = Pp.type.xs,
+                color = Pp.colors.text2,
+            )
         }
     }
 }

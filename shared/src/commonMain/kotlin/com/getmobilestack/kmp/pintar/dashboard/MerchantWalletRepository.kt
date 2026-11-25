@@ -6,6 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -72,16 +73,21 @@ const val WithdrawalFee = 5_000L
     @SerialName("storage_level") val storageLevel: String = "basic",
     val level: MerchantLevel = MerchantLevel(),
     @SerialName("is_pro") val isPro: Boolean = false,
+    /** Who pays the platform fee on new checkouts: `merchant` (deducted from income) or `buyer` (added to the total). */
+    @SerialName("platform_fee_paid_by") val platformFeePaidBy: String? = null,
 )
 
 @Serializable private data class WalletResponse(val data: MerchantWallet)
 @Serializable private data class PayoutAccountsResponse(val data: List<PayoutAccount>)
 @Serializable private data class WithdrawalResponse(val data: WithdrawalResult)
 @Serializable private data class StoreResponse(val data: MerchantStore)
+@Serializable private data class FeePayerUpdate(@SerialName("platform_fee_paid_by") val platformFeePaidBy: String)
 @Serializable private data class WithdrawalRequest(val amount: Long, @SerialName("payout_account_id") val payoutAccountId: String? = null)
 
 interface MerchantWalletRepository {
     suspend fun store(token: String): MerchantStore
+    /** Saves who pays the platform fee and returns the store as saved. */
+    suspend fun setPlatformFeePayer(token: String, payer: String): MerchantStore
     suspend fun wallet(token: String): MerchantWallet
     suspend fun history(token: String, page: Int, type: String = "all"): BalanceEntryPage
     suspend fun payoutAccounts(token: String): List<PayoutAccount>
@@ -94,6 +100,16 @@ class ApiMerchantWalletRepository(private val client: HttpClient, private val ba
     override suspend fun store(token: String): MerchantStore = merchantJson.decodeFromString<StoreResponse>(
         client.get(url("merchant/profile")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody(),
     ).data
+
+    override suspend fun setPlatformFeePayer(token: String, payer: String): MerchantStore {
+        require(payer == "merchant" || payer == "buyer")
+        client.patch(url("merchant/profile")) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(merchantJson.encodeToString(FeePayerUpdate.serializer(), FeePayerUpdate(payer)))
+        }.merchantBody("Pengaturan fee platform belum dapat disimpan.")
+        return store(token)
+    }
 
     override suspend fun wallet(token: String): MerchantWallet = merchantJson.decodeFromString<WalletResponse>(
         client.get(url("merchant/wallet")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody("Saldo belum dapat dimuat."),
