@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.feature.account
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
 import com.getmobilestack.kmp.pintar.app.AccountRoute
+import com.getmobilestack.kmp.pintar.app.CertificatesRoute
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
 import com.getmobilestack.kmp.pintar.app.HelpRoute
 import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
@@ -27,5 +28,6 @@ fun NavGraphBuilder.accountGraph() {
     screen<HelpRoute> { HelpScreen() }
     screen<MerchantRegisterRoute> { MerchantRegisterScreen() }
     screen<MentorRegisterRoute> { MentorRegisterScreen() }
+    screen<CertificatesRoute> { CertificatesScreen() }
     screen<PublicProfileRoute> { entry -> PublicProfileScreen(entry.toRoute()) }
 }
