@@ -182,7 +182,7 @@ fun WishlistScreen() {
                                             scope.launch {
                                                 runCatching { app.graph.shopping.removeFromWishlist(token, entry.id) }
                                                     .onSuccess { app.message("Dihapus dari wishlist") }
-                                                    .onFailure { removed.remove(entry.id); app.message(userMessage(it)) }
+                                                    .onFailure { removed.remove(entry.id); app.failure(it) }
                                             }
                                         }, tint = Color(0xFFFF4D6D), size = 38.dp)
                                         if (entry.item.isAvailable) PpIconButton(Lucide.ShoppingCart, "Pindahkan ke keranjang", {
@@ -193,7 +193,7 @@ fun WishlistScreen() {
                                                     app.graph.shopping.addToCart(token, entry.item.id)
                                                     app.graph.shopping.removeFromWishlist(token, entry.id)
                                                 }.onSuccess { removed.add(entry.id); app.message("Dipindahkan ke keranjang") }
-                                                    .onFailure { app.message(userMessage(it)) }
+                                                    .onFailure { app.failure(it) }
                                                 busy.remove(entry.id)
                                             }
                                         }, tint = Pp.colors.primary, size = 38.dp)
@@ -229,7 +229,7 @@ fun CartScreen() {
         scope.launch {
             runCatching { app.graph.shopping.removeFromCart(token, entry.id) }
                 .onSuccess { c -> cart = c; selected = reconcileCartSelection(c.items, selected.orEmpty()); app.message("Dihapus dari keranjang") }
-                .onFailure { app.message(userMessage(it)) }
+                .onFailure { app.failure(it) }
         }
     }
 
@@ -473,7 +473,7 @@ private fun VoucherPicker(p: CheckoutPreview, codes: List<String>, onPick: (Publ
                     scope.launch {
                         runCatching { app.graph.vouchers.claim(token, v.id) }
                             .onSuccess { claimedNow.add(v.id); app.message("Voucher ${v.code} diklaim") }
-                            .onFailure { app.message(userMessage(it)) }
+                            .onFailure { app.failure(it) }
                     }
                 }, small = true, variant = PpButtonVariant.Soft)
             }

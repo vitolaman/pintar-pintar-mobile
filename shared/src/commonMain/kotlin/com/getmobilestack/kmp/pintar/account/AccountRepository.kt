@@ -36,6 +36,9 @@ data class AccountProfile(
     val email: String,
     @SerialName("is_mentor") val isMentor: Boolean = false,
     @SerialName("is_merchant") val isMerchant: Boolean = false,
+    // Roles come only from this profile: a merchant is not a mentor unless is_mentor is true.
+    @SerialName("merchant_id") val merchantId: String? = null,
+    @SerialName("mentor_id") val mentorId: String? = null,
     val phone: String? = null,
     val headline: String? = null,
     val bio: String? = null,

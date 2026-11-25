@@ -48,7 +48,6 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.X
-import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.AppScope
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.userMessage
@@ -67,7 +66,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Busy and error state of a form submission; a 401 signs out like screen loads do. */
+/** Busy and error state of a form submission. An expired session is handled by the HTTP client. */
 @Stable
 class SubmitState internal constructor(private val scope: CoroutineScope, private val app: AppScope) {
     var busy by mutableStateOf(false)
@@ -84,7 +83,6 @@ class SubmitState internal constructor(private val scope: CoroutineScope, privat
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Throwable) {
-                if (failure is AccountApiException && failure.statusCode == 401) app.session.onUnauthorized()
                 error = userMessage(failure)
             } finally {
                 busy = false

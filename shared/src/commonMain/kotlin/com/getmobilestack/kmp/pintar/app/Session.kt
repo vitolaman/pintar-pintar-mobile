@@ -1,14 +1,17 @@
 package com.getmobilestack.kmp.pintar.app
 
-import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.account.AccountRepository
 import com.getmobilestack.kmp.pintar.account.AccountSession
+import com.getmobilestack.kmp.pintar.account.AccountUser
 import com.getmobilestack.kmp.pintar.account.SessionStore
 import com.getmobilestack.kmp.pintar.designsystem.ThemeMode
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -43,6 +46,11 @@ class SessionController(
     private val _theme = MutableStateFlow(preferences.get(KEY_THEME)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System)
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _expired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits once each time the backend rejects the saved token; the UI then opens sign-in. */
+    val expired: SharedFlow<Unit> = _expired.asSharedFlow()
+
     val token: String? get() = _session.value?.token
     val isSignedIn: Boolean get() = _session.value != null
 
@@ -56,10 +64,11 @@ class SessionController(
             runCatching { account.getProfile(current) }
                 .onSuccess { profile ->
                     _profile.value = profile
+                    repairStoredUser(current, profile)
                     val saved = preferences.get(KEY_WORKSPACE)?.let { runCatching { Workspace.valueOf(it) }.getOrNull() }
                     _workspace.value = saved?.takeIf { allowed(it, profile) } ?: Workspace.Learner
                 }
-                .onFailure { error -> if (error is AccountApiException && error.statusCode == 401) signOut() }
+                // A 401 is handled by onUnauthorized through the HTTP client; other failures keep the session.
         }
     }
 
@@ -84,16 +93,37 @@ class SessionController(
 
     fun updateProfile(profile: AccountProfile) { _profile.value = profile }
 
+    /** Signs out on request: forgets the session and the chosen workspace. */
     fun signOut() {
+        clearSession()
+        preferences.set(KEY_WORKSPACE, null)
+    }
+
+    /**
+     * The backend answered 401 to a request carrying [token] (null: the current one). Signs out once even when
+     * several requests fail together, and keeps the chosen workspace so signing in again returns to it.
+     */
+    fun onUnauthorized(token: String? = null) {
+        val current = _session.value ?: return
+        if (token != null && token != current.token) return
+        if (!_session.compareAndSet(current, null)) return
+        clearSession()
+        _expired.tryEmit(Unit)
+    }
+
+    private fun clearSession() {
         store.clear()
         _session.value = null
         _profile.value = null
         _workspace.value = Workspace.Learner
-        preferences.set(KEY_WORKSPACE, null)
     }
 
-    /** Called by screens when the backend answers 401 for the current token. */
-    fun onUnauthorized() = signOut()
+    /** A stored session whose user part was unreadable keeps only the token; the profile fills it back in. */
+    private fun repairStoredUser(token: String, profile: AccountProfile) {
+        val current = _session.value?.takeIf { it.token == token } ?: return
+        val user = AccountUser(profile.id, profile.name, profile.email)
+        if (current.user != user) replaceSession(current.copy(user = user))
+    }
 
     fun switchWorkspace(target: Workspace): Boolean {
         val profile = _profile.value

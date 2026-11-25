@@ -1,9 +1,11 @@
 package com.getmobilestack.kmp.pintar.account
 
 import com.liftric.kvault.KVault
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 interface SessionStore {
     fun load(): AccountSession?
@@ -35,18 +37,25 @@ class SecureSessionStore(private val backend: SecureSessionBackend) : SessionSto
         val value = backend.read(key) ?: return null
         val session = try {
             json.decodeFromString<AccountSession>(value)
-        } catch (_: SerializationException) {
-            clear()
-            return null
         } catch (_: IllegalArgumentException) {
-            clear()
-            return null
+            // SerializationException is an IllegalArgumentException. Keep a readable token: the profile reload
+            // fills the user back in, as the web does with a damaged stored profile.
+            tokenOnly(value) ?: run { clear(); return null }
         }
         if (session.token.isBlank()) {
             clear()
             return null
         }
         return session
+    }
+
+    private fun tokenOnly(value: String): AccountSession? {
+        val token = try {
+            (json.parseToJsonElement(value).jsonObject["token"] as? JsonPrimitive)?.contentOrNull
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        return token?.takeIf { it.isNotBlank() }?.let { AccountSession(it, AccountUser("", "", "")) }
     }
 
     override fun save(session: AccountSession) {

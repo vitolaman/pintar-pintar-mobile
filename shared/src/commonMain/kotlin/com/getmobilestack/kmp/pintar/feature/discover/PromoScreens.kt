@@ -49,7 +49,6 @@ import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.catalog.Bundle
 import com.getmobilestack.kmp.pintar.catalog.BundlePage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -123,7 +122,7 @@ fun PromoScreen() {
                                         scope.launch {
                                             runCatching { app.graph.vouchers.claim(token, v.id) }
                                                 .onSuccess { claimed.add(v.id); app.message("Voucher ${v.code} diklaim") }
-                                                .onFailure { app.message(userMessage(it)) }
+                                                .onFailure { app.failure(it) }
                                             busy.remove(v.id)
                                         }
                                     }, small = true, loading = v.id in busy)
@@ -233,7 +232,7 @@ fun BundleCard(b: Bundle, modifier: Modifier = Modifier) {
                         scope.launch {
                             runCatching { app.graph.shopping.addToCart(token, b.id) }
                                 .onSuccess { app.message("Paket ditambahkan ke keranjang") }
-                                .onFailure { app.message(userMessage(it)) }
+                                .onFailure { app.failure(it) }
                             busy = false
                         }
                     }, icon = Lucide.ShoppingCart, small = true, loading = busy, variant = PpButtonVariant.Primary)

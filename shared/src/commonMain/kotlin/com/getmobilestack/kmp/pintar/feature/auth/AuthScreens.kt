@@ -51,7 +51,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.MailCheck
 import com.composables.icons.lucide.User
-import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.ForgotPasswordRoute
 import com.getmobilestack.kmp.pintar.app.HomeRoute
 import com.getmobilestack.kmp.pintar.app.LocalApp
@@ -59,7 +58,9 @@ import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.OnboardingRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
-import com.getmobilestack.kmp.pintar.app.userMessage
+import com.getmobilestack.kmp.pintar.app.passwordResetRequestErrorMessage
+import com.getmobilestack.kmp.pintar.app.signInErrorMessage
+import com.getmobilestack.kmp.pintar.app.signUpErrorMessage
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpButton
 import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
@@ -158,7 +159,7 @@ fun LoginScreen() {
                     app.message("Berhasil masuk")
                     if (!app.nav.controller.popBackStack()) app.nav.resetTo(HomeRoute)
                 }
-                .onFailure { e -> error = if (e is AccountApiException && e.statusCode in setOf(400, 401, 403)) "Email atau kata sandi salah." else userMessage(e) }
+                .onFailure { e -> error = signInErrorMessage(e) }
             busy = false
         }
     }
@@ -212,7 +213,7 @@ fun RegisterScreen() {
         scope.launch {
             runCatching { app.session.signUp(name, email, password) }
                 .onSuccess { app.message("Akun berhasil dibuat"); app.nav.replace(OnboardingRoute) }
-                .onFailure { e -> error = if (e is AccountApiException && e.statusCode == 409) "Email sudah terdaftar. Silakan masuk." else userMessage(e) }
+                .onFailure { e -> error = signUpErrorMessage(e) }
             busy = false
         }
     }
@@ -268,7 +269,7 @@ fun ForgotPasswordScreen() {
                         scope.launch {
                             runCatching { app.graph.account.requestPasswordReset(email.trim()) }
                                 .onSuccess { sent = true }
-                                .onFailure { error = userMessage(it) }
+                                .onFailure { error = passwordResetRequestErrorMessage(it) }
                             busy = false
                         }
                     }, Modifier.fillMaxWidth(), loading = busy, icon = Lucide.KeyRound)

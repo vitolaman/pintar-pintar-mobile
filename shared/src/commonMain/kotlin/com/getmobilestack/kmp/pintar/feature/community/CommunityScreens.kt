@@ -276,7 +276,7 @@ private fun CreateGroupSheet(onDismiss: () -> Unit, onCreated: (CommunityGroup) 
                     val asset = app.graph.avatarUploader.upload(token, file.name, bytes)
                     app.graph.community.createGroup(token, name.trim(), description.trim(), access, asset)
                 }.onSuccess { app.message("Grup dibuat"); onCreated(it) }
-                    .onFailure { app.message(userMessage(it)) }
+                    .onFailure { app.failure(it) }
                 busy = false
             }
         }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && image != null, loading = busy)
@@ -327,7 +327,7 @@ fun GroupScreen(groupId: String) {
                                             scope.launch {
                                                 runCatching { app.graph.community.join(t, g.id) }
                                                     .onSuccess { app.message(if (g.access == "public") "Kamu bergabung dengan grup" else "Permintaan bergabung dikirim"); group.retry(); threads.reload() }
-                                                    .onFailure { app.message(userMessage(it)) }
+                                                    .onFailure { app.failure(it) }
                                                 busy = false
                                             }
                                         }
@@ -378,7 +378,7 @@ fun GroupScreen(groupId: String) {
                         scope.launch {
                             runCatching { app.graph.community.leave(t, g.id) }
                                 .onSuccess { confirmLeave = false; app.message("Kamu keluar dari grup"); group.retry() }
-                                .onFailure { app.message(userMessage(it)) }
+                                .onFailure { app.failure(it) }
                             busy = false
                         }
                     }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Danger, icon = Lucide.LogOut, loading = busy)
@@ -413,7 +413,7 @@ private fun NewThreadSheet(group: CommunityGroup, onDismiss: () -> Unit, onPoste
             scope.launch {
                 runCatching { app.graph.community.createThread(token, group.id, content.trim()) }
                     .onSuccess { app.message("Diskusi dikirim"); onPosted() }
-                    .onFailure { app.message(userMessage(it)) }
+                    .onFailure { app.failure(it) }
                 busy = false
             }
         }, Modifier.fillMaxWidth(), enabled = content.isNotBlank(), loading = busy, icon = Lucide.Send)
@@ -442,7 +442,7 @@ private fun RequestsSheet(group: CommunityGroup, onDismiss: () -> Unit, onChange
                                 scope.launch {
                                     runCatching { app.graph.community.decide(token, group.id, req.user.id, accept) }
                                         .onSuccess { app.message(if (accept) "${req.user.name} disetujui" else "Permintaan ditolak"); requests.update { it - req }; onChanged() }
-                                        .onFailure { app.message(userMessage(it)) }
+                                        .onFailure { app.failure(it) }
                                     deciding = null
                                 }
                             }, size = 38.dp, tint = if (accept) Pp.colors.success else Pp.colors.danger)
@@ -497,7 +497,7 @@ fun ThreadScreen(threadId: String) {
                         scope.launch {
                             runCatching { app.graph.community.reply(token, t.id, reply.trim()) }
                                 .onSuccess { reply = ""; thread.retry() }
-                                .onFailure { app.message(userMessage(it)) }
+                                .onFailure { app.failure(it) }
                             busy = false
                         }
                     }, tint = Pp.colors.primary)

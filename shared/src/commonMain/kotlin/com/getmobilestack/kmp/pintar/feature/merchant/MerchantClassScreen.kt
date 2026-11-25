@@ -60,7 +60,6 @@ import com.getmobilestack.kmp.pintar.app.MerchantClassEditRoute
 import com.getmobilestack.kmp.pintar.app.MerchantClassRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.dashboard.ManagedChapter
 import com.getmobilestack.kmp.pintar.dashboard.ManagedVideo
 import com.getmobilestack.kmp.pintar.dashboard.MerchantClass
@@ -224,7 +223,7 @@ private fun MateriContent(classId: String) {
         scope.launch {
             runCatching { action(token) }
                 .onSuccess { app.message(success); sheet = null; reload++ }
-                .onFailure { app.message(userMessage(it)) }
+                .onFailure { app.failure(it) }
             busy = false
         }
     }

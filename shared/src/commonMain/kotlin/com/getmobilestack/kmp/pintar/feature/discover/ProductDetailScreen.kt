@@ -64,7 +64,6 @@ import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.OwnedProductRoute
 import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
@@ -159,7 +158,7 @@ private fun WishlistButton(detail: ProductDetail?, glass: Boolean) {
             scope.launch {
                 runCatching { app.graph.shopping.addToWishlist(token, detail.id) }
                     .onSuccess { app.message("Ditambahkan ke wishlist") }
-                    .onFailure { saved = false; app.message(userMessage(it)) }
+                    .onFailure { saved = false; app.failure(it) }
             }
         },
         glass = glass,
@@ -429,7 +428,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PurchaseBar(d: ProductDe
             scope.launch {
                 runCatching { app.graph.shopping.addToCart(token, d.id) }
                     .onSuccess { inCart = true; then() }
-                    .onFailure { app.message(userMessage(it)) }
+                    .onFailure { app.failure(it) }
                 busy = false
             }
         }

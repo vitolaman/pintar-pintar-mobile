@@ -37,7 +37,6 @@ import com.composables.icons.lucide.Paperclip
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.ProductRoute
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.community.CommunityGroup
 import com.getmobilestack.kmp.pintar.community.CommunityThread
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -140,7 +139,7 @@ internal fun ThreadCard(
             thread.attachment?.let { file ->
                 Row(
                     Modifier.fillMaxWidth().clip(PpShapes.input).background(c.surface2)
-                        .pressable({ safeLearningUrl(file.downloadUrl)?.let(uri::openUri) ?: app.message("Lampiran tidak tersedia.") }, label = "Buka lampiran ${file.name}").padding(12.dp),
+                        .pressable({ safeLearningUrl(file.downloadUrl)?.let(uri::openUri) ?: app.alert("Lampiran tidak tersedia.") }, label = "Buka lampiran ${file.name}").padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -156,7 +155,7 @@ internal fun ThreadCard(
                         liked = target; likes += if (target) 1 else -1
                         scope.launch {
                             runCatching { app.graph.community.like(token, thread.id, target) }
-                                .onFailure { liked = !target; likes += if (target) -1 else 1; app.message(userMessage(it)) }
+                                .onFailure { liked = !target; likes += if (target) -1 else 1; app.failure(it) }
                         }
                     }, label = if (liked) "Batal suka" else "Suka").padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -178,7 +177,7 @@ internal fun ThreadCard(
                         scope.launch {
                             runCatching { app.graph.community.deleteThread(token, thread.id) }
                                 .onSuccess { app.message("Diskusi dihapus"); onDeleted() }
-                                .onFailure { app.message(userMessage(it)) }
+                                .onFailure { app.failure(it) }
                             deleting = false
                         }
                     }, variant = if (confirmDelete) PpButtonVariant.Danger else PpButtonVariant.Ghost, small = true, loading = deleting)
