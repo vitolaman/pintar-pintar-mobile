@@ -53,6 +53,7 @@ import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import com.getmobilestack.kmp.pintar.app.MeetingRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -105,9 +106,19 @@ fun LearnScreen(classId: String, kind: String) {
             Column { PpTopBar("Belajar", onBack = app.nav::back); SignInPrompt("Masuk untuk belajar", "Materi kelas hanya tersedia untuk akun yang membelinya.") }
             return@PpScreen
         }
-        val course = rememberLoad(token, classId) { app.graph.learning.getClass(token, classId) }
+        val course = rememberLoad(token, classId) { unlessNotOwned { app.graph.learning.getClass(token, classId) } }
         LoadContent(course, loading = { Column { PpTopBar(onBack = app.nav::back); LearnSkeleton() } }) { data ->
-            LearnContent(data, kind, token, onReplace = { fresh -> course.update { fresh } })
+            if (data == null) {
+                val bootcamp = kind == "bootcamp"
+                NotOwnedState(
+                    "Belajar",
+                    if (bootcamp) "Kamu belum terdaftar di bootcamp ini." else "Kamu belum terdaftar di kelas ini.",
+                    "Daftar dulu untuk membuka materi, tugas, dan diskusinya.",
+                    if (bootcamp) "Lihat Bootcamp" else "Lihat Kelas",
+                ) { app.nav.replace(ProductRoute(classId, kind)) }
+            } else {
+                LearnContent(data, kind, token, onReplace = { fresh -> course.update { fresh } })
+            }
         }
     }
 }
