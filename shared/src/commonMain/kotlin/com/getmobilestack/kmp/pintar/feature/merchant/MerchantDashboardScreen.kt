@@ -122,7 +122,7 @@ fun MerchantDashboardScreen() {
                         PpAvatar(storeName.ifBlank { "Toko" }, size = 40.dp)
                         Column(Modifier.weight(1f)) {
                             Text("Dashboard Merchant", style = Pp.type.xs, color = Color.White.copy(alpha = 0.8f))
-                            Text(storeName.ifBlank { "Toko Anda" }, style = Pp.type.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(storeName.ifBlank { "Tokomu" }, style = Pp.type.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         ready?.let { LevelBadge(it.level.current, onHero = true) }
                         if (storeId != null) PpIconButton(Lucide.Store, "Lihat toko publik", { app.nav.open(MerchantStoreRoute(storeId)) }, glass = true)
@@ -300,7 +300,7 @@ private fun LevelCard(data: MerchantOverview, modifier: Modifier) {
                     style = Pp.type.sm, color = Pp.colors.text2,
                 )
             } else {
-                Text("Anda berada di level tertinggi.", style = Pp.type.sm, color = Pp.colors.text2)
+                Text("Kamu sudah di level tertinggi.", style = Pp.type.sm, color = Pp.colors.text2)
             }
             if (level.storageQuotaBytes > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

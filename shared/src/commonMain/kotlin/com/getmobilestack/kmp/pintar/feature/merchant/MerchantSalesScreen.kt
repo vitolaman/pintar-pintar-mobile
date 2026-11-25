@@ -87,7 +87,7 @@ fun MerchantSalesScreen() {
                         when {
                             sales.error != null -> PpEmptyState(Lucide.ReceiptText, "Gagal memuat penjualan", subtitle = sales.error, actionLabel = "Coba Lagi", onAction = sales.refresh)
                             appliedQuery.isNotEmpty() || status != null -> PpEmptyState(Lucide.SearchX, "Tidak ada hasil", subtitle = "Coba kata kunci atau status lain.")
-                            else -> PpEmptyState(Lucide.ReceiptText, "Belum ada penjualan", subtitle = "Penjualan kelas, bootcamp, dan produk digital Anda akan tampil di sini.")
+                            else -> PpEmptyState(Lucide.ReceiptText, "Belum ada penjualan", subtitle = "Penjualan kelas, bootcamp, dan produk digitalmu akan tampil di sini.")
                         }
                     }
                     else -> {
@@ -143,7 +143,7 @@ private fun SaleSheet(sale: SaleRecord, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SaleLine("Harga", formatRupiah(sale.amount))
                 SaleLine(
-                    "Biaya platform" + when (sale.platformFeePaidBy) { "buyer" -> " (dibayar pembeli)"; "merchant" -> " (dibayar Anda)"; else -> "" },
+                    "Biaya platform" + when (sale.platformFeePaidBy) { "buyer" -> " (dibayar pembeli)"; "merchant" -> " (dibayar kamu)"; else -> "" },
                     if (sale.platformFee > 0) "-" + formatRupiah(sale.platformFee) else formatRupiah(0.0),
                 )
                 SaleLine("Pendapatan bersih", formatRupiah(sale.netAmount), strong = true)

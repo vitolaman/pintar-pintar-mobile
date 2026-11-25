@@ -114,7 +114,7 @@ fun MentorHomeScreen() {
                     HeroBar("Ruang Mentor") { PpIconButton(Lucide.MessagesSquare, "Diskusi", { app.nav.switchTab(MentorDiscussionRoute) }, glass = true) }
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(profile?.name?.substringBefore(' ')?.let { "Halo, $it 👋" } ?: "Halo 👋", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f))
-                        PpText("Ringkasan mengajar Anda", Pp.type.h1, Color.White, heading = true)
+                        PpText("Ringkasan mengajarmu", Pp.type.h1, Color.White, heading = true)
                         HeroStats((dashboard.state as? Load.Ready)?.value)
                     }
                 }
@@ -258,7 +258,7 @@ fun MentorClassesScreen() {
     PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "top") {
-                PpTopBar("Kelas yang Anda Ajar")
+                PpTopBar("Kelas yang Kamu Ajar")
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PpSearchBar("Cari kelas atau merchant", Modifier.padding(horizontal = 16.dp), value = query, onValueChange = { query = it.take(100) })
                     PpChipRow { classFilters.forEach { (value, label) -> PpChip(label, filter == value, { filter = value }) } }
@@ -274,7 +274,7 @@ fun MentorClassesScreen() {
                         PpEmptyState(
                             Lucide.BookOpen,
                             if (state.value.isEmpty()) "Belum ada kelas" else "Tidak ada yang cocok",
-                            subtitle = if (state.value.isEmpty()) "Kelas muncul di sini setelah merchant menambahkan Anda sebagai mentor." else "Ubah kata kunci atau filter.",
+                            subtitle = if (state.value.isEmpty()) "Kelas muncul di sini setelah merchant menambahkan kamu sebagai mentor." else "Ubah kata kunci atau filter.",
                             actionLabel = if (state.value.isEmpty()) "Cari Lowongan" else null,
                             onAction = { app.nav.open(JobsRoute) },
                         )
@@ -508,7 +508,7 @@ fun IncompleteRegistrationCard(modifier: Modifier = Modifier) {
                 Icon(Lucide.Star, null, tint = Pp.colors.warning, modifier = Modifier.size(18.dp))
                 Text("Lengkapi pendaftaran mentor", style = Pp.type.bodyStrong, color = Pp.colors.text)
             }
-            Text("Unggah CV dan Sertifikat Keahlian agar profil mentor Anda lengkap.", style = Pp.type.sm, color = Pp.colors.text2)
+            Text("Unggah CV dan Sertifikat Keahlian agar profil mentormu lengkap.", style = Pp.type.sm, color = Pp.colors.text2)
             PpButton("Lengkapi Sekarang", { app.nav.open(com.getmobilestack.kmp.pintar.app.MentorRegisterRoute) }, small = true)
         }
     }

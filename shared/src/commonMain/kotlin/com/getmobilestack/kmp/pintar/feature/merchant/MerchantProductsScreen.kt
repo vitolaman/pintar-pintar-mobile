@@ -78,7 +78,7 @@ fun MerchantProductsScreen() {
                 0 -> ProductList(
                     classes,
                     emptyTitle = "Belum ada kelas",
-                    emptyText = "Buat kelas video atau live bootcamp pertama Anda.",
+                    emptyText = "Buat kelas video atau live bootcamp pertamamu.",
                     emptyAction = "Buat Kelas" to { app.nav.open(MerchantClassEditRoute()) },
                 ) { index, item -> ClassRow(item, Modifier.staggerIn(index)) { app.nav.open(MerchantClassRoute(item.id)) } }
                 1 -> ProductList(
