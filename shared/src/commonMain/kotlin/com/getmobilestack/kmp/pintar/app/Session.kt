@@ -40,7 +40,7 @@ class SessionController(
     private val _workspace = MutableStateFlow(Workspace.Learner)
     val workspace: StateFlow<Workspace> = _workspace.asStateFlow()
 
-    private val _theme = MutableStateFlow(preferences.get(KEY_THEME)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System)
+    private val _theme = MutableStateFlow(preferences.get(KEY_THEME)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.Light)
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
     val token: String? get() = _session.value?.token
