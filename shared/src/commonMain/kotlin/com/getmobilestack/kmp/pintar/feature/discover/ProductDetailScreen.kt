@@ -433,6 +433,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PurchaseBar(d: ProductDe
             }
         }
         PpButton(null, { addToCart { app.message("Ditambahkan ke keranjang") } }, variant = PpButtonVariant.Secondary, icon = Lucide.ShoppingCart, contentDescription = "Tambah ke keranjang", enabled = !busy)
-        PpButton(if (d.price <= 0.0) "Ikuti Gratis" else "Beli Sekarang", { addToCart { app.nav.open(CheckoutRoute(d.id)) } }, loading = busy)
+        // "Beli Sekarang" checks out this item alone, without putting it in the cart (as on the web).
+        PpButton(if (d.price <= 0.0) "Ikuti Gratis" else "Beli Sekarang", { if (app.requireToken() != null) app.nav.open(CheckoutRoute(d.id)) }, enabled = !busy)
     }
 }

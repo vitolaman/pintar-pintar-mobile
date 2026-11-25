@@ -19,6 +19,8 @@ import com.getmobilestack.kmp.pintar.learning.ApiAssignmentRepository
 import com.getmobilestack.kmp.pintar.learning.ApiClassWorkspaceRepository
 import com.getmobilestack.kmp.pintar.learning.ApiLearningRepository
 import com.getmobilestack.kmp.pintar.review.ApiReviewRepository
+import com.getmobilestack.kmp.pintar.shopping.ApiOrderRepository
+import com.getmobilestack.kmp.pintar.shopping.ApiProRepository
 import com.getmobilestack.kmp.pintar.shopping.ApiShoppingRepository
 import com.getmobilestack.kmp.pintar.shopping.ApiVoucherRepository
 import io.ktor.client.HttpClient
@@ -37,6 +39,8 @@ class AppGraph(val client: HttpClient) {
     val avatarUploader = ApiAvatarUploader(client)
     val shopping = ApiShoppingRepository(client)
     val vouchers = ApiVoucherRepository(client)
+    val orders = ApiOrderRepository(client)
+    val pro = ApiProRepository(client)
     val learning = ApiLearningRepository(client)
     val assignments = ApiAssignmentRepository(client)
     val classWorkspace = ApiClassWorkspaceRepository(client)

@@ -45,6 +45,8 @@ import kotlinx.serialization.Serializable
 /** Comma-separated item ids selected in the cart. */
 @Serializable data class CheckoutRoute(val itemIds: String)
 @Serializable data object OrdersRoute
+/** Payment status of one order; `pay` opens its Duitku page at once (right after checkout). */
+@Serializable data class OrderPaymentRoute(val orderId: String, val pay: Boolean = false)
 
 /* Learning */
 @Serializable data class LearnRoute(val id: String, val kind: String)
@@ -77,6 +79,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class MerchantClassEditRoute(val id: String = "")
 @Serializable data object MerchantCustomersRoute
 @Serializable data object MerchantAnalyticsRoute
+/** Pro subscription status, renewal checkout and the latest Pro payment made on this device. */
+@Serializable data object ProSubscriptionRoute
 
 /* Mentor workspace */
 @Serializable data object MentorProfileRoute

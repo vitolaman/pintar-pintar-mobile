@@ -71,7 +71,7 @@ data class LearningItem(
 @Serializable private data class ProfileResponse(val data: AccountProfile)
 @Serializable private data class LearningResponse(val data: List<LearningItem>)
 
-class AccountApiException(val statusCode: Int, message: String) : Exception(message)
+open class AccountApiException(val statusCode: Int, message: String) : Exception(message)
 
 interface AccountRepository {
     suspend fun signIn(email: String, password: String): AccountSession

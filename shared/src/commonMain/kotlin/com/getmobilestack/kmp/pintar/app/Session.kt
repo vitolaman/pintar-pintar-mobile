@@ -30,7 +30,7 @@ enum class Workspace { Learner, Merchant, Mentor }
  */
 class SessionController(
     private val store: SessionStore,
-    private val preferences: PreferenceStore,
+    val preferences: PreferenceStore,
     private val account: AccountRepository,
     private val scope: CoroutineScope,
 ) {

@@ -30,6 +30,7 @@ import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.LogOut
+import com.composables.icons.lucide.Crown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Store
@@ -43,6 +44,7 @@ import com.getmobilestack.kmp.pintar.app.MentorHomeRoute
 import com.getmobilestack.kmp.pintar.app.MerchantAnalyticsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantCustomersRoute
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
+import com.getmobilestack.kmp.pintar.app.ProSubscriptionRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.AnalyticsMetric
@@ -99,6 +101,11 @@ fun MerchantMoreScreen() {
                     PpListRow("Pelanggan", subtitle = "Pembeli dan progres belajarnya", icon = Lucide.Users, onClick = { app.nav.open(MerchantCustomersRoute) })
                     PpDivider()
                     PpListRow("Analitik", subtitle = "Konversi, retensi, dan pendapatan bulanan", icon = Lucide.ChartColumn, tone = BadgeTone.Purple, onClick = { app.nav.open(MerchantAnalyticsRoute) })
+                    // As on the web, Pro is bought here only to renew; other merchants request Pro from the website.
+                    if (s?.isPro == true) {
+                        PpDivider()
+                        PpListRow("Langganan Pro", subtitle = "Status dan perpanjangan Pro", icon = Lucide.Crown, tone = BadgeTone.Purple, onClick = { app.nav.open(ProSubscriptionRoute) })
+                    }
                     s?.id?.let { id ->
                         PpDivider()
                         PpListRow("Lihat Toko Publik", subtitle = "Halaman toko seperti dilihat pembeli", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantStoreRoute(id)) })
