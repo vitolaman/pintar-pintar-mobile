@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Heart
@@ -48,6 +49,7 @@ import com.composables.icons.lucide.UserPlus
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.account.LearningItem
 import com.getmobilestack.kmp.pintar.app.AppScope
+import com.getmobilestack.kmp.pintar.app.CertificatesRoute
 import com.getmobilestack.kmp.pintar.app.HelpRoute
 import com.getmobilestack.kmp.pintar.app.HomeRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
@@ -118,6 +120,8 @@ fun AccountScreen() {
                             PpListRow("Riwayat Pesanan", icon = Lucide.ReceiptText, onClick = { app.nav.open(OrdersRoute) })
                             PpDivider()
                             PpListRow("Wishlist", icon = Lucide.Heart, tone = BadgeTone.Red, onClick = { app.nav.open(WishlistRoute) })
+                            PpDivider()
+                            PpListRow("Sertifikat Saya", icon = Lucide.Award, tone = BadgeTone.Green, onClick = { app.nav.open(CertificatesRoute) })
                             PpDivider()
                             PpListRow("Voucher & Promo", icon = Lucide.TicketPercent, tone = BadgeTone.Purple, onClick = { app.nav.open(PromoRoute) })
                             PpDivider()

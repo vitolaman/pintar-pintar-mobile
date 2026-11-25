@@ -31,14 +31,28 @@ import kotlinx.serialization.json.jsonObject
 @Serializable data class DiscussionPage(val data: List<DiscussionThread>, val meta: CatalogMeta)
 @Serializable data class Grade(val title: String, val status: String, val score: Double? = null, val feedback: String? = null)
 @Serializable data class Grades(val assignments: List<Grade>, val participation: Double? = null, @SerialName("average_score") val averageScore: Double? = null)
-@Serializable data class MeetingMentor(val name: String)
+@Serializable data class MeetingMentor(val name: String, @SerialName("user_id") val userId: String? = null)
 @Serializable data class MeetingClass(val id: String, val title: String)
 @Serializable data class MeetingDetails(val id: String, val title: String, val date: String? = null, val time: String? = null, val content: String? = null, @SerialName("has_started") val hasStarted: Boolean, val status: String, @SerialName("live_url") val liveUrl: String? = null, val mentor: MeetingMentor? = null)
 @Serializable data class Attendance(val status: String, @SerialName("check_in_time") val checkInTime: String? = null, val feedback: String? = null)
 @Serializable data class MeetingAttendance(val meeting: MeetingDetails, @SerialName("my_attendance") val myAttendance: Attendance? = null, @SerialName("class") val course: MeetingClass? = null, @SerialName("mentor_names") val mentorNames: List<String> = emptyList())
 @Serializable data class CertificateRequirements(@SerialName("min_attendance_percent") val minAttendancePercent: Double, @SerialName("min_score") val minScore: Double, @SerialName("auto_issue") val autoIssue: Boolean = false)
 /** Data to draw a template certificate (delivery `template`). */
-@Serializable data class CertificateTemplate(@SerialName("class_name") val className: String, @SerialName("mentor_name") val mentorName: String? = null, @SerialName("final_score") val finalScore: Double? = null, @SerialName("verification_code") val verificationCode: String, @SerialName("merchant_logo_url") val merchantLogoUrl: String? = null, @SerialName("signature_url") val signatureUrl: String? = null)
+@Serializable data class CertificateTemplate(
+    @SerialName("class_name") val className: String,
+    @SerialName("mentor_name") val mentorName: String? = null,
+    @SerialName("final_score") val finalScore: Double? = null,
+    @SerialName("verification_code") val verificationCode: String,
+    @SerialName("merchant_logo_url") val merchantLogoUrl: String? = null,
+    /** Signed link valid 10 minutes. */
+    @SerialName("signature_url") val signatureUrl: String? = null,
+    @SerialName("cert_no") val certificateNumber: String? = null,
+    /** `YYYY-MM-DD`, a calendar date without a time zone. */
+    @SerialName("issue_date") val issueDate: String? = null,
+    @SerialName("learner_name") val learnerName: String? = null,
+    @SerialName("merchant_name") val merchantName: String? = null,
+    @SerialName("show_score") val showScore: Boolean = false,
+)
 @Serializable data class CertificateStatus(val status: String, val progress: Double = 0.0, @SerialName("cert_no") val certificateNumber: String? = null, @SerialName("file_download_url") val downloadUrl: String? = null, @SerialName("attendance_percent") val attendancePercent: Double? = null, @SerialName("average_score") val averageScore: Double? = null, val requirements: CertificateRequirements? = null, val delivery: String? = null, @SerialName("certificate_url") val certificateUrl: String? = null, val template: CertificateTemplate? = null, @SerialName("graded_assignments") val gradedAssignments: Int = 0, @SerialName("assignment_count") val assignmentCount: Int = 0)
 
 /** How an issued certificate is opened: the merchant's link, an uploaded file, or drawn from the template. */

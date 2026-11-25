@@ -84,3 +84,8 @@ import kotlinx.serialization.Serializable
 
 /* Mentor workspace */
 @Serializable data object MentorProfileRoute
+
+/* Public profiles and certificates */
+/** A user's public profile, opened by user id (never the mentor record id). */
+@Serializable data class PublicProfileRoute(val userId: String)
+@Serializable data object CertificatesRoute

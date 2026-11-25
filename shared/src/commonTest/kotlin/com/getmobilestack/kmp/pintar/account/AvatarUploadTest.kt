@@ -24,7 +24,7 @@ class AvatarUploadTest {
                 assertEquals("Bearer secret", request.headers[HttpHeaders.Authorization])
                 when (request.url.encodedPath) {
                     "/api/v1/upload/initiate" -> {
-                        assertEquals("""{"fileName":"photo.png","contentType":"image/png"}""", (request.body as TextContent).text)
+                        assertEquals("""{"fileName":"photo.png","contentType":"image/png","fileSize":1}""", (request.body as TextContent).text)
                         respond("""{"uploadId":"upload","key":"key"}""")
                     }
                     "/api/v1/upload/presigned-urls" -> {

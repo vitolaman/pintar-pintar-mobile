@@ -1,5 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
+import androidx.compose.ui.text.style.TextDecoration
+import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +55,8 @@ import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.PortalRoute
+import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -291,12 +295,21 @@ private fun LockedNotice() {
 fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token ->
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val quiz = rememberLoad(assignmentId, token) { app.graph.assignments.quiz(token, assignmentId) }
+    val quiz = rememberLoad(assignmentId, token) { unlessNotOwned { app.graph.assignments.quiz(token, assignmentId) } }
     val answers = remember { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Assignment?>(null) }
     PpScreen {
         LoadContent(quiz, loading = { Column { PpTopBar("Quiz", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) } }) { q ->
+            if (q == null) {
+                NotOwnedState(
+                    "Quiz",
+                    "Kamu belum terdaftar di kelas untuk quiz ini.",
+                    "Quiz hanya bisa dibuka oleh peserta kelasnya. Buka quiz dari halaman kelas kamu di Portal Saya.",
+                    "Kembali ke Portal Saya",
+                ) { app.nav.switchTab(PortalRoute) }
+                return@LoadContent
+            }
             val submission = result?.submission ?: q.submission
             val done = submission?.status in setOf("submitted", "graded")
             val answered = q.questions.count { !answers[it.id].isNullOrBlank() }
@@ -414,7 +427,13 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                                 Text(listOfNotNull(m.date?.let { formatDate(it) }, m.time?.let { formatWibTime(it) }).joinToString(" · ").ifBlank { "Jadwal menyusul" }, style = Pp.type.sm, color = Color.White)
                             }
                             val mentors = data.mentorNames.ifEmpty { listOfNotNull(m.mentor?.name) }
-                            if (mentors.isNotEmpty()) Text("Mentor: ${mentors.joinToString(", ")}", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f))
+                            val leadProfile = m.mentor?.userId?.takeIf { it.isNotBlank() }
+                            if (mentors.isNotEmpty()) Text(
+                                "Mentor: ${mentors.joinToString(", ")}",
+                                Modifier.pressable(leadProfile?.let { id -> { app.nav.open(PublicProfileRoute(id)) } }, label = "Profil mentor"),
+                                style = Pp.type.sm.copy(textDecoration = if (leadProfile != null) TextDecoration.Underline else null),
+                                color = Color.White.copy(alpha = 0.85f),
+                            )
                             safeLearningUrl(m.liveUrl)?.let { link -> PpButton("Gabung Sesi Live", { uri.openUri(link) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.OnHero, icon = Lucide.Video) }
                         }
                         m.content?.takeIf { it.isNotBlank() }?.let {
@@ -465,10 +484,16 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     val app = LocalApp.current
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    val product = rememberLoad(productId, token) { app.graph.learning.getProduct(token, productId) }
+    val product = rememberLoad(productId, token) { unlessNotOwned { app.graph.learning.getProduct(token, productId) } }
     var busy by remember { mutableStateOf(false) }
     PpScreen {
         LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
+            if (p == null) {
+                NotOwnedState("Produk Saya", "Kamu belum memiliki produk ini.", "Beli dulu untuk membuka file dan petunjuk produknya.", "Lihat Produk") {
+                    app.nav.replace(ProductRoute(productId, "digital"))
+                }
+                return@LoadContent
+            }
             LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
                 item { PpTopBar("Produk Saya", onBack = app.nav::back) }
                 item {

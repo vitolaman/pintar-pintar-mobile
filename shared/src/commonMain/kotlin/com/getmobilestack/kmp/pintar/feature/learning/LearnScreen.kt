@@ -53,6 +53,8 @@ import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.ProductRoute
+import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import com.getmobilestack.kmp.pintar.app.MeetingRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -103,9 +105,19 @@ fun LearnScreen(classId: String, kind: String) {
             Column { PpTopBar("Belajar", onBack = app.nav::back); SignInPrompt("Masuk untuk belajar", "Materi kelas hanya tersedia untuk akun yang membelinya.") }
             return@PpScreen
         }
-        val course = rememberLoad(token, classId) { app.graph.learning.getClass(token, classId) }
+        val course = rememberLoad(token, classId) { unlessNotOwned { app.graph.learning.getClass(token, classId) } }
         LoadContent(course, loading = { Column { PpTopBar(onBack = app.nav::back); LearnSkeleton() } }) { data ->
-            LearnContent(data, kind, token, onReplace = { fresh -> course.update { fresh } })
+            if (data == null) {
+                val bootcamp = kind == "bootcamp"
+                NotOwnedState(
+                    "Belajar",
+                    if (bootcamp) "Kamu belum terdaftar di bootcamp ini." else "Kamu belum terdaftar di kelas ini.",
+                    "Daftar dulu untuk membuka materi, tugas, dan diskusinya.",
+                    if (bootcamp) "Lihat Bootcamp" else "Lihat Kelas",
+                ) { app.nav.replace(ProductRoute(classId, kind)) }
+            } else {
+                LearnContent(data, kind, token, onReplace = { fresh -> course.update { fresh } })
+            }
         }
     }
 }
@@ -195,9 +207,19 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                 }
                 PpText(course.title, Pp.type.h1, heading = true)
                 if (course.mentors.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PpAvatar(course.mentors.first().name, size = 26.dp)
-                        Text(course.mentors.joinToString(", ") { it.name }, style = Pp.type.smStrong, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val nav = LocalApp.current.nav
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        course.mentors.forEach { mentor ->
+                            val profile = mentor.userId?.takeIf { it.isNotBlank() }
+                            Row(
+                                Modifier.clip(RoundedCornerShape(14.dp)).pressable(profile?.let { id -> { nav.open(PublicProfileRoute(id)) } }, label = "Profil ${mentor.name}"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                PpAvatar(mentor.name, size = 26.dp, imageUrl = mentor.avatarUrl)
+                                Text(mentor.name, style = Pp.type.smStrong, color = if (profile != null) Pp.colors.primary else Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

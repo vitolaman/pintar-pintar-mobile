@@ -2,11 +2,11 @@ package com.getmobilestack.kmp.pintar.learning
 
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.upload.MultipartUploader
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
-import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -15,7 +15,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
-import io.ktor.http.Url
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -40,13 +39,6 @@ import kotlinx.serialization.json.*
 @Serializable private data class AssignmentListResponse(val data: List<Assignment>)
 @Serializable private data class AssignmentResponse(val data: Assignment)
 @Serializable private data class QuizResponse(val data: Quiz)
-@Serializable private data class InitiateRequest(val fileName: String, val contentType: String)
-@Serializable private data class InitiateResponse(val uploadId: String, val key: String)
-@Serializable private data class PresignedRequest(val uploadId: String, val key: String, val partsCount: Int)
-@Serializable private data class PresignedPart(val partNumber: Int, val url: String)
-@Serializable private data class UploadedPart(@SerialName("PartNumber") val number: Int, @SerialName("ETag") val etag: String)
-@Serializable private data class CompleteRequest(val uploadId: String, val key: String, val parts: List<UploadedPart>)
-@Serializable private data class CompleteResponse(@SerialName("asset_id") val assetId: String)
 
 interface AssignmentRepository {
     suspend fun list(token: String, classId: String): List<Assignment>
@@ -65,6 +57,7 @@ fun assignmentFileError(name: String, size: Long): String? = when {
 }
 
 class ApiAssignmentRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : AssignmentRepository {
+    private val uploader = MultipartUploader(client, baseUrl, json)
     private fun api(path: String) = "${baseUrl.trimEnd('/')}/api/v1/$path"
 
     override suspend fun list(token: String, classId: String): List<Assignment> = json.decodeFromString<AssignmentListResponse>(
@@ -84,28 +77,7 @@ class ApiAssignmentRepository(private val client: HttpClient, private val baseUr
 
     override suspend fun uploadFile(token: String, name: String, bytes: ByteArray): String {
         require(assignmentFileError(name, bytes.size.toLong()) == null)
-        val type = when (name.substringAfterLast('.').lowercase()) { "pdf" -> "application/pdf"; "zip" -> "application/zip"; else -> "application/octet-stream" }
-        val init = json.decodeFromString<InitiateResponse>(client.post(api("upload/initiate")) {
-            header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(InitiateRequest(name, type)))
-        }.checkedBody())
-        val chunkSize = 5 * 1024 * 1024
-        val count = (bytes.size + chunkSize - 1) / chunkSize
-        val urls = json.decodeFromString<List<PresignedPart>>(client.post(api("upload/presigned-urls")) {
-            header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(PresignedRequest(init.uploadId, init.key, count)))
-        }.checkedBody())
-        require(urls.size == count && urls.map { it.partNumber }.toSet() == (1..count).toSet()) { "Invalid upload URLs" }
-        val parts = (1..count).map { number ->
-            val part = urls.single { it.partNumber == number }
-            require(runCatching { Url(part.url).protocol.name == "https" }.getOrDefault(false)) { "Invalid upload URL" }
-            val response = client.put(part.url) { setBody(bytes.copyOfRange((number - 1) * chunkSize, minOf(number * chunkSize, bytes.size))) }
-            check(response.status.isSuccess()) { "Upload failed (${response.status.value})" }
-            UploadedPart(number, response.headers[HttpHeaders.ETag] ?: error("Upload ETag missing"))
-        }
-        val asset = json.decodeFromString<CompleteResponse>(client.post(api("upload/complete")) {
-            header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(CompleteRequest(init.uploadId, init.key, parts)))
-        }.checkedBody())
-        require(asset.assetId.isNotBlank())
-        return asset.assetId
+        return uploader.upload(token, name, bytes, failureMessage = "File tugas belum dapat diunggah.")
     }
 
     override suspend fun submitFile(token: String, assignmentId: String, assetId: String): Assignment {

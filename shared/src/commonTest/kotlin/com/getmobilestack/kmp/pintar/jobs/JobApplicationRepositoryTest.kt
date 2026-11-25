@@ -30,7 +30,7 @@ class JobApplicationRepositoryTest {
             } else {
                 assertEquals("Bearer token", request.headers[HttpHeaders.Authorization])
                 when (request.url.encodedPath) {
-                    "/api/v1/upload/initiate" -> { assertEquals("""{"fileName":"cv.pdf","contentType":"application/pdf"}""", (request.body as TextContent).text); respond("""{"uploadId":"u","key":"k"}""") }
+                    "/api/v1/upload/initiate" -> { assertEquals("""{"fileName":"cv.pdf","contentType":"application/pdf","fileSize":1}""", (request.body as TextContent).text); respond("""{"uploadId":"u","key":"k"}""") }
                     "/api/v1/upload/presigned-urls" -> respond("""[{"partNumber":1,"url":"https://storage.example.com/part"}]""")
                     "/api/v1/upload/complete" -> respond("""{"asset_id":"cv"}""")
                     "/api/v1/job-postings/j/apply" -> { assertEquals("""{"name":"Ana","email":"ana@example.com","phone":"123","cv_asset_id":"cv"}""", (request.body as TextContent).text); respond("""{"data":{"id":"a","status":"applied","created_at":"date","job":{"id":"j","title":"Mentor"},"merchant":{"name":"Toko"}}}""") }

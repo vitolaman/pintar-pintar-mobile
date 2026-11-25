@@ -1,5 +1,8 @@
 package com.getmobilestack.kmp.pintar.feature.discover
 
+import com.getmobilestack.kmp.pintar.review.allReviews
+import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
+import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -226,8 +229,9 @@ private fun DetailBody(d: ProductDetail, reference: ProductReference) {
 
 @Composable
 private fun AboutTab(d: ProductDetail, isBootcamp: Boolean) {
+    val app = LocalApp.current
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        d.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.body, color = Pp.colors.text) }
+        d.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.body, color = Pp.colors.text, linkColor = Pp.colors.primary) }
         if (d.learningOutcomes.isNotEmpty()) {
             PpCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +257,10 @@ private fun AboutTab(d: ProductDetail, isBootcamp: Boolean) {
             PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 8.dp)) {
                 Column {
                     PpText("Mentor", Pp.type.h3, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), heading = true)
-                    d.mentors.forEach { m -> PpListRow(m.name, subtitle = m.headline, leading = { PpAvatar(m.name) }) }
+                    d.mentors.forEach { m ->
+                        val profile = m.userId?.takeIf { it.isNotBlank() }
+                        PpListRow(m.name, subtitle = m.headline, leading = { PpAvatar(m.name, imageUrl = m.avatarUrl) }, showChevron = profile != null, onClick = profile?.let { id -> { app.nav.open(PublicProfileRoute(id)) } })
+                    }
                 }
             }
         }
@@ -338,7 +345,7 @@ fun Expandable(title: String, subtitle: String? = null, number: Int? = null, ini
 @Composable
 private fun ReviewsTab(reference: ProductReference) {
     val app = LocalApp.current
-    val reviews = rememberLoad(reference.id) { app.graph.reviews.getReviews(reference, 1, app.session.token).data }
+    val reviews = rememberLoad(reference.id) { app.graph.reviews.allReviews(reference, app.session.token) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LoadContent(reviews, loading = { PpSkeleton(Modifier.fillMaxWidth().height(120.dp)) }) { summary ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

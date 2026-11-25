@@ -10,13 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.Lucide
+import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
+import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 
 /** Learning item types from the API: kelas (video class), bootcamp (live), digital (digital product). */
 internal fun learningTypeLabel(type: String): String = when (type) {
@@ -63,5 +66,22 @@ internal fun InfoLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = Pp.type.sm, color = Pp.colors.text2)
         Text(value, style = Pp.type.smStrong, color = Pp.colors.text)
+    }
+}
+
+/** Null when the backend answers 404: the learner is not enrolled in, or does not own, the item (web: isNotFoundError). */
+internal suspend fun <T : Any> unlessNotOwned(block: suspend () -> T): T? = try {
+    block()
+} catch (error: AccountApiException) {
+    if (error.statusCode == 404) null else throw error
+}
+
+/** "Not registered" state instead of an error for a class, product or quiz the learner does not own. */
+@Composable
+internal fun NotOwnedState(screenTitle: String, title: String, description: String, actionLabel: String, onAction: () -> Unit) {
+    val app = LocalApp.current
+    Column {
+        PpTopBar(screenTitle, onBack = app.nav::back)
+        PpEmptyState(Lucide.Lock, title, Modifier.padding(top = 48.dp), subtitle = description, actionLabel = actionLabel, onAction = onAction)
     }
 }

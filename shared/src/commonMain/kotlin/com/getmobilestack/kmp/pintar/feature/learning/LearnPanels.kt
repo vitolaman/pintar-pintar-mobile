@@ -72,6 +72,7 @@ import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.learning.Assignment
 import com.getmobilestack.kmp.pintar.learning.CertificateView
+import com.getmobilestack.kmp.pintar.certificate.TemplateCertificate
 import com.getmobilestack.kmp.pintar.learning.DiscussionThread
 import com.getmobilestack.kmp.pintar.learning.LearningClass
 import com.getmobilestack.kmp.pintar.learning.certificateView
@@ -172,7 +173,6 @@ internal fun GradesPanel(classId: String, token: String) {
 internal fun CertificatePanel(course: LearningClass, token: String) {
     val app = LocalApp.current
     val uri = LocalUriHandler.current
-    val profile by app.session.profile.collectAsState()
     val certificate = course.certificate
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (val view = certificateView(certificate)) {
@@ -200,7 +200,7 @@ internal fun CertificatePanel(course: LearningClass, token: String) {
                 }
             }
             is CertificateView.Template -> {
-                TemplateCertificate(profile?.name ?: "Peserta", view)
+                TemplateCertificate(view.template.let { t -> if (t.certificateNumber == null) t.copy(certificateNumber = view.number) else t })
                 PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Lucide.ShieldCheck, null, tint = Pp.colors.primary)
@@ -231,38 +231,6 @@ private fun CertificateAction(title: String, subtitle: String, number: String?, 
                 }
             }
             PpButton(action, onClick, Modifier.fillMaxWidth(), icon = icon)
-        }
-    }
-}
-
-/** Certificate drawn from the merchant's template settings, in the web's certificate style. */
-@Composable
-private fun TemplateCertificate(learner: String, view: CertificateView.Template) {
-    val t = view.template
-    Box(Modifier.fillMaxWidth().ppShadow(PpShapes.card, Pp.colors).clip(PpShapes.card).background(Color.White).padding(10.dp)) {
-        Column(
-            Modifier.fillMaxWidth().border(2.dp, Color(0xFF3B82F6), RoundedCornerShape(14.dp)).background(Color(0xFFFFFDF7), RoundedCornerShape(14.dp)).padding(18.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "Sertifikat kelulusan $learner untuk ${t.className}" },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Image(painterResource(Res.drawable.logo_pintar), null, Modifier.height(30.dp))
-            Text("SERTIFIKAT KELULUSAN", style = Pp.type.xsStrong.copy(letterSpacing = 0.2.em), color = Color(0xFF3B82F6))
-            Text("Diberikan kepada", style = Pp.type.xs, color = Color(0xFF475569))
-            Text(learner, style = Pp.type.h1, color = Color(0xFF0A1228), textAlign = TextAlign.Center)
-            Text("atas keberhasilan menyelesaikan kelas", style = Pp.type.xs, color = Color(0xFF475569))
-            Text(t.className, style = Pp.type.title, color = Color(0xFF0A1228), textAlign = TextAlign.Center)
-            t.finalScore?.let { Text("Nilai akhir ${formatScore(it)}", style = Pp.type.sm, color = Color(0xFF475569)) }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    t.mentorName?.let {
-                        Text(it, style = Pp.type.title.copy(fontStyle = FontStyle.Italic), color = Color(0xFF1E3A8A))
-                        Box(Modifier.size(120.dp, 1.dp).background(Color(0xFF94A3B8)))
-                        Text("Mentor", style = Pp.type.xs, color = Color(0xFF475569))
-                    }
-                }
-                view.number?.let { Text("No. $it", style = Pp.type.xsStrong, color = Color(0xFF475569)) }
-            }
         }
     }
 }

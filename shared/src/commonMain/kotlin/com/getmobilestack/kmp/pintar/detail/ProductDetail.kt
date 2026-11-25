@@ -43,7 +43,7 @@ data class ProductDetail(
     @SerialName("has_reviewed") val hasReviewed: Boolean = false,
 )
 
-@Serializable data class DetailMentor(val name: String, val headline: String? = null)
+@Serializable data class DetailMentor(val name: String, val headline: String? = null, @SerialName("user_id") val userId: String? = null, @SerialName("avatar_url") val avatarUrl: String? = null)
 @Serializable data class DetailVideo(val title: String, val duration: String? = null)
 @Serializable data class DetailFile(val name: String, val format: String? = null, val type: String? = null)
 @Serializable data class DetailChapter(val title: String, val description: String? = null, val videos: List<DetailVideo> = emptyList(), val files: List<DetailFile> = emptyList())
