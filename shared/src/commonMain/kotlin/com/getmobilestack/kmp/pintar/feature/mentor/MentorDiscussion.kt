@@ -77,7 +77,7 @@ fun MentorDiscussionScreen() {
             PpTopBar("Diskusi Kelas")
             LoadContent(classes, loading = { Column(Modifier.padding(16.dp)) { PpSkeleton(Modifier.fillMaxWidth().height(40.dp)) } }) { list ->
                 if (list.isEmpty()) {
-                    PpEmptyState(Lucide.BookOpen, "Belum ada kelas", subtitle = "Diskusi muncul setelah Anda mengajar sebuah kelas.", actionLabel = "Cari Lowongan", onAction = { app.nav.open(JobsRoute) })
+                    PpEmptyState(Lucide.BookOpen, "Belum ada kelas", subtitle = "Diskusi muncul setelah kamu mengajar sebuah kelas.", actionLabel = "Cari Lowongan", onAction = { app.nav.open(JobsRoute) })
                 } else {
                     val current = list.firstOrNull { it.id == selectedId } ?: list.first()
                     PpChipRow { list.forEach { cls -> PpChip(cls.title, cls.id == current.id, { selectedId = cls.id }) } }

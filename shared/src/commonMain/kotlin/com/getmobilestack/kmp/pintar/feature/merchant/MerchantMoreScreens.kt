@@ -87,7 +87,7 @@ fun MerchantMoreScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PpAvatar(s?.storeName ?: profile?.name ?: "Toko", size = 52.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(s?.storeName ?: "Toko Anda", style = Pp.type.title, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(s?.storeName ?: "Tokomu", style = Pp.type.title, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 s?.let { LevelBadge(it.level.current) }
                                 if (s?.isPro == true) PpBadge("Pro", BadgeTone.Purple)
@@ -121,7 +121,7 @@ fun MerchantMoreScreen() {
                     })
                     if (profile?.isMentor == true) {
                         PpDivider()
-                        PpListRow("Mode Mentor", subtitle = "Kelas yang Anda ajar", icon = Lucide.ArrowLeftRight, tone = BadgeTone.Purple, onClick = {
+                        PpListRow("Mode Mentor", subtitle = "Kelas yang kamu ajar", icon = Lucide.ArrowLeftRight, tone = BadgeTone.Purple, onClick = {
                             if (app.session.switchWorkspace(Workspace.Mentor)) app.nav.resetTo(MentorHomeRoute)
                         })
                     }
@@ -151,7 +151,7 @@ fun MerchantCustomersScreen() {
                     customers.initialLoading -> items(5) { PpSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(80.dp), RoundedCornerShape(22.dp)) }
                     customers.items.isEmpty() -> item {
                         if (customers.error != null) PpEmptyState(Lucide.Users, "Gagal memuat pelanggan", subtitle = customers.error, actionLabel = "Coba Lagi", onAction = customers.refresh)
-                        else PpEmptyState(Lucide.Users, "Belum ada pelanggan", subtitle = "Pembeli kelas dan produk Anda akan tampil di sini.")
+                        else PpEmptyState(Lucide.Users, "Belum ada pelanggan", subtitle = "Pembeli kelas dan produkmu akan tampil di sini.")
                     }
                     else -> {
                         itemsIndexed(customers.items, key = { _, c -> c.id }) { index, customer ->

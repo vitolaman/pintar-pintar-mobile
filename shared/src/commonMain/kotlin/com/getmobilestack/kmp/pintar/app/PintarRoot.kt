@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -55,6 +57,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
+import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CircleUserRound
 import com.composables.icons.lucide.Compass
@@ -101,11 +104,19 @@ class AppScope(
     private val snackbar: SnackbarHostState,
     private val scope: CoroutineScope,
 ) {
-    /** Shows a short confirmation or error message above the bottom bar. */
-    fun message(text: String) {
+    /** Shows a short confirmation above the bottom bar. */
+    fun message(text: String) = show(SnackbarMessage(text, isError = false))
+
+    /** Shows a short problem notice above the bottom bar, with an alert icon instead of a check. */
+    fun alert(text: String) = show(SnackbarMessage(text, isError = true))
+
+    /** Shows the Indonesian sentence for a failed action ([userMessage]). */
+    fun failure(error: Throwable, fallback: String = GENERIC_MESSAGE) = alert(userMessage(error, fallback))
+
+    private fun show(visuals: SnackbarMessage) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(text)
+            snackbar.showSnackbar(visuals)
         }
     }
 
@@ -114,6 +125,12 @@ class AppScope(
 }
 
 val LocalApp = staticCompositionLocalOf<AppScope> { error("PintarRoot is missing") }
+
+private class SnackbarMessage(override val message: String, val isError: Boolean) : SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Short
+}
 
 class Navigator(val controller: NavHostController) {
     fun open(route: Any) = controller.navigate(route) { launchSingleTop = true }
@@ -211,7 +228,9 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
     val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     val graph = remember { AppGraph(createApiClient()) }
     DisposableEffect(Unit) { onDispose { graph.client.close(); appScope.cancel() } }
-    val session = remember { SessionController(sessionStore, preferences, graph.account, appScope) }
+    val session = remember {
+        SessionController(sessionStore, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
+    }
     val controller = rememberNavController()
     val navigator = remember(controller) { Navigator(controller) }
     val snackbar = remember { SnackbarHostState() }
@@ -245,6 +264,15 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     }
                 }
                 LaunchedEffect(workspace) { if (navigator.root != rootOf(workspace)) navigator.resetTo(rootOf(workspace)) }
+                // Expired session: back to the learner area if needed, then sign-in on top of the current screen;
+                // signing in pops back to it (and to the saved workspace).
+                LaunchedEffect(session) {
+                    session.expired.collect {
+                        if (navigator.root != HomeRoute) navigator.resetTo(HomeRoute)
+                        navigator.open(LoginRoute)
+                        app.alert(SESSION_EXPIRED_MESSAGE)
+                    }
+                }
                 val entry by controller.currentBackStackEntryAsState()
                 val tabs = tabsFor(workspace)
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
@@ -266,7 +294,8 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(PpShapes.cardSmall).background(Color(0xFF0F172A)).padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Lucide.CircleCheck, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(20.dp))
+                        val isError = (data.visuals as? SnackbarMessage)?.isError == true
+                        Icon(if (isError) Lucide.CircleAlert else Lucide.CircleCheck, null, tint = if (isError) Color(0xFFF87171) else Color(0xFF4ADE80), modifier = Modifier.size(20.dp))
                         Text(data.visuals.message, style = Pp.type.sm, color = Color.White, modifier = Modifier.padding(start = 10.dp))
                     }
                 }

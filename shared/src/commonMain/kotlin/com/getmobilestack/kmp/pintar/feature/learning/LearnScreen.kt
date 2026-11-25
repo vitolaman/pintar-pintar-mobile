@@ -55,7 +55,6 @@ import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MeetingRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
@@ -128,7 +127,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
 
     fun openVideo(video: LearningVideo) {
         when (val playback = video.playback()) {
-            null -> app.message("Video belum tersedia.")
+            null -> app.alert("Video belum tersedia.")
             is VideoPlayback.External -> uri.openUri(playback.url)
             is VideoPlayback.YouTube -> selectedVideoId = video.id
             is VideoPlayback.File -> {
@@ -136,7 +135,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                 scope.launch {
                     runCatching { app.graph.learning.getClass(token, course.id) }
                         .onSuccess { fresh -> onReplace(fresh); selectedVideoId = video.id }
-                        .onFailure { app.message(userMessage(it)) }
+                        .onFailure { app.failure(it) }
                     refreshing = false
                 }
             }
@@ -151,7 +150,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                 app.graph.learning.completeVideo(token, video.id)
                 app.graph.learning.getClass(token, course.id)
             }.onSuccess { fresh -> onReplace(fresh); app.message("Video ditandai selesai") }
-                .onFailure { app.message(userMessage(it)) }
+                .onFailure { app.failure(it) }
             saving.value = saving.value - video.id
         }
     }
@@ -164,9 +163,9 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                     onReplace(fresh)
                     val updated = fresh.chapters.flatMap { it.files }.firstOrNull { it.id == resource.id }
                     val link = safeLearningUrl(updated?.downloadUrl ?: updated?.url)
-                    if (link != null) uri.openUri(link) else app.message("File belum tersedia.")
+                    if (link != null) uri.openUri(link) else app.alert("File belum tersedia.")
                 }
-                .onFailure { app.message(userMessage(it)) }
+                .onFailure { app.failure(it) }
             refreshing = false
         }
     }

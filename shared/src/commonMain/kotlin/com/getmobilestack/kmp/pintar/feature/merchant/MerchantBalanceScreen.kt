@@ -45,7 +45,6 @@ import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.dashboard.MerchantWallet
 import com.getmobilestack.kmp.pintar.dashboard.MinimumWithdrawal
 import com.getmobilestack.kmp.pintar.dashboard.PayoutAccount
@@ -147,7 +146,7 @@ fun MerchantBalanceScreen() {
             } else if (history.items.isEmpty()) {
                 item(key = "empty") {
                     if (history.error != null) PpEmptyState(Lucide.Wallet, "Gagal memuat riwayat", subtitle = history.error, actionLabel = "Coba Lagi", onAction = history.refresh)
-                    else PpEmptyState(Lucide.ReceiptText, "Belum ada riwayat", subtitle = "Pendapatan dan penarikan Anda akan tampil di sini.")
+                    else PpEmptyState(Lucide.ReceiptText, "Belum ada riwayat", subtitle = "Pendapatan dan penarikanmu akan tampil di sini.")
                 }
             } else {
                 item(key = "history-top") { androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp)) }
@@ -277,7 +276,7 @@ fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> U
                             scope.launch {
                                 runCatching { repos.wallet.withdraw(token, amount, account.id) }
                                     .onSuccess { app.message("Penarikan ${formatRupiah(it.amount)} diajukan"); onDone() }
-                                    .onFailure { app.message(userMessage(it)) }
+                                    .onFailure { app.failure(it) }
                                 busy = false
                             }
                         },

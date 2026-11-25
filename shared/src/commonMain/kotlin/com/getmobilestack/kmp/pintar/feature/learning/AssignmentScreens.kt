@@ -54,7 +54,6 @@ import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
@@ -172,7 +171,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
                         }
                         val resources = a.resources.ifEmpty { listOfNotNull(a.resource) }
                         resources.forEach { r ->
-                            PpCard(Modifier.fillMaxWidth(), onClick = { safeLearningUrl(r.downloadUrl)?.let(uri::openUri) ?: app.message("File belum tersedia.") }, onClickLabel = "Unduh ${r.name}", padding = PaddingValues(14.dp)) {
+                            PpCard(Modifier.fillMaxWidth(), onClick = { safeLearningUrl(r.downloadUrl)?.let(uri::openUri) ?: app.alert("File belum tersedia.") }, onClickLabel = "Unduh ${r.name}", padding = PaddingValues(14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     FileTile(BadgeTone.Purple)
                                     Text(r.name, style = Pp.type.bodyStrong, color = Pp.colors.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -235,7 +234,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
                                     picked = null; uploadedAsset = null
                                     app.message("Tugas terkirim")
                                     list.retry()
-                                }.onFailure { app.message(userMessage(it)) }
+                                }.onFailure { app.failure(it) }
                                 busy = false
                             }
                         },
@@ -343,7 +342,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
                             scope.launch {
                                 runCatching { app.graph.assignments.submitQuiz(token, assignmentId, q.questions.map { QuizAnswer(it.id, answers.getValue(it.id).trim()) }) }
                                     .onSuccess { result = it; app.message("Jawaban terkirim") }
-                                    .onFailure { app.message(userMessage(it)) }
+                                    .onFailure { app.failure(it) }
                                 busy = false
                             }
                         },
@@ -445,7 +444,7 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                                         scope.launch {
                                             runCatching { app.graph.classWorkspace.checkIn(token, meetingId, feedback.trim().ifBlank { null }) }
                                                 .onSuccess { updated -> meeting.update { updated }; app.message("Kehadiran berhasil dicatat 🎉") }
-                                                .onFailure { app.message(userMessage(it)) }
+                                                .onFailure { app.failure(it) }
                                             busy = false
                                         }
                                     }, Modifier.fillMaxWidth(), loading = busy, icon = Lucide.CircleCheck)
@@ -505,8 +504,8 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
                                 busy = true
                                 scope.launch {
                                     runCatching { app.graph.learning.getProduct(token, productId) }
-                                        .onSuccess { fresh -> safeLearningUrl(fresh.file?.downloadUrl)?.let(uri::openUri) ?: app.message("File belum tersedia.") }
-                                        .onFailure { app.message(userMessage(it)) }
+                                        .onSuccess { fresh -> safeLearningUrl(fresh.file?.downloadUrl)?.let(uri::openUri) ?: app.alert("File belum tersedia.") }
+                                        .onFailure { app.failure(it) }
                                     busy = false
                                 }
                             }, Modifier.fillMaxWidth(), icon = Lucide.Download, loading = busy)

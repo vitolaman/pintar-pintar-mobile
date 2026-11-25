@@ -29,7 +29,6 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantClassEditRoute
 import com.getmobilestack.kmp.pintar.app.MerchantClassRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.dashboard.ClassDraft
 import com.getmobilestack.kmp.pintar.dashboard.SkillCategories
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -158,7 +157,7 @@ fun MerchantClassEditScreen(route: MerchantClassEditRoute) {
                             }.onSuccess { saved ->
                                 app.message(if (creating) "Kelas dibuat" else "Perubahan disimpan")
                                 if (creating) app.nav.replace(MerchantClassRoute(saved.id)) else app.nav.back()
-                            }.onFailure { app.message(userMessage(it)) }
+                            }.onFailure { app.failure(it) }
                             saving = false
                         }
                     },

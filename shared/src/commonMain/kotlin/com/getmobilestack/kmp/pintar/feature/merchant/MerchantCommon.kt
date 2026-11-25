@@ -83,7 +83,7 @@ fun rememberMerchantRepos(): MerchantRepos {
 @Composable
 fun SignInRequired() {
     val app = LocalApp.current
-    PpEmptyState(Lucide.LogIn, "Masuk untuk mengelola toko", subtitle = "Dashboard merchant hanya tersedia setelah Anda masuk.", actionLabel = "Masuk", onAction = { app.nav.open(LoginRoute) })
+    PpEmptyState(Lucide.LogIn, "Masuk untuk mengelola toko", subtitle = "Dashboard merchant hanya tersedia setelah kamu masuk.", actionLabel = "Masuk", onAction = { app.nav.open(LoginRoute) })
 }
 
 /* ---------------- Paging ---------------- */

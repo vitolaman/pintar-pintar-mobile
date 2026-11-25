@@ -88,7 +88,7 @@ private fun MentorProfileForm(profile: MentorProfile, onSaved: (MentorProfile) -
         StatusBanner(submit.error)
         GroupLabel("Profil Publik")
         PpTextField(headline, { headline = it.take(160) }, label = "Headline", placeholder = "Contoh: Praktisi AutoCAD dan BIM")
-        PpTextField(bio, { bio = it.take(2000) }, label = "Bio", placeholder = "Ceritakan pengalaman mengajar Anda", singleLine = false, minLines = 4, hint = "${bio.length}/2000")
+        PpTextField(bio, { bio = it.take(2000) }, label = "Bio", placeholder = "Ceritakan pengalaman mengajar kamu", singleLine = false, minLines = 4, hint = "${bio.length}/2000")
         PpTextField(skills, { skills = it.take(400) }, label = "Keahlian", placeholder = "AutoCAD, Revit, SAP2000", hint = "Pisahkan dengan koma.", error = skillsError)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PpTextField(experience, { experience = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), label = "Pengalaman (tahun)", placeholder = "0", keyboardType = KeyboardType.Number)

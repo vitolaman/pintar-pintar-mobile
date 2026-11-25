@@ -67,7 +67,6 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
@@ -209,7 +208,7 @@ private fun JobCard(job: Job, modifier: Modifier = Modifier, onOpen: () -> Unit)
                     scope.launch {
                         runCatching { app.graph.jobs.setSaved(token, job.id, target) }
                             .onSuccess { app.message(if (target) "Lowongan disimpan" else "Dihapus dari tersimpan") }
-                            .onFailure { saved = !target; app.message(userMessage(it)) }
+                            .onFailure { saved = !target; app.failure(it) }
                     }
                 }, tint = if (saved) Pp.colors.primary else Pp.colors.text2)
             }
@@ -252,7 +251,7 @@ fun JobScreen(jobId: String) {
                             scope.launch {
                                 runCatching { app.graph.jobs.setSaved(t, j.id, target) }
                                     .onSuccess { app.message(if (target) "Lowongan disimpan" else "Dihapus dari tersimpan") }
-                                    .onFailure { saved = !target; app.message(userMessage(it)) }
+                                    .onFailure { saved = !target; app.failure(it) }
                             }
                         }, tint = if (saved) Pp.colors.primary else null)
                         PpIconButton(Lucide.Share2, "Bagikan lowongan", { uri.openUri(WebConfig.url("career")) })
@@ -362,7 +361,7 @@ private fun ApplySheet(job: Job, onDismiss: () -> Unit, onApplied: () -> Unit) {
                     }
                     app.graph.jobApplications.apply(token, job.id, ApplyJob(name.trim(), email.trim(), phone.trim(), linkedin.trim().ifBlank { null }, asset, note.trim().ifBlank { null }))
                 }.onSuccess { app.message("Lamaran terkirim"); onApplied() }
-                    .onFailure { app.message(userMessage(it)) }
+                    .onFailure { app.failure(it) }
                 busy = false
             }
         }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && email.isNotBlank() && phone.isNotBlank() && cv != null, loading = busy, icon = Lucide.Send)

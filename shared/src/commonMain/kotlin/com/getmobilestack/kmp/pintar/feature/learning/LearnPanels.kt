@@ -50,7 +50,6 @@ import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.QuizRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
@@ -297,7 +296,7 @@ internal fun DiscussionPanel(classId: String, token: String) {
                 scope.launch {
                     runCatching { app.graph.classWorkspace.createThread(token, classId, title.trim(), content.trim()) }
                         .onSuccess { composing = false; app.message("Diskusi dikirim"); threads.retry() }
-                        .onFailure { app.message(userMessage(it)) }
+                        .onFailure { app.failure(it) }
                     busy = false
                 }
             }, Modifier.fillMaxWidth(), enabled = title.isNotBlank() && content.isNotBlank(), loading = busy, icon = Lucide.Send)
@@ -352,7 +351,7 @@ private fun ClassThreadCard(thread: DiscussionThread, token: String, modifier: M
                         scope.launch {
                             runCatching { app.graph.classWorkspace.addComment(token, thread.id, reply.trim()) }
                                 .onSuccess { reply = ""; onChanged() }
-                                .onFailure { app.message(userMessage(it)) }
+                                .onFailure { app.failure(it) }
                             busy = false
                         }
                     }, size = 36.dp, tint = Pp.colors.primary)
