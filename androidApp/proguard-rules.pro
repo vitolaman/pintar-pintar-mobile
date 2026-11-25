@@ -24,3 +24,6 @@
 
 # Ignore: 8: Missing class org.slf4j.impl.StaticLoggerBinder (referenced from: void org.slf4j.LoggerFactory.bind() and 3 other contexts)
 -dontwarn org.slf4j.**
+
+# Tink (encrypted session store) references Error Prone annotations that exist only at compile time.
+-dontwarn com.google.errorprone.annotations.**
