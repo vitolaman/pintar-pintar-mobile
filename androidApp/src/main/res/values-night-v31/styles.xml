@@ -3,6 +3,5 @@
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#050B1A</item>
-        <item name="android:windowSplashScreenBackground">#050B1A</item>
     </style>
 </resources>

@@ -33,6 +33,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -266,6 +269,11 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                         Icon(Lucide.CircleCheck, null, tint = Color(0xFF4ADE80), modifier = Modifier.size(20.dp))
                         Text(data.visuals.message, style = Pp.type.sm, color = Color.White, modifier = Modifier.padding(start = 10.dp))
                     }
+                }
+                // Cold-start splash only: saved state keeps it from replaying after rotation or process restore.
+                var splashDone by rememberSaveable { mutableStateOf(false) }
+                AnimatedVisibility(!splashDone, enter = EnterTransition.None, exit = fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.04f)) {
+                    PintarSplash(onFinished = { splashDone = true })
                 }
             }
         }

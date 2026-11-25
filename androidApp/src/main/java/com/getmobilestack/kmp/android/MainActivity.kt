@@ -14,6 +14,8 @@ import com.liftric.kvault.KVault
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The launch theme only paints the splash gradient until Compose draws its own splash.
+        setTheme(R.style.AppTheme)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val sessionStore = object : SessionStore {

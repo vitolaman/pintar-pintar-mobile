@@ -2,6 +2,11 @@
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#F1F5FF</item>
-        <item name="android:windowSplashScreenBackground">#F1F5FF</item>
+    </style>
+
+    <style name="AppTheme.Launch">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:windowSplashScreenBackground">#2563EB</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_empty</item>
     </style>
 </resources>
