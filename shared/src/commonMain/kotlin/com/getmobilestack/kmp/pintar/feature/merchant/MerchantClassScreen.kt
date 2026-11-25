@@ -248,12 +248,12 @@ private fun MateriContent(classId: String) {
     when (val s = sheet) {
         MateriSheet.AddChapter -> TwoFieldSheet(
             title = "Tambah BAB", firstLabel = "Judul BAB", firstPlaceholder = "Contoh: Bab 1 Pengenalan", secondLabel = "Deskripsi (opsional)", secondPlaceholder = "Ringkasan isi BAB",
-            busy = busy, onDismiss = { sheet = null },
+            busy = busy, onDismiss = { if (!busy) sheet = null },
             validate = { title, desc -> when { title.isBlank() -> "Judul wajib diisi."; title.length > 255 -> "Judul maksimal 255 karakter."; desc.length > 10000 -> "Deskripsi terlalu panjang."; else -> null } },
         ) { title, desc -> run("BAB ditambahkan") { app.graph.merchantManagement.addChapter(it, classId, title, desc) } }
         is MateriSheet.AddVideo -> TwoFieldSheet(
             title = "Tambah Video", subtitle = s.chapter.title, firstLabel = "Judul video", firstPlaceholder = "Contoh: Pengenalan", secondLabel = "Link YouTube", secondPlaceholder = "https://youtube.com/watch?v=…",
-            secondIcon = Lucide.Youtube, secondKeyboard = KeyboardType.Uri, singleLineSecond = true, busy = busy, onDismiss = { sheet = null },
+            secondIcon = Lucide.Youtube, secondKeyboard = KeyboardType.Uri, singleLineSecond = true, busy = busy, onDismiss = { if (!busy) sheet = null },
             validate = { title, url -> when {
                 title.isBlank() -> "Judul wajib diisi."
                 title.length > 255 -> "Judul maksimal 255 karakter."
