@@ -25,7 +25,7 @@ data class ProductDetail(
     @SerialName("original_price") val originalPrice: Double? = null,
     val rating: Double = 0.0,
     @SerialName("review_count") val reviewCount: Int = 0,
-    @SerialName("students_count") val studentsCount: Int = 0,
+    @SerialName("students_count") val studentsCount: Int? = null,
     val merchant: Merchant = Merchant(),
     @SerialName("image_url") val imageUrl: String? = null,
     val description: String? = null,

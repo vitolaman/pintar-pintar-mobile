@@ -118,12 +118,12 @@ fun ProductDetailScreen(route: ProductRoute) {
             item(key = "cover") {
                 val parallax by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset * 0.4f else 0f } }
                 Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).sharedCover(route.id)) {
-                    PpRemoteImage((detail.state as? Load.Ready)?.value?.imageUrl, null, Modifier.fillMaxSize().graphicsLayer { translationY = parallax })
+                    PpRemoteImage((detail.state as? Load.Ready)?.value?.imageUrl, null, Modifier.fillMaxSize().graphicsLayer { translationY = parallax }, whole = true)
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x59050B1A), 0.4f to Color(0x1A050B1A), 1f to Color(0xBF050B1A))))
                     (detail.state as? Load.Ready)?.value?.let { d ->
                         Row(Modifier.align(Alignment.BottomStart).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (reference.kind == ProductKind.BOOTCAMP) PpBadge("● LIVE", BadgeTone.Live) else PpBadge(if (reference.kind == ProductKind.DIGITAL) "Produk Digital" else "Kelas Video", BadgeTone.OnImage)
-                            if (d.studentsCount > 0) PpBadge("${d.studentsCount} siswa", BadgeTone.OnImage)
+                            d.studentsCount?.takeIf { it > 0 }?.let { PpBadge("$it siswa", BadgeTone.OnImage) }
                         }
                     }
                 }
@@ -195,8 +195,8 @@ private fun DetailBody(d: ProductDetail, reference: ProductReference) {
                     add(Lucide.Clock to (d.duration ?: "Fleksibel"))
                     add(Lucide.CirclePlay to "${d.chapters.sumOf { it.videos.size }} video")
                 }
-                add(Lucide.Users to "${d.studentsCount} siswa")
-                add(Lucide.Star to if (d.rating > 0) formatDecimal(d.rating) else "Baru")
+                d.studentsCount?.let { add(Lucide.Users to "$it siswa") }
+                add(Lucide.Star to if (d.rating > 0) formatDecimal(d.rating) else "Belum ada rating")
             }
             facts.forEachIndexed { i, (icon, label) ->
                 PpCard(Modifier.weight(1f).staggerIn(i), padding = PaddingValues(vertical = 12.dp, horizontal = 4.dp)) {

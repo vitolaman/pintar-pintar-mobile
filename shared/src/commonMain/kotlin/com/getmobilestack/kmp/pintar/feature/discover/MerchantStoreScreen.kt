@@ -54,6 +54,8 @@ import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.catalog.Bundle
+import com.composables.icons.lucide.TicketPercent
+import com.getmobilestack.kmp.pintar.designsystem.bundleSavingLabel
 import com.getmobilestack.kmp.pintar.catalog.CatalogItem
 import com.getmobilestack.kmp.pintar.catalog.CatalogType
 import com.getmobilestack.kmp.pintar.catalog.MerchantStorefront
@@ -221,6 +223,7 @@ private fun BundleList(bundles: List<Bundle>) {
         return
     }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        bundleSavingLabel(bundles.map { it.discountPercent })?.let { PpBadge(it, BadgeTone.Green, icon = Lucide.TicketPercent) }
         bundles.forEachIndexed { i, b -> BundleCard(b, Modifier.staggerIn(i)) }
     }
 }

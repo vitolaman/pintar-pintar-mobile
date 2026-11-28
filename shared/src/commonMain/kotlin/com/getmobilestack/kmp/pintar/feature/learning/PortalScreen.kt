@@ -179,7 +179,7 @@ private fun LearningCard(item: LearningItem, modifier: Modifier = Modifier, onOp
     val digital = item.itemType == "digital"
     Column(modifier.fillMaxWidth().ppShadow(PpShapes.card, c).clip(PpShapes.card).background(c.surface).pressable(onOpen, label = "Buka ${item.title}")) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).sharedCover(item.itemId)) {
-            PpRemoteImage(item.coverUrl, null, Modifier.fillMaxSize())
+            PpRemoteImage(item.coverUrl, null, Modifier.fillMaxSize(), whole = true)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xD9050B1A))))
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PpBadge(if (item.itemType == "bootcamp") "LIVE" else learningTypeLabel(item.itemType), if (item.itemType == "bootcamp") BadgeTone.Live else BadgeTone.OnImage, icon = if (item.itemType == "bootcamp") Lucide.Radio else null)

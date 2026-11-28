@@ -16,6 +16,9 @@ import com.composables.icons.lucide.Lucide
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
+import com.getmobilestack.kmp.pintar.app.RegisterRoute
+import com.getmobilestack.kmp.pintar.designsystem.PpButton
+import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
@@ -58,6 +61,7 @@ internal fun SignInPrompt(title: String, subtitle: String, modifier: Modifier = 
     val app = LocalApp.current
     Column(modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         PpEmptyState(Lucide.LogIn, title, subtitle = subtitle, actionLabel = "Masuk", onAction = { app.nav.open(LoginRoute) })
+        PpButton("Belum punya akun? Daftar", { app.nav.open(RegisterRoute) }, variant = PpButtonVariant.Ghost, small = true)
     }
 }
 

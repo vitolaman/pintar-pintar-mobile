@@ -84,7 +84,8 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
-import com.getmobilestack.kmp.pintar.designsystem.formatDate
+import com.getmobilestack.kmp.pintar.designsystem.formatRelative
+import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
@@ -481,7 +482,7 @@ fun ThreadScreen(threadId: String) {
                                 r.author.badge?.takeIf { it != "Siswa" }?.let { PpBadge(it, BadgeTone.Blue) }
                             }
                             Text(r.content, style = Pp.type.body, color = Pp.colors.text)
-                            Text(formatDate(r.createdAt, withTime = true), style = Pp.type.xs, color = Pp.colors.text3)
+                            Text(formatRelative(r.createdAt, remember { currentEpochMillis() }), style = Pp.type.xs, color = Pp.colors.text3)
                         }
                     }
                 }

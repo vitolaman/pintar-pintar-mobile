@@ -12,6 +12,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -175,10 +177,12 @@ fun PpIconButton(
             Icon(icon, null, tint = tint ?: if (glass) Color.White else c.text, modifier = Modifier.size(22.dp))
         }
         if (badge != null && badge > 0) {
+            // Round for one digit, a pill for "12" or "99+", like the web's counters.
             Box(
-                Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(c.danger),
+                Modifier.align(Alignment.TopEnd).offset(x = 4.dp).defaultMinSize(minWidth = 18.dp).height(18.dp)
+                    .clip(CircleShape).background(c.danger).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(if (badge > 9) "9+" else badge.toString(), style = Pp.type.xsStrong, color = Color.White) }
+            ) { Text(formatBadgeCount(badge), style = Pp.type.xsStrong, color = Color.White, maxLines = 1) }
         }
     }
 }

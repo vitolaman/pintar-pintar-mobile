@@ -48,7 +48,8 @@ import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
-import com.getmobilestack.kmp.pintar.designsystem.formatDate
+import com.getmobilestack.kmp.pintar.designsystem.formatRelative
+import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
@@ -118,7 +119,7 @@ internal fun ThreadCard(
                         thread.author.badge?.takeIf { it != "Siswa" }?.let { PpBadge(it, if (it == "Merchant") BadgeTone.Blue else BadgeTone.Purple) }
                     }
                     Text(
-                        (if (showGroup) thread.group?.name?.let { "$it · " } ?: "" else "") + formatDate(thread.createdAt, withTime = true),
+                        (if (showGroup) thread.group?.name?.let { "$it · " } ?: "" else "") + formatRelative(thread.createdAt, remember { currentEpochMillis() }),
                         style = Pp.type.xs, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

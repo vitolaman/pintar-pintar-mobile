@@ -289,7 +289,7 @@ fun MentorClassesScreen() {
     selected?.let { cls ->
         PpSheet(onDismiss = { selected = null }, title = cls.title) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { RoleBadge(cls.role); StatusBadge(cls.status) }
-            Text("${cls.merchant.name} · ${cls.studentsCount} siswa · ${cls.threadCount} diskusi", style = Pp.type.sm, color = Pp.colors.text2)
+            Text(listOfNotNull(cls.merchant.name, cls.studentsCount?.let { "$it siswa" }, cls.threadCount?.let { "$it diskusi" }).joinToString(" · "), style = Pp.type.sm, color = Pp.colors.text2)
             PpButton("Buka Diskusi Kelas", { selected = null; app.nav.open(MentorClassDiscussionRoute(cls.id, cls.title)) }, Modifier.fillMaxWidth(), icon = Lucide.MessagesSquare)
             PpButton("Lihat Halaman Kelas", { selected = null; app.nav.open(ProductRoute(cls.id, cls.type)) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Secondary, icon = Lucide.ExternalLink)
         }
@@ -309,8 +309,8 @@ private fun MentorClassCard(cls: MentorClass, modifier: Modifier, onClick: () ->
                 Text(cls.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Meta(Lucide.Store, cls.merchant.name, Modifier.weight(1f, fill = false))
-                    Meta(Lucide.Users, cls.studentsCount.toString())
-                    Meta(Lucide.MessageSquare, cls.threadCount.toString())
+                    cls.studentsCount?.let { Meta(Lucide.Users, it.toString()) }
+                    cls.threadCount?.let { Meta(Lucide.MessageSquare, it.toString()) }
                 }
             }
         }

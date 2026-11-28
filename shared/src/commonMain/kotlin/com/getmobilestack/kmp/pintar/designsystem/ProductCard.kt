@@ -85,7 +85,7 @@ fun PpProductCard(
             .pressable(onClick, label = "Buka ${item.title}")
             .semantics(mergeDescendants = true) { contentDescription = description },
     ) {
-        PpRemoteImage(item.imageUrl, null, Modifier.fillMaxSize())
+        PpRemoteImage(item.imageUrl, null, Modifier.fillMaxSize(), whole = true)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color(0xE0050B1A))))
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PpBadge(item.typeLabel, if (item.isBootcamp) BadgeTone.Live else BadgeTone.OnImage)

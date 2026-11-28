@@ -69,7 +69,7 @@ import kotlinx.serialization.Serializable
     val description: String? = null,
     val due: String? = null,
     val type: String = "file_upload",
-    @SerialName("submission_count") val submissionCount: Int = 0,
+    @SerialName("submission_count") val submissionCount: Int? = null,
 )
 @Serializable data class ClassAssignmentPage(val data: List<ClassAssignment>, val meta: CatalogMeta = CatalogMeta())
 

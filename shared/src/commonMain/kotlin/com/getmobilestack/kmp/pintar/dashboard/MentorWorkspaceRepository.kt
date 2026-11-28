@@ -28,8 +28,8 @@ import kotlinx.serialization.json.jsonObject
     val role: String,
     @SerialName("cover_url") val coverUrl: String? = null,
     val merchant: MentorClassMerchant,
-    @SerialName("students_count") val studentsCount: Int = 0,
-    @SerialName("thread_count") val threadCount: Int = 0,
+    @SerialName("students_count") val studentsCount: Int? = null,
+    @SerialName("thread_count") val threadCount: Int? = null,
 )
 
 @Serializable private data class MentorClassesResponse(val data: List<MentorClass>)

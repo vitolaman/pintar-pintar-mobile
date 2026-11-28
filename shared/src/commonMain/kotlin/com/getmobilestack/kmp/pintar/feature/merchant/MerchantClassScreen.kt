@@ -379,7 +379,7 @@ private fun AssignmentsContent(classId: String) {
                         PpBadge(if (a.type == "quiz") "Quiz" else "Tugas File", if (a.type == "quiz") BadgeTone.Purple else BadgeTone.Blue)
                     }
                     a.due?.let { Text("Tenggat ${formatDate(it, withTime = true)}", style = Pp.type.sm, color = Pp.colors.text2) }
-                    Text("${a.submissionCount} pengumpulan", style = Pp.type.xs, color = Pp.colors.text2)
+                    a.submissionCount?.let { Text("$it pengumpulan", style = Pp.type.xs, color = Pp.colors.text2) }
                 }
             }
         }

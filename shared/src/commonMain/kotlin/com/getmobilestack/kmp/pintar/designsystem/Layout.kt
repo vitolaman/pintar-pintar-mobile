@@ -61,6 +61,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
@@ -207,13 +209,31 @@ fun PpHero(
     }
 }
 
-/** Network image with a soft gradient placeholder. */
+/**
+ * Network image with a soft gradient placeholder. [whole] shows the entire image (contain) over a faded, blurred copy
+ * of itself, as the web's cover frames do, so a cover uploaded in another ratio is never cut off.
+ */
 @Composable
-fun PpRemoteImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun PpRemoteImage(
+    url: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    whole: Boolean = false,
+) {
     val c = Pp.colors
     Box(modifier.background(Brush.linearGradient(listOf(c.primarySoft, c.surface2)))) {
         if (!url.isNullOrBlank()) {
-            AsyncImage(model = url, contentDescription = contentDescription, contentScale = contentScale, modifier = Modifier.matchParentSize())
+            if (whole) {
+                // A 24 px decode stretched over the frame reads as a blur on every Android version and costs no
+                // render effect while scrolling.
+                val backdrop = ImageRequest.Builder(LocalPlatformContext.current).data(url).size(24).build()
+                AsyncImage(model = backdrop, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.55f })
+            }
+            AsyncImage(
+                model = url, contentDescription = contentDescription,
+                contentScale = if (whole) ContentScale.Fit else contentScale, modifier = Modifier.matchParentSize(),
+            )
         }
     }
 }

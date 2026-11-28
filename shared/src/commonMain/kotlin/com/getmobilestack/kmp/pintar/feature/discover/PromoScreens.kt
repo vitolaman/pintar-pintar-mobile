@@ -70,6 +70,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatPrice
+import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import kotlinx.coroutines.async
@@ -193,8 +194,8 @@ fun BundleCard(b: Bundle, modifier: Modifier = Modifier) {
     var busy by remember { mutableStateOf(false) }
     PpCard(modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
         Column {
-            Box(Modifier.fillMaxWidth().aspectRatio(16f / 8f)) {
-                PpRemoteImage(b.coverUrl, null, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                PpRemoteImage(b.coverUrl, null, Modifier.fillMaxSize(), whole = true)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xB3050B1A))))
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpBadge("Paket", BadgeTone.OnImage, icon = Lucide.Package)
@@ -226,7 +227,11 @@ fun BundleCard(b: Bundle, modifier: Modifier = Modifier) {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PpPrice(b.price, b.originalPrice, Modifier.weight(1f))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val savings = b.originalPrice - b.price
+                        if (savings > 0) Text("Hemat ${formatRupiah(savings)}", style = Pp.type.xsStrong, color = Pp.colors.success)
+                        PpPrice(b.price, b.originalPrice)
+                    }
                     PpButton("Keranjang", {
                         val token = app.requireToken() ?: return@PpButton
                         busy = true
