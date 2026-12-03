@@ -54,6 +54,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
+import com.composables.icons.lucide.X
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
@@ -184,23 +185,44 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
-        item(key = "top") { PpTopBar(if (isBootcamp) "Bootcamp" else "Belajar", onBack = app.nav::back) }
-        item(key = "media") {
-            if (isBootcamp) {
-                BootcampHeader(course.meetings) { meeting -> app.nav.open(MeetingRoute(meeting.id)) }
-            } else {
-                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().aspectRatio(16f / 9f).ppShadow(PpShapes.card, Pp.colors).clip(RoundedCornerShape(24.dp)).sharedCover(course.id)) {
-                    val playback = selectedVideo?.playback()
-                    AnimatedContent(playback, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "player") { current ->
-                        when (current) {
-                            is VideoPlayback.File, is VideoPlayback.YouTube -> LearningVideoPlayer(current, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
-                            else -> PlayerPoster(nextVideo, refreshing) { nextVideo?.let(::openVideo) }
+    val activePlayback = if (!isBootcamp) selectedVideo?.playback()?.takeIf { it is VideoPlayback.File || it is VideoPlayback.YouTube } else null
+
+    Column(Modifier.fillMaxSize()) {
+        PpTopBar(
+            if (isBootcamp) "Bootcamp" else "Belajar",
+            onBack = app.nav::back,
+            actions = {
+                if (activePlayback != null) {
+                    PpIconButton(Lucide.X, "Tutup pemutar video", { selectedVideoId = null })
+                }
+            },
+        )
+        if (activePlayback != null) {
+            // Pin the active player outside LazyColumn so scrolling through chapters or discussions never disposes playback.
+            Box(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 8.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .ppShadow(PpShapes.card, Pp.colors)
+                    .clip(RoundedCornerShape(24.dp)),
+            ) {
+                LearningVideoPlayer(activePlayback, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 40.dp)) {
+            if (isBootcamp || activePlayback == null) {
+                item(key = "media") {
+                    if (isBootcamp) {
+                        BootcampHeader(course.meetings) { meeting -> app.nav.open(MeetingRoute(meeting.id)) }
+                    } else {
+                        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().aspectRatio(16f / 9f).ppShadow(PpShapes.card, Pp.colors).clip(RoundedCornerShape(24.dp)).sharedCover(course.id)) {
+                            PlayerPoster(nextVideo, refreshing) { nextVideo?.let(::openVideo) }
                         }
                     }
                 }
             }
-        }
         item(key = "summary") {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -245,6 +267,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                     }
                 }
             }
+        }
         }
     }
 }

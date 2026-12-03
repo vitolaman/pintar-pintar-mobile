@@ -39,11 +39,18 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
         is VideoPlayback.File -> {
             val nativePlayer: AVPlayer? = remember(playback.url) { NSURL.URLWithString(playback.url)?.let { AVPlayer.playerWithURL(it) } }
             val controller = remember(playback.url) {
-                AVPlayerViewController().apply { player = nativePlayer }
+                AVPlayerViewController().apply {
+                    player = nativePlayer
+                    showsPlaybackControls = true
+                    allowsPictureInPicturePlayback = true
+                    entersFullScreenWhenPlaybackBegins = false
+                    exitsFullScreenWhenPlaybackEnds = false
+                }
             }
             DisposableEffect(controller) {
                 if (nativePlayer == null) return@DisposableEffect onDispose { }
-                val item = nativePlayer?.currentItem
+                nativePlayer.play()
+                val item = nativePlayer.currentItem
                 val observer = item?.let { NSNotificationCenter.defaultCenter.addObserverForName(
                     AVPlayerItemDidPlayToEndTimeNotification, it, NSOperationQueue.mainQueue
                 ) { ended.value() } }

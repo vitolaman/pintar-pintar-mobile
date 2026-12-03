@@ -78,6 +78,8 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.okhttp)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.media3.exoplayer)
+            implementation(libs.media3.ui)
         }
         iosMain.dependencies {
             implementation(libs.ktor.darwin)
