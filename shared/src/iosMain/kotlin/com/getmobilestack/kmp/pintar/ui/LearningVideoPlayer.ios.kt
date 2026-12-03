@@ -50,7 +50,6 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
             }
             DisposableEffect(controller) {
                 if (nativePlayer == null) return@DisposableEffect onDispose { }
-                nativePlayer.play()
                 val item = nativePlayer.currentItem
                 val observer = item?.let { NSNotificationCenter.defaultCenter.addObserverForName(
                     AVPlayerItemDidPlayToEndTimeNotification, it, NSOperationQueue.mainQueue

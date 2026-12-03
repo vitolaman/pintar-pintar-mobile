@@ -188,8 +188,9 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
             LaunchedEffect(playback.url) {
                 errorBox.visibility = View.GONE
                 exoPlayer.setMediaItem(MediaItem.fromUri(playback.url))
-                exoPlayer.playWhenReady = true
+                exoPlayer.playWhenReady = false
                 exoPlayer.prepare()
+                inlineView.showController()
             }
 
             DisposableEffect(exoPlayer, lifecycleOwner) {
@@ -226,7 +227,7 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
-                    settings.mediaPlaybackRequiresUserGesture = false
+                    settings.mediaPlaybackRequiresUserGesture = true
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             if (request?.isForMainFrame != true) return false
