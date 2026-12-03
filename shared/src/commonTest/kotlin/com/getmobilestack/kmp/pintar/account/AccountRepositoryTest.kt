@@ -62,13 +62,18 @@ class AccountRepositoryTest {
     }
 
     @Test
-    fun `learning returns owned items`() = runBlocking {
+    fun `learning returns owned items with optional history fields`() = runBlocking {
         val client = HttpClient(MockEngine { request ->
             assertEquals("/api/v1/profile/learning", request.url.encodedPath)
-            respond("""{"data":[{"access_id":"a","item_id":"i","title":"Kelas","item_type":"kelas","completion_percentage":25,"progress_status":"in_progress"}]}""")
+            respond("""{"data":[{"access_id":"a","item_id":"i","title":"Kelas","item_type":"kelas","level":"Pemula","completion_percentage":25,"progress_status":"in_progress","last_accessed_at":"2026-12-01T10:00:00.000Z","expires_at":null}]}""")
         })
-        try { assertEquals(25, ApiAccountRepository(client).getLearning("secret").single().progress) }
-        finally { client.close() }
+        try {
+            val item = ApiAccountRepository(client).getLearning("secret").single()
+            assertEquals(25, item.progress)
+            assertEquals("Pemula", item.level)
+            assertEquals("2026-12-01T10:00:00.000Z", item.lastAccessedAt)
+            assertNull(item.expiresAt)
+        } finally { client.close() }
     }
 
     @Test

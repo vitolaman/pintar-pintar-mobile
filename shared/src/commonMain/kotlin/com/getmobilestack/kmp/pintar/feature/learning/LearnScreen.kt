@@ -102,7 +102,7 @@ fun LearnScreen(classId: String, kind: String) {
     val token = session?.token
     PpScreen {
         if (token == null) {
-            Column { PpTopBar("Belajar", onBack = app.nav::back); SignInPrompt("Masuk untuk belajar", "Materi kelas hanya tersedia untuk akun yang membelinya.") }
+            Column { PpTopBar("Belajar", onBack = app.nav::back); SignInPrompt("Masuk untuk belajar", "Materi kelas tersedia untuk peserta terdaftar.") }
             return@PpScreen
         }
         val course = rememberLoad(token, classId) { unlessNotOwned { app.graph.learning.getClass(token, classId) } }
@@ -112,7 +112,7 @@ fun LearnScreen(classId: String, kind: String) {
                 NotOwnedState(
                     "Belajar",
                     if (bootcamp) "Kamu belum terdaftar di bootcamp ini." else "Kamu belum terdaftar di kelas ini.",
-                    "Daftar dulu untuk membuka materi, tugas, dan diskusinya.",
+                    "Materi, tugas, dan diskusi tersedia untuk peserta terdaftar.",
                     if (bootcamp) "Lihat Bootcamp" else "Lihat Kelas",
                 ) { app.nav.replace(ProductRoute(classId, kind)) }
             } else {

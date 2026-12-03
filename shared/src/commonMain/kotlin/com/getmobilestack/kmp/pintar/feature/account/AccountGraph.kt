@@ -6,6 +6,7 @@ import com.getmobilestack.kmp.pintar.app.AccountRoute
 import com.getmobilestack.kmp.pintar.app.CertificatesRoute
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
 import com.getmobilestack.kmp.pintar.app.HelpRoute
+import com.getmobilestack.kmp.pintar.app.LearningHistoryRoute
 import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
 import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.NotificationSettingsRoute
@@ -29,5 +30,6 @@ fun NavGraphBuilder.accountGraph() {
     screen<MerchantRegisterRoute> { MerchantRegisterScreen() }
     screen<MentorRegisterRoute> { MentorRegisterScreen() }
     screen<CertificatesRoute> { CertificatesScreen() }
+    screen<LearningHistoryRoute> { LearningHistoryScreen() }
     screen<PublicProfileRoute> { entry -> PublicProfileScreen(entry.toRoute()) }
 }

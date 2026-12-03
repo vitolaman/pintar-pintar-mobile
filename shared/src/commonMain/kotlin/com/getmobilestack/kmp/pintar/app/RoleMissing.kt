@@ -28,13 +28,13 @@ fun RoleMissing(role: Workspace, modifier: Modifier = Modifier) {
             actionLabel = if (mentor) "Daftar Jadi Mentor" else "Daftar Jadi Merchant",
             onAction = {
                 app.session.switchWorkspace(Workspace.Learner)
-                app.nav.resetTo(HomeRoute)
+                app.nav.resetTo(PortalRoute)
                 app.nav.open(if (mentor) MentorRegisterRoute else MerchantRegisterRoute)
             },
         )
-        PpButton("Kembali ke Beranda", {
+        PpButton("Kembali ke Portal Saya", {
             app.session.switchWorkspace(Workspace.Learner)
-            app.nav.resetTo(HomeRoute)
+            app.nav.resetTo(PortalRoute)
         }, variant = PpButtonVariant.Soft)
     }
 }

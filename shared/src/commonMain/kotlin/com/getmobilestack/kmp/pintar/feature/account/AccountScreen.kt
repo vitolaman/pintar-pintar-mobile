@@ -31,9 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Award
+import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
+import com.composables.icons.lucide.ClipboardList
 import com.composables.icons.lucide.GraduationCap
-import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
@@ -41,30 +42,27 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Presentation
-import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.TicketPercent
 import com.composables.icons.lucide.UserPlus
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.account.LearningItem
 import com.getmobilestack.kmp.pintar.app.AppScope
+import com.getmobilestack.kmp.pintar.app.ApplicationsRoute
 import com.getmobilestack.kmp.pintar.app.CertificatesRoute
 import com.getmobilestack.kmp.pintar.app.HelpRoute
-import com.getmobilestack.kmp.pintar.app.HomeRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
+import com.getmobilestack.kmp.pintar.app.LearningHistoryRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
 import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
-import com.getmobilestack.kmp.pintar.app.OrdersRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
-import com.getmobilestack.kmp.pintar.app.PromoRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.ThemeSettingsRoute
-import com.getmobilestack.kmp.pintar.app.WishlistRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.rootOf
@@ -107,8 +105,6 @@ fun AccountScreen() {
                             PpListRow("Tampilan", subtitle = "Terang, gelap, atau otomatis", icon = Lucide.Palette, tone = BadgeTone.Purple, onClick = { app.nav.open(ThemeSettingsRoute) })
                             PpDivider()
                             PpListRow("Pusat Bantuan", subtitle = "Pertanyaan umum seputar Pintar Pintar", icon = Lucide.LifeBuoy, onClick = { app.nav.open(HelpRoute) })
-                            PpDivider()
-                            PpListRow("Bursa Karir", subtitle = "Lowongan mengajar dari merchant", icon = Lucide.Briefcase, onClick = { app.nav.open(JobsRoute) })
                         }
                     }
                 }
@@ -117,15 +113,11 @@ fun AccountScreen() {
                     Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp).staggerIn(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GroupLabel("Aktivitas")
                         PpGroup {
-                            PpListRow("Riwayat Pesanan", icon = Lucide.ReceiptText, onClick = { app.nav.open(OrdersRoute) })
-                            PpDivider()
-                            PpListRow("Wishlist", icon = Lucide.Heart, tone = BadgeTone.Red, onClick = { app.nav.open(WishlistRoute) })
+                            PpListRow("Riwayat Kelas & Produk", subtitle = "Kelas, bootcamp, dan produk yang kamu ikuti", icon = Lucide.BookOpen, onClick = { app.nav.open(LearningHistoryRoute) })
                             PpDivider()
                             PpListRow("Sertifikat Saya", icon = Lucide.Award, tone = BadgeTone.Green, onClick = { app.nav.open(CertificatesRoute) })
                             PpDivider()
-                            PpListRow("Voucher & Promo", icon = Lucide.TicketPercent, tone = BadgeTone.Purple, onClick = { app.nav.open(PromoRoute) })
-                            PpDivider()
-                            PpListRow("Bursa Karir", subtitle = "Lowongan mengajar dari merchant", icon = Lucide.Briefcase, onClick = { app.nav.open(JobsRoute) })
+                            PpListRow("Lamaran Saya", subtitle = "Pantau status lamaran mentor kamu", icon = Lucide.ClipboardList, tone = BadgeTone.Purple, onClick = { app.nav.open(ApplicationsRoute) })
                         }
                     }
                 }
@@ -157,7 +149,7 @@ fun AccountScreen() {
 
 fun signOut(app: AppScope) {
     app.session.signOut()
-    app.nav.resetTo(HomeRoute)
+    app.nav.resetTo(PortalRoute)
     app.message("Kamu sudah keluar")
 }
 
@@ -249,8 +241,8 @@ private fun SignedOutHero() {
             Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 6.dp)) {
                 Image(painterResource(Res.drawable.logo_pintar), "Pintar Pintar", Modifier.height(34.dp))
             }
-            PpText("Belajar, berkarya, dan dapatkan penghasilan", Pp.type.h2, Color.White, heading = true)
-            Text("Masuk untuk melihat kelas, pesanan, dan sertifikat kamu.", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+            PpText("Belajar, berkarya, dan berkembang", Pp.type.h2, Color.White, heading = true)
+            Text("Masuk untuk melihat kelas, progres belajar, dan sertifikat kamu.", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PpButton("Masuk", { app.nav.open(LoginRoute) }, Modifier.weight(1f), variant = PpButtonVariant.OnHero, icon = Lucide.LogIn)
                 PpButton("Daftar", { app.nav.open(RegisterRoute) }, Modifier.weight(1f), variant = PpButtonVariant.Soft, icon = Lucide.UserPlus)

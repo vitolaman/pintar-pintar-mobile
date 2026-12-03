@@ -33,20 +33,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.Heart
-import com.composables.icons.lucide.Lucide
 import kotlin.random.Random
 
-/** What a product card shows; built from catalog, home, promo or store data. */
+/** What a product card shows; built from catalog, search or store data (price-free companion view). */
 data class ProductCardData(
     val id: String,
     val type: String,
     val title: String,
     val merchantName: String,
-    val price: Double,
-    val originalPrice: Double? = null,
     val rating: Double = 0.0,
     val imageUrl: String? = null,
+    val level: String? = null,
+    val studentsCount: Int = 0,
+    val fileFormat: String? = null,
 ) {
     val isBootcamp get() = type == "bootcamp"
     val isDigital get() = type == "digital" || type == "digital_product" || type == "produk_digital"
@@ -55,9 +54,10 @@ data class ProductCardData(
         isDigital -> "Digital"
         else -> "Video"
     }
+    val secondaryBadge get() = if (isDigital) fileFormat?.uppercase()?.takeIf { it.isNotBlank() } else level?.takeIf { it.isNotBlank() }
 }
 
-/** Design B image card: 4:5 cover, dark gradient, text on the image, type and discount badges, glass heart. */
+/** Design B image card: 4:5 cover, dark gradient, text on the image, type and level/format badges. */
 @Composable
 fun PpProductCard(
     item: ProductCardData,
@@ -65,15 +65,12 @@ fun PpProductCard(
     modifier: Modifier = Modifier,
     width: Dp? = null,
     compact: Boolean = false,
-    onWishlist: (() -> Unit)? = null,
-    wishlisted: Boolean = false,
 ) {
     val c = Pp.colors
-    val discount = discountPercent(item.price, item.originalPrice)
     val description = buildString {
         append(item.title); append(", "); append(item.typeLabel); append(", oleh "); append(item.merchantName)
-        append(", "); append(formatPrice(item.price))
-        if (discount != null) append(", diskon $discount persen")
+        item.secondaryBadge?.let { append(", "); append(it) }
+        if (item.rating > 0) { append(", rating "); append(formatDecimal(item.rating)) }
     }
     Box(
         modifier
@@ -89,20 +86,15 @@ fun PpProductCard(
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color(0xE0050B1A))))
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PpBadge(item.typeLabel, if (item.isBootcamp) BadgeTone.Live else BadgeTone.OnImage)
-            discount?.let { PpBadge("-$it%", BadgeTone.Solid) }
-        }
-        if (onWishlist != null) {
-            PpIconButton(
-                Lucide.Heart, if (wishlisted) "Hapus dari wishlist" else "Tambah ke wishlist", onWishlist,
-                Modifier.align(Alignment.TopEnd).padding(8.dp), glass = true, size = 36.dp,
-                tint = if (wishlisted) Color(0xFFFF4D6D) else Color.White,
-            )
+            item.secondaryBadge?.let { PpBadge(it, BadgeTone.OnImage) }
         }
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             val meta = if (item.rating > 0) "${item.merchantName} · ★ ${formatDecimal(item.rating)}" else item.merchantName
             Text(meta, style = Pp.type.xs, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(item.title, style = Pp.type.title.copy(fontSize = if (compact) 14.5.sp else 16.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            PpPrice(item.price, item.originalPrice, style = Pp.type.price.copy(fontSize = if (compact) 15.sp else 17.sp), color = Color.White, strikeColor = Color.White.copy(alpha = 0.6f))
+            if (item.studentsCount > 0) {
+                Text("${formatCount(item.studentsCount)} siswa", style = Pp.type.xs, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+            }
         }
     }
 }
@@ -123,9 +115,10 @@ fun PpProductRow(item: ProductCardData, onClick: () -> Unit, modifier: Modifier 
                 style = Pp.type.xs, color = if (item.isBootcamp) c.danger else c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(item.title, style = Pp.type.bodyStrong, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PpPrice(item.price, item.originalPrice, style = Pp.type.bodyStrong)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item.secondaryBadge?.let { PpBadge(it) }
                 if (item.rating > 0) PpRating(item.rating)
+                if (item.studentsCount > 0) Text("${formatCount(item.studentsCount)} siswa", style = Pp.type.xs, color = c.text2)
             }
         }
     }

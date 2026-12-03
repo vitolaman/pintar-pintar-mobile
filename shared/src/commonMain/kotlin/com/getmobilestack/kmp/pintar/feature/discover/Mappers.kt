@@ -11,10 +11,11 @@ fun CatalogItem.toCard() = ProductCardData(
     type = type,
     title = title,
     merchantName = merchant.name,
-    price = price,
-    originalPrice = originalPrice.takeIf { it > price },
     rating = rating,
     imageUrl = imageUrl,
+    level = level,
+    studentsCount = studentsCount,
+    fileFormat = fileFormat,
 )
 
 /** Route to a product's detail page; `type` is the API item type (kelas, bootcamp, digital). */

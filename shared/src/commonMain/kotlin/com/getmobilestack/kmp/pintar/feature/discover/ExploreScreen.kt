@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,10 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowUpDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
-import com.composables.icons.lucide.ShoppingCart
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.X
-import com.getmobilestack.kmp.pintar.app.CartRoute
 import com.getmobilestack.kmp.pintar.app.ExploreRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LocalApp
@@ -90,8 +87,6 @@ fun ExploreScreen(route: ExploreRoute) {
     var query by rememberSaveable { mutableStateOf(model.state.search) }
     var showFilters by remember { mutableStateOf(false) }
     val categories = rememberLoad { app.graph.catalog.getCategories() }
-    val session by app.session.session.collectAsState()
-    val cartCount = rememberLoad(session?.token) { session?.token?.let { app.graph.shopping.getCart(it).itemCount } ?: 0 }
     val grid = rememberLazyGridState()
     var reload by remember { mutableIntStateOf(0) }
 
@@ -128,7 +123,6 @@ fun ExploreScreen(route: ExploreRoute) {
                     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         PpText("Jelajahi", Pp.type.h1, modifier = Modifier.weight(1f), heading = true)
                         PpIconButton(Lucide.SlidersHorizontal, "Filter dan urutkan", { showFilters = true })
-                        PpIconButton(Lucide.ShoppingCart, "Keranjang", { if (app.requireToken() != null) app.nav.open(CartRoute) }, badge = (cartCount.state as? Load.Ready)?.value)
                     }
                     PpSearchBar("Cari kelas, bootcamp, DWG, Excel…", value = query, onValueChange = { query = it.take(100) }, onSearch = { state = state.copy(search = query.trim()) })
                 }

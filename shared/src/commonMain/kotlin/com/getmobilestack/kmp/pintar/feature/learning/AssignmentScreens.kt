@@ -489,7 +489,7 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     PpScreen {
         LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
             if (p == null) {
-                NotOwnedState("Produk Saya", "Kamu belum memiliki produk ini.", "Beli dulu untuk membuka file dan petunjuk produknya.", "Lihat Produk") {
+                NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Lihat Produk") {
                     app.nav.replace(ProductRoute(productId, "digital"))
                 }
                 return@LoadContent

@@ -38,24 +38,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Package
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.Store
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
-import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.catalog.Bundle
-import com.composables.icons.lucide.TicketPercent
-import com.getmobilestack.kmp.pintar.designsystem.bundleSavingLabel
 import com.getmobilestack.kmp.pintar.catalog.CatalogItem
 import com.getmobilestack.kmp.pintar.catalog.CatalogType
 import com.getmobilestack.kmp.pintar.catalog.MerchantStorefront
@@ -65,7 +58,6 @@ import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
-import com.getmobilestack.kmp.pintar.designsystem.PpIconButton
 import com.getmobilestack.kmp.pintar.designsystem.PpProductCard
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
@@ -84,7 +76,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.painterResource
 
-private class StoreContent(val store: MerchantStorefront, val items: List<CatalogItem>, val bundles: List<Bundle>)
+private class StoreContent(val store: MerchantStorefront, val items: List<CatalogItem>)
 
 @Composable
 fun MerchantStoreScreen(route: MerchantStoreRoute) {
@@ -93,13 +85,11 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
         coroutineScope {
             val store = async { app.graph.merchants.storefront(route.id) }
             val items = async { runCatching { app.graph.catalog.getItems(CatalogType.ALL, "", 1, merchantId = route.id).data }.getOrDefault(emptyList()) }
-            val bundles = async { runCatching { app.graph.bundles.list(1, route.id).data }.getOrDefault(emptyList()) }
-            StoreContent(store.await(), items.await(), bundles.await())
+            StoreContent(store.await(), items.await())
         }
     }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 240 } }
-    val uri = LocalUriHandler.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     PpScreen(lightStatusIcons = !scrolled || Pp.colors.isDark) {
@@ -118,13 +108,12 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
                 LoadContent(content, loading = { StoreSkeleton() }) { data ->
                     Column(Modifier.offset(y = (-44).dp)) {
                         StoreHeader(data.store)
-                        PpTabs(listOf("Tentang", "Kelas", "Produk", "Bundling"), tab, { tab = it }, Modifier.padding(top = 18.dp))
+                        PpTabs(listOf("Tentang", "Kelas", "Produk"), tab, { tab = it }, Modifier.padding(top = 18.dp))
                         Box(Modifier.padding(top = 14.dp)) {
                             when (tab) {
                                 0 -> AboutStore(data.store)
                                 1 -> ItemGrid(data.items.filter { it.type != "digital" }, "Belum ada kelas atau bootcamp")
-                                2 -> ItemGrid(data.items.filter { it.type == "digital" }, "Belum ada produk digital")
-                                else -> BundleList(data.bundles)
+                                else -> ItemGrid(data.items.filter { it.type == "digital" }, "Belum ada produk digital")
                             }
                         }
                     }
@@ -136,7 +125,6 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
             onBack = app.nav::back,
             onHero = !scrolled,
             modifier = if (scrolled) Modifier.background(Pp.colors.bg) else Modifier,
-            actions = { PpIconButton(Lucide.Share2, "Bagikan toko", { uri.openUri(WebConfig.url("merchant/${route.id}")) }, glass = !scrolled) },
         )
     }
 }
@@ -213,18 +201,6 @@ private fun ItemGrid(items: List<CatalogItem>, empty: String) {
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun BundleList(bundles: List<Bundle>) {
-    if (bundles.isEmpty()) {
-        PpEmptyState(Lucide.Store, "Belum ada paket bundling")
-        return
-    }
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        bundleSavingLabel(bundles.map { it.discountPercent })?.let { PpBadge(it, BadgeTone.Green, icon = Lucide.TicketPercent) }
-        bundles.forEachIndexed { i, b -> BundleCard(b, Modifier.staggerIn(i)) }
     }
 }
 

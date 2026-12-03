@@ -29,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CalendarDays
@@ -49,16 +47,12 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CirclePlay
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Paperclip
-import com.composables.icons.lucide.Share2
-import com.composables.icons.lucide.ShoppingCart
 import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Video
-import com.getmobilestack.kmp.pintar.app.CheckoutRoute
 import com.getmobilestack.kmp.pintar.app.LearnRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -72,12 +66,9 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
 import com.getmobilestack.kmp.pintar.designsystem.PpButton
-import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
-import com.getmobilestack.kmp.pintar.designsystem.PpIconButton
 import com.getmobilestack.kmp.pintar.designsystem.PpListRow
-import com.getmobilestack.kmp.pintar.designsystem.PpPrice
 import com.getmobilestack.kmp.pintar.designsystem.PpProgress
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
@@ -86,10 +77,8 @@ import com.getmobilestack.kmp.pintar.designsystem.PpStickyBar
 import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
-import com.getmobilestack.kmp.pintar.designsystem.discountPercent
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
-import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
@@ -99,7 +88,6 @@ import com.getmobilestack.kmp.pintar.detail.DetailChapter
 import com.getmobilestack.kmp.pintar.detail.ProductDetail
 import com.getmobilestack.kmp.pintar.detail.ProductKind
 import com.getmobilestack.kmp.pintar.detail.ProductReference
-import kotlinx.coroutines.launch
 
 @Composable
 fun ProductDetailScreen(route: ProductRoute) {
@@ -113,8 +101,11 @@ fun ProductDetailScreen(route: ProductRoute) {
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 520 } }
 
+    val loadedDetail = (detail.state as? Load.Ready)?.value
+    val owned = loadedDetail?.isOwned == true
+
     PpScreen(lightStatusIcons = !scrolled || Pp.colors.isDark) {
-        LazyColumn(state = list, contentPadding = PaddingValues(bottom = 120.dp)) {
+        LazyColumn(state = list, contentPadding = PaddingValues(bottom = if (owned) 120.dp else 32.dp)) {
             item(key = "cover") {
                 val parallax by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset * 0.4f else 0f } }
                 Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).sharedCover(route.id)) {
@@ -136,37 +127,10 @@ fun ProductDetailScreen(route: ProductRoute) {
             onBack = app.nav::back,
             onHero = !scrolled,
             modifier = if (scrolled) Modifier.background(Pp.colors.bg) else Modifier,
-            title = if (scrolled) (detail.state as? Load.Ready)?.value?.title else null,
-            actions = {
-                val uri = LocalUriHandler.current
-                PpIconButton(Lucide.Share2, "Bagikan", { uri.openUri(reference.websiteUrl()) }, glass = !scrolled)
-                WishlistButton((detail.state as? Load.Ready)?.value, glass = !scrolled)
-            },
+            title = if (scrolled) loadedDetail?.title else null,
         )
-        (detail.state as? Load.Ready)?.value?.let { d -> PurchaseBar(d, reference) }
+        if (loadedDetail != null && owned) OwnedActionBar(loadedDetail, reference)
     }
-}
-
-@Composable
-private fun WishlistButton(detail: ProductDetail?, glass: Boolean) {
-    val app = LocalApp.current
-    val scope = rememberCoroutineScope()
-    var saved by remember(detail?.id) { mutableStateOf(detail?.inWishlist == true) }
-    PpIconButton(
-        Lucide.Heart, if (saved) "Sudah di wishlist" else "Tambah ke wishlist",
-        onClick = {
-            val token = app.requireToken() ?: return@PpIconButton
-            if (detail == null || saved) { app.message("Sudah ada di wishlist"); return@PpIconButton }
-            saved = true
-            scope.launch {
-                runCatching { app.graph.shopping.addToWishlist(token, detail.id) }
-                    .onSuccess { app.message("Ditambahkan ke wishlist") }
-                    .onFailure { saved = false; app.failure(it) }
-            }
-        },
-        glass = glass,
-        tint = if (saved) Color(0xFFFF4D6D) else null,
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -181,7 +145,6 @@ private fun DetailBody(d: ProductDetail, reference: ProductReference) {
             if (isBootcamp) PpBadge("Live Bootcamp", BadgeTone.Live) else if (isDigital) PpBadge("Produk Digital", BadgeTone.Green) else PpBadge("Kelas Video", BadgeTone.Blue)
             (d.skillCategory ?: d.category)?.let { PpBadge(it, BadgeTone.Blue) }
             d.level?.let { PpBadge("Level: $it") }
-            discountPercent(d.price, d.originalPrice)?.let { PpBadge("Diskon $it%", BadgeTone.Red) }
         }
         PpText(d.title, Pp.type.h1, modifier = Modifier.padding(horizontal = 16.dp), heading = true)
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,8 +246,8 @@ private fun AboutTab(d: ProductDetail, isBootcamp: Boolean) {
 private fun CurriculumTab(chapters: List<DetailChapter>) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PpBadge("Akses Terkunci", BadgeTone.Amber, icon = Lucide.Lock)
-            Text("Materi terbuka setelah pembelian.", style = Pp.type.sm, color = Pp.colors.text2)
+            PpBadge("Akses Terbatas", BadgeTone.Amber, icon = Lucide.Lock)
+            Text("Materi tersedia untuk peserta terdaftar.", style = Pp.type.sm, color = Pp.colors.text2)
         }
         if (chapters.isEmpty()) Text("Kurikulum belum tersedia.", style = Pp.type.sm, color = Pp.colors.text2)
         chapters.forEachIndexed { i, ch ->
@@ -399,48 +362,16 @@ private fun DetailSkeleton() {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.PurchaseBar(d: ProductDetail, reference: ProductReference) {
+private fun androidx.compose.foundation.layout.BoxScope.OwnedActionBar(d: ProductDetail, reference: ProductReference) {
     val app = LocalApp.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var inCart by remember(d.id) { mutableStateOf(d.inCart) }
     PpStickyBar {
-        if (d.isOwned) {
-            Column(Modifier.weight(1f)) {
-                Text("Sudah kamu miliki", style = Pp.type.xs, color = Pp.colors.text2)
-                Text("Akses aktif", style = Pp.type.bodyStrong, color = Pp.colors.success)
-            }
-            PpButton(
-                if (reference.kind == ProductKind.DIGITAL) "Buka File" else "Mulai Belajar",
-                onClick = { if (reference.kind == ProductKind.DIGITAL) app.nav.open(OwnedProductRoute(d.id)) else app.nav.open(LearnRoute(d.id, d.type)) },
-            )
-            return@PpStickyBar
-        }
         Column(Modifier.weight(1f)) {
-            val discount = discountPercent(d.price, d.originalPrice)
-            if (discount != null && d.originalPrice != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatRupiah(d.originalPrice), style = Pp.type.xs.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough), color = Pp.colors.text3)
-                    PpBadge("-$discount%", BadgeTone.Red)
-                }
-            } else {
-                Text("Harga", style = Pp.type.xs, color = Pp.colors.text2)
-            }
-            PpPrice(d.price, style = Pp.type.h3.copy(fontSize = Pp.type.price.fontSize * 1.1f))
+            Text("Sudah kamu miliki", style = Pp.type.xs, color = Pp.colors.text2)
+            Text("Akses aktif", style = Pp.type.bodyStrong, color = Pp.colors.success)
         }
-        fun addToCart(then: () -> Unit) {
-            val token = app.requireToken() ?: return
-            if (inCart) { then(); return }
-            busy = true
-            scope.launch {
-                runCatching { app.graph.shopping.addToCart(token, d.id) }
-                    .onSuccess { inCart = true; then() }
-                    .onFailure { app.failure(it) }
-                busy = false
-            }
-        }
-        PpButton(null, { addToCart { app.message("Ditambahkan ke keranjang") } }, variant = PpButtonVariant.Secondary, icon = Lucide.ShoppingCart, contentDescription = "Tambah ke keranjang", enabled = !busy)
-        // "Beli Sekarang" checks out this item alone, without putting it in the cart (as on the web).
-        PpButton(if (d.price <= 0.0) "Ikuti Gratis" else "Beli Sekarang", { if (app.requireToken() != null) app.nav.open(CheckoutRoute(d.id)) }, enabled = !busy)
+        PpButton(
+            if (reference.kind == ProductKind.DIGITAL) "Buka File" else "Mulai Belajar",
+            onClick = { if (reference.kind == ProductKind.DIGITAL) app.nav.open(OwnedProductRoute(d.id)) else app.nav.open(LearnRoute(d.id, d.type)) },
+        )
     }
 }

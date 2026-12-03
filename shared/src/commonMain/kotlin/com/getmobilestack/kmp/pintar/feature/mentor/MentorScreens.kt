@@ -50,7 +50,7 @@ import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.UserRound
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.HelpRoute
-import com.getmobilestack.kmp.pintar.app.HomeRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -474,9 +474,9 @@ fun MentorAccountScreen() {
                     }
                     GroupLabel("Ruang Kerja")
                     PpGroup {
-                        PpListRow("Kembali ke Mode Siswa", subtitle = "Belajar, belanja, dan komunitas", icon = Lucide.GraduationCap, onClick = {
+                        PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, katalog, dan komunitas", icon = Lucide.GraduationCap, onClick = {
                             app.session.switchWorkspace(Workspace.Learner)
-                            app.nav.resetTo(HomeRoute)
+                            app.nav.resetTo(PortalRoute)
                         })
                         if (profile?.isMerchant == true) {
                             PpDivider()

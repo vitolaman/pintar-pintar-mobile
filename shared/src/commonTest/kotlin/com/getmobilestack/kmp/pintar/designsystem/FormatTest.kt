@@ -28,12 +28,4 @@ class FormatTest {
         assertEquals("99", formatBadgeCount(99))
         assertEquals("99+", formatBadgeCount(100))
     }
-
-    @Test
-    fun bundleSavingLabelFollowsTheWeb() {
-        assertEquals(null, bundleSavingLabel(emptyList()))
-        assertEquals(null, bundleSavingLabel(listOf(0, 0)))
-        assertEquals("Hemat 20%", bundleSavingLabel(listOf(20, 20)))
-        assertEquals("Hemat s/d 35%", bundleSavingLabel(listOf(10, 0, 35)))
-    }
 }

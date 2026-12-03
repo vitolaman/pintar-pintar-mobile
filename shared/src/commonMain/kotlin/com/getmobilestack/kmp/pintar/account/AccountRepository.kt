@@ -58,9 +58,12 @@ data class LearningItem(
     @SerialName("item_id") val itemId: String,
     val title: String,
     @SerialName("item_type") val itemType: String,
+    val level: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null,
     @SerialName("completion_percentage") val progress: Int = 0,
     @SerialName("progress_status") val status: String = "",
+    @SerialName("last_accessed_at") val lastAccessedAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
 )
 
 @Serializable data class ProfileUpdate(val name: String, val phone: String?, val headline: String?, val bio: String?, @SerialName("avatar_asset_id") val avatarAssetId: String?)

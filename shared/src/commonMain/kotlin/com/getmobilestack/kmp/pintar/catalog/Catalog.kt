@@ -17,7 +17,7 @@ enum class CatalogType(val label: String, val apiValue: String?) {
 
 enum class CatalogSort(val label: String, val apiValue: String?) {
     NEWEST("Terbaru", null), POPULAR("Terpopuler", "popularity"),
-    PRICE("Harga", "price"), RATING("Rating", "rating"), TITLE("Nama", "title")
+    RATING("Rating", "rating"), TITLE("Nama", "title")
 }
 
 @Serializable data class CatalogCategory(val id: String, val name: String, val slug: String, val children: List<CatalogCategory> = emptyList())

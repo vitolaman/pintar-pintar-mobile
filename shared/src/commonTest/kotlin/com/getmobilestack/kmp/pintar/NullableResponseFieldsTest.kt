@@ -1,6 +1,5 @@
 package com.getmobilestack.kmp.pintar
 
-import com.getmobilestack.kmp.pintar.catalog.ApiBundleRepository
 import com.getmobilestack.kmp.pintar.community.ApiCommunityRepository
 import com.getmobilestack.kmp.pintar.dashboard.ApiDashboardRepository
 import com.getmobilestack.kmp.pintar.jobs.ApiJobsRepository
@@ -17,12 +16,6 @@ import kotlin.test.assertNull
 /** Fields the backend may return as null must not fail decoding of the whole response. */
 class NullableResponseFieldsTest {
     private fun client(body: String) = HttpClient(MockEngine { respond(body) })
-
-    @Test fun `bundle without description decodes`() = runBlocking {
-        client("""{"data":[{"id":"b","title":"Paket","description":null,"merchant":{"id":"m","name":"Toko"},"items":[],"price":80,"original_price":100,"cover_url":null,"discount_percent":20}],"meta":{"page":1,"total_page":1}}""").use {
-            assertNull(ApiBundleRepository(it, "https://example.com").list(1).data.single().description)
-        }
-    }
 
     @Test fun `job without location or salary decodes`() = runBlocking {
         client("""{"data":{"jobs":[{"id":"1","title":"Guru","location":null,"salary":null,"requirements":"-","merchant":{"name":"Toko"},"contract_type":"full_time","work_type":"remote"}],"active_jobs":1},"meta":{"page":1,"total_page":1}}""").use {

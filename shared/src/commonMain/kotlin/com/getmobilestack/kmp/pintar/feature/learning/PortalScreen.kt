@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -7,12 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -30,24 +35,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CirclePlay
+import com.composables.icons.lucide.Compass
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.LayoutGrid
+import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.UserPlus
+import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.account.LearningItem
+import com.getmobilestack.kmp.pintar.app.CommunityRoute
 import com.getmobilestack.kmp.pintar.app.ExploreRoute
+import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.LearnRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.OwnedProductRoute
+import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.SearchRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -55,21 +69,32 @@ import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
 import com.getmobilestack.kmp.pintar.designsystem.PpButton
+import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.PpChip
 import com.getmobilestack.kmp.pintar.designsystem.PpChipRow
+import com.getmobilestack.kmp.pintar.designsystem.PpDivider
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
+import com.getmobilestack.kmp.pintar.designsystem.PpGroup
+import com.getmobilestack.kmp.pintar.designsystem.PpHero
 import com.getmobilestack.kmp.pintar.designsystem.PpIconButton
+import com.getmobilestack.kmp.pintar.designsystem.PpListRow
 import com.getmobilestack.kmp.pintar.designsystem.PpProgress
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpRing
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
+import com.getmobilestack.kmp.pintar.designsystem.PpSectionHeader
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
+import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.resources.Res
+import com.getmobilestack.kmp.resources.hero_learning
+import com.getmobilestack.kmp.resources.logo_pintar_white
+import org.jetbrains.compose.resources.painterResource
 
 private enum class PortalFilter(val label: String, val type: String?, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     All("Semua", null, Lucide.LayoutGrid),
@@ -89,22 +114,22 @@ fun PortalScreen() {
     val session by app.session.session.collectAsState()
     val profile by app.session.profile.collectAsState()
     val token = session?.token
-    PpScreen {
+    PpScreen(lightStatusIcons = token == null || Pp.colors.isDark) {
+        if (token == null) {
+            SignedOutPortal()
+            return@PpScreen
+        }
         Column(Modifier.fillMaxSize()) {
             PpTopBar("Portal Saya", actions = {
                 PpIconButton(Lucide.Search, "Cari kelas", { app.nav.open(SearchRoute) })
             })
-            if (token == null) {
-                SignInPrompt("Masuk untuk mulai belajar", "Kelas, bootcamp, dan produk digital yang kamu beli akan muncul di sini.")
-                return@Column
-            }
             val learning = rememberLoad(token) { app.graph.account.getLearning(token) }
             var filter by rememberSaveable { mutableIntStateOf(0) }
             LoadContent(learning, loading = { PortalSkeleton() }) { items ->
                 if (items.isEmpty()) {
                     PpEmptyState(
                         Lucide.BookOpen, "Belum ada yang dipelajari",
-                        subtitle = "Temukan kelas, bootcamp, atau produk digital yang cocok untukmu.",
+                        subtitle = "Kelas, bootcamp, dan produk digital yang kamu ikuti akan tampil di sini.",
                         actionLabel = "Jelajahi Katalog", onAction = { app.nav.switchTab(ExploreRoute()) },
                     )
                     return@LoadContent
@@ -122,11 +147,81 @@ fun PortalScreen() {
                         }
                     }
                     if (shown.isEmpty()) {
-                        item(key = "empty") { PpEmptyState(selected.icon, "Belum ada ${selected.label.lowercase()}", subtitle = "Item yang kamu beli akan muncul di sini.") }
+                        item(key = "empty") { PpEmptyState(selected.icon, "Belum ada ${selected.label.lowercase()}", subtitle = "Item yang kamu ikuti akan muncul di sini.") }
                     }
                     items(shown, key = { it.accessId }) { item ->
                         LearningCard(item, Modifier.padding(horizontal = 16.dp).staggerIn(shown.indexOf(item))) { openLearningItem(item, app.nav::open) }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignedOutPortal() {
+    val app = LocalApp.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
+        item(key = "welcome-hero") {
+            PpHero(
+                bottomRadius = 34.dp,
+                image = {
+                    Image(
+                        painterResource(Res.drawable.hero_learning), null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                },
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp).height(64.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(painterResource(Res.drawable.logo_pintar_white), "Pintar Pintar", Modifier.height(38.dp))
+                    Spacer(Modifier.weight(1f))
+                    PpIconButton(Lucide.Search, "Cari", { app.nav.open(SearchRoute) }, glass = true)
+                }
+                Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PpBadge("Portal Belajar Pintar Pintar", BadgeTone.OnImage)
+                    PpText("Belajar, Berkarya, dan Berkembang", Pp.type.display.copy(fontSize = Pp.type.h1.fontSize), Color.White, heading = true)
+                    Text(
+                        "Masuk untuk melanjutkan kelas video, sesi live bootcamp, dan produk digital kamu.",
+                        style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f),
+                    )
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PpButton("Masuk", { app.nav.open(LoginRoute) }, Modifier.weight(1f), variant = PpButtonVariant.OnHero, icon = Lucide.LogIn)
+                        PpButton("Daftar", { app.nav.open(RegisterRoute) }, Modifier.weight(1f), variant = PpButtonVariant.Soft, icon = Lucide.UserPlus)
+                    }
+                }
+            }
+        }
+        item(key = "explore-links") {
+            Column(Modifier.padding(top = 8.dp)) {
+                PpSectionHeader("Jelajahi Ekosistem", subtitle = "Lihat katalog, komunitas, dan peluang mengajar")
+                PpGroup(Modifier.padding(horizontal = 16.dp)) {
+                    PpListRow(
+                        "Jelajahi Katalog",
+                        subtitle = "Kelas video, live bootcamp, dan produk digital",
+                        icon = Lucide.Compass,
+                        tone = BadgeTone.Blue,
+                        onClick = { app.nav.switchTab(ExploreRoute()) },
+                    )
+                    PpDivider()
+                    PpListRow(
+                        "Komunitas",
+                        subtitle = "Diskusi dan tanya jawab sesama pembelajar",
+                        icon = Lucide.Users,
+                        tone = BadgeTone.Purple,
+                        onClick = { app.nav.switchTab(CommunityRoute) },
+                    )
+                    PpDivider()
+                    PpListRow(
+                        "Bursa Karir",
+                        subtitle = "Lowongan mengajar dan peluang jadi mentor",
+                        icon = Lucide.Briefcase,
+                        tone = BadgeTone.Green,
+                        onClick = { app.nav.switchTab(JobsRoute) },
+                    )
                 }
             }
         }

@@ -43,7 +43,6 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.TicketPercent
 import com.composables.icons.lucide.Users
-import com.getmobilestack.kmp.pintar.app.HomeRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
@@ -51,6 +50,7 @@ import com.getmobilestack.kmp.pintar.app.MentorHomeRoute
 import com.getmobilestack.kmp.pintar.app.MerchantAnalyticsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantCustomersRoute
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.ProSubscriptionRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -108,10 +108,9 @@ fun MerchantMoreScreen() {
                     PpListRow("Pelanggan", subtitle = "Pembeli dan progres belajarnya", icon = Lucide.Users, onClick = { app.nav.open(MerchantCustomersRoute) })
                     PpDivider()
                     PpListRow("Analitik", subtitle = "Konversi, retensi, dan pendapatan bulanan", icon = Lucide.ChartColumn, tone = BadgeTone.Purple, onClick = { app.nav.open(MerchantAnalyticsRoute) })
-                    // As on the web, Pro is bought here only to renew; other merchants request Pro from the website.
                     if (s?.isPro == true) {
                         PpDivider()
-                        PpListRow("Langganan Pro", subtitle = "Status dan perpanjangan Pro", icon = Lucide.Crown, tone = BadgeTone.Purple, onClick = { app.nav.open(ProSubscriptionRoute) })
+                        PpListRow("Langganan Pro", subtitle = "Status langganan Pro", icon = Lucide.Crown, tone = BadgeTone.Purple, onClick = { app.nav.open(ProSubscriptionRoute) })
                     }
                     s?.id?.let { id ->
                         PpDivider()
@@ -127,12 +126,12 @@ fun MerchantMoreScreen() {
                     PpDivider()
                     WebsiteRow("Lowongan Mentor", "Buka lowongan dan kelola pelamar", "merchant/job-posting", Lucide.Briefcase, BadgeTone.Blue)
                     PpDivider()
-                    WebsiteRow("Pengaturan Toko", "Profil toko, rekening, notifikasi, level & Pro", "merchant/settings", Lucide.Settings)
+                    WebsiteRow("Pengaturan Toko", "Profil toko, rekening, dan notifikasi", "merchant/settings", Lucide.Settings)
                 }
                 PpGroup {
-                    PpListRow("Kembali ke Mode Siswa", subtitle = "Beranda, kelas, dan portal belajar", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {
+                    PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, katalog, dan komunitas", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {
                         app.session.switchWorkspace(Workspace.Learner)
-                        app.nav.resetTo(HomeRoute)
+                        app.nav.resetTo(PortalRoute)
                     })
                     if (profile?.isMentor == true) {
                         PpDivider()
@@ -143,7 +142,7 @@ fun MerchantMoreScreen() {
                     PpDivider()
                     PpListRow("Keluar", icon = Lucide.LogOut, tone = BadgeTone.Red, showChevron = false, onClick = {
                         app.session.signOut()
-                        app.nav.resetTo(HomeRoute)
+                        app.nav.resetTo(PortalRoute)
                     })
                 }
             }

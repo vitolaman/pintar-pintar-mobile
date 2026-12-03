@@ -66,8 +66,10 @@ import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
+import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
+import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
@@ -111,6 +113,8 @@ import kotlinx.coroutines.launch
 fun JobsScreen() {
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
+    val workspace by app.session.workspace.collectAsState()
+    val isTab = workspace == Workspace.Learner
     val token = session?.token
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -126,9 +130,9 @@ fun JobsScreen() {
     val list = if (tab == 0) available else saved
 
     PpScreen {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (isTab) FloatingNavSpace + 16.dp else 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "bar") {
-                PpTopBar("Bursa Karir", onBack = app.nav::back, actions = {
+                PpTopBar("Bursa Karir", onBack = if (isTab) null else app.nav::back, actions = {
                     PpIconButton(Lucide.ClipboardList, "Lamaran saya", { if (app.requireToken() != null) app.nav.open(ApplicationsRoute) })
                 })
             }
@@ -391,6 +395,8 @@ private fun statusLabel(status: String): Pair<String, BadgeTone> = when (status)
 fun ApplicationsScreen() {
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
+    val workspace by app.session.workspace.collectAsState()
+    val isTab = workspace == Workspace.Learner
     val token = session?.token
     PpScreen {
         if (token == null) {

@@ -52,7 +52,7 @@ import com.composables.icons.lucide.PenLine
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
 import com.getmobilestack.kmp.pintar.account.onboardingPayload
-import com.getmobilestack.kmp.pintar.app.HomeRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -121,7 +121,7 @@ fun OnboardingScreen() {
         busy = true; error = null
         scope.launch {
             runCatching { app.graph.account.updateOnboarding(token, payload) }
-                .onSuccess { app.session.refreshProfile(); app.message("Profil kamu tersimpan"); app.nav.resetTo(HomeRoute) }
+                .onSuccess { app.session.refreshProfile(); app.message("Profil kamu tersimpan"); app.nav.resetTo(PortalRoute) }
                 .onFailure { error = userMessage(it) }
             busy = false
         }
@@ -130,7 +130,7 @@ fun OnboardingScreen() {
     PpScreen {
         LazyColumn(Modifier.imePadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                PpTopBar(actions = { PpButton("Lewati", { app.nav.resetTo(HomeRoute) }, variant = PpButtonVariant.Ghost, small = true) })
+                PpTopBar(actions = { PpButton("Lewati", { app.nav.resetTo(PortalRoute) }, variant = PpButtonVariant.Ghost, small = true) })
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpText("Kamu siapa?", Pp.type.h1, heading = true)
                     Text("Pilih peran yang paling sesuai. Kami sesuaikan rekomendasi kelas dan produk untukmu.", style = Pp.type.sm, color = Pp.colors.text2)

@@ -48,7 +48,7 @@ import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.UserRound
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
-import com.getmobilestack.kmp.pintar.app.HomeRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.NotificationSettingsRoute
@@ -363,7 +363,7 @@ fun DeleteAccountScreen() {
                     submit.launch {
                         app.graph.accountSettings.deleteAccount(token)
                         app.session.signOut()
-                        app.nav.resetTo(HomeRoute)
+                        app.nav.resetTo(PortalRoute)
                         app.message("Akun kamu sudah dihapus")
                     }
                 }, Modifier.weight(1f), variant = PpButtonVariant.Danger)

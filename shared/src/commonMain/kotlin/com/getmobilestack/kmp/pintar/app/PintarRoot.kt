@@ -143,7 +143,7 @@ class Navigator(val controller: NavHostController) {
     }
 
     /** First tab of the workspace currently shown; tab switches pop back to it. */
-    var root: Any = HomeRoute
+    var root: Any = PortalRoute
         private set
 
     /** Bottom-bar switch: keeps each tab's back stack and state. */
@@ -166,10 +166,10 @@ class Navigator(val controller: NavHostController) {
 private class Tab(val item: NavItem, val route: Any, val type: KClass<*>)
 
 private val learnerTabs = listOf(
-    Tab(NavItem("home", Lucide.House, "Beranda"), HomeRoute, HomeRoute::class),
-    Tab(NavItem("explore", Lucide.Compass, "Jelajahi"), ExploreRoute(), ExploreRoute::class),
     Tab(NavItem("portal", Lucide.LayoutGrid, "Portal Saya"), PortalRoute, PortalRoute::class),
+    Tab(NavItem("explore", Lucide.Compass, "Jelajahi"), ExploreRoute(), ExploreRoute::class),
     Tab(NavItem("community", Lucide.Users, "Komunitas"), CommunityRoute, CommunityRoute::class),
+    Tab(NavItem("career", Lucide.Briefcase, "Karir"), JobsRoute, JobsRoute::class),
     Tab(NavItem("account", Lucide.CircleUserRound, "Akun"), AccountRoute, AccountRoute::class),
 )
 private val merchantTabs = listOf(
@@ -247,7 +247,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     CompositionLocalProvider(LocalSharedScope provides this) {
                         NavHost(
                             navController = controller,
-                            startDestination = HomeRoute,
+                            startDestination = PortalRoute,
                             enterTransition = enter,
                             exitTransition = exit,
                             popEnterTransition = popEnter,
@@ -268,7 +268,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 // signing in pops back to it (and to the saved workspace).
                 LaunchedEffect(session) {
                     session.expired.collect {
-                        if (navigator.root != HomeRoute) navigator.resetTo(HomeRoute)
+                        if (navigator.root != PortalRoute) navigator.resetTo(PortalRoute)
                         navigator.open(LoginRoute)
                         app.alert(SESSION_EXPIRED_MESSAGE)
                     }

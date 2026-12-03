@@ -98,6 +98,11 @@ class CatalogTest {
     }
 
     @Test
+    fun `catalog sort omits price in companion mode`() {
+        assertTrue(CatalogSort.entries.none { it.apiValue == "price" })
+    }
+
+    @Test
     fun `categories decode hierarchy`() = runBlocking {
         val client = HttpClient(MockEngine { respond("""{"data":[{"id":"1","name":"Desain","slug":"desain","children":[{"id":"2","name":"Grafis","slug":"grafis","children":[]}]}]}""") })
         try { assertEquals("grafis", ApiCatalogRepository(client, "https://example.com").getCategories().single().children.single().slug) }

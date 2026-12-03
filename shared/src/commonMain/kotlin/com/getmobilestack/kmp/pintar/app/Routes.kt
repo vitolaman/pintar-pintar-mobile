@@ -8,10 +8,10 @@ import kotlinx.serialization.Serializable
  */
 
 /* Learner tabs */
-@Serializable data object HomeRoute
-@Serializable data class ExploreRoute(val type: String? = null, val category: String? = null)
 @Serializable data object PortalRoute
+@Serializable data class ExploreRoute(val type: String? = null, val category: String? = null)
 @Serializable data object CommunityRoute
+@Serializable data object JobsRoute
 @Serializable data object AccountRoute
 
 /* Merchant tabs */
@@ -34,19 +34,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object ForgotPasswordRoute
 @Serializable data object OnboardingRoute
 
-/* Discover and shopping. `kind`: kelas, bootcamp or digital (see ProductKind). */
+/* Discover. `kind`: kelas, bootcamp or digital (see ProductKind). */
 @Serializable data object SearchRoute
 @Serializable data class ProductRoute(val id: String, val kind: String)
 @Serializable data class MerchantStoreRoute(val id: String)
-@Serializable data object PromoRoute
-@Serializable data object BundlesRoute
-@Serializable data object WishlistRoute
-@Serializable data object CartRoute
-/** Comma-separated item ids selected in the cart. */
-@Serializable data class CheckoutRoute(val itemIds: String)
-@Serializable data object OrdersRoute
-/** Payment status of one order; `pay` opens its Duitku page at once (right after checkout). */
-@Serializable data class OrderPaymentRoute(val orderId: String, val pay: Boolean = false)
 
 /* Learning */
 @Serializable data class LearnRoute(val id: String, val kind: String)
@@ -58,11 +49,11 @@ import kotlinx.serialization.Serializable
 /* Community and career */
 @Serializable data class GroupRoute(val id: String)
 @Serializable data class ThreadRoute(val id: String)
-@Serializable data object JobsRoute
 @Serializable data class JobRoute(val id: String)
 @Serializable data object ApplicationsRoute
 
 /* Account */
+@Serializable data object LearningHistoryRoute
 @Serializable data object ProfileEditRoute
 @Serializable data object SettingsRoute
 @Serializable data object NotificationSettingsRoute
@@ -79,7 +70,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class MerchantClassEditRoute(val id: String = "")
 @Serializable data object MerchantCustomersRoute
 @Serializable data object MerchantAnalyticsRoute
-/** Pro subscription status, renewal checkout and the latest Pro payment made on this device. */
+/** Read-only Pro subscription status for a merchant. */
 @Serializable data object ProSubscriptionRoute
 
 /* Mentor workspace */

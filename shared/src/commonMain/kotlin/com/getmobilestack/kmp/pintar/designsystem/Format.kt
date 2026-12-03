@@ -54,10 +54,6 @@ private fun daysInMonth(year: Int, month: Int): Int = when (month) {
     else -> 31
 }
 
-/** Discount percentage between an original and a selling price, or null when there is no discount. */
-fun discountPercent(price: Double, original: Double?): Int? =
-    if (original != null && original > 0 && price < original) ((1 - price / original) * 100).roundToLong().toInt() else null
-
 /** A WIB wall-clock time from the API ("19:00") shown like the web: "19.00 WIB". */
 fun formatWibTime(time: String): String = time.trim().take(5).replace(':', '.') + " WIB"
 
@@ -107,15 +103,5 @@ fun formatRelative(iso: String?, nowMillis: Long): String {
     }
 }
 
-/** Cart and wishlist counters as on the web: the number, or "99+" above 99. */
+/** Icon badge counters: the number, or "99+" above 99. */
 fun formatBadgeCount(count: Int): String = if (count > 99) "99+" else count.toString()
-
-/**
- * Heading badge for a store's bundles, as on the web: null when no bundle saves anything, "Hemat X%" when every
- * bundle saves exactly X%, otherwise "Hemat s/d X%" with the highest saving.
- */
-fun bundleSavingLabel(discountPercents: List<Int>): String? {
-    val known = discountPercents.map { it.coerceAtLeast(0) }
-    val highest = known.maxOrNull()?.takeIf { it > 0 } ?: return null
-    return if (known.all { it == highest }) "Hemat $highest%" else "Hemat s/d $highest%"
-}

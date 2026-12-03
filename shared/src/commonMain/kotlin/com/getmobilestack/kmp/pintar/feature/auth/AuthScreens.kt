@@ -52,7 +52,7 @@ import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.MailCheck
 import com.composables.icons.lucide.User
 import com.getmobilestack.kmp.pintar.app.ForgotPasswordRoute
-import com.getmobilestack.kmp.pintar.app.HomeRoute
+import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.OnboardingRoute
@@ -157,7 +157,7 @@ fun LoginScreen() {
             runCatching { app.session.signIn(email, password) }
                 .onSuccess {
                     app.message("Berhasil masuk")
-                    if (!app.nav.controller.popBackStack()) app.nav.resetTo(HomeRoute)
+                    if (!app.nav.controller.popBackStack()) app.nav.resetTo(PortalRoute)
                 }
                 .onFailure { e -> error = signInErrorMessage(e) }
             busy = false
