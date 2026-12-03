@@ -11,7 +11,7 @@ android {
     namespace = "com.getmobilestack.kmp.android"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = "id.pintarpintar.dev"
+        applicationId = "id.pintarpintar.companion.dev"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
