@@ -133,7 +133,7 @@ fun OnboardingScreen() {
                 PpTopBar(actions = { PpButton("Lewati", { app.nav.resetTo(PortalRoute) }, variant = PpButtonVariant.Ghost, small = true) })
                 Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpText("Kamu siapa?", Pp.type.h1, heading = true)
-                    Text("Pilih peran yang paling sesuai. Kami sesuaikan rekomendasi kelas dan produk untukmu.", style = Pp.type.sm, color = Pp.colors.text2)
+                    Text("Pilih peran yang paling sesuai agar pengalaman belajarmu di Pintar Pintar makin relevan.", style = Pp.type.sm, color = Pp.colors.text2)
                 }
             }
             roleOptions.forEachIndexed { index, option ->

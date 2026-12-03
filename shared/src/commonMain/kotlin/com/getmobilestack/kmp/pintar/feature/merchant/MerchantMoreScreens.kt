@@ -127,7 +127,7 @@ fun MerchantMoreScreen() {
                     WebsiteRow("Lowongan Mentor", "Buka lowongan dan kelola pelamar", "merchant/job-posting", Lucide.Briefcase, BadgeTone.Blue)
                 }
                 PpGroup {
-                    PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, katalog, dan komunitas", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {
+                    PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, komunitas, dan karir", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {
                         app.session.switchWorkspace(Workspace.Learner)
                         app.nav.resetTo(PortalRoute)
                     })

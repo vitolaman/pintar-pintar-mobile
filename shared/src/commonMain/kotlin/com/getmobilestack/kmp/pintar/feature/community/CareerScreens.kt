@@ -104,6 +104,7 @@ import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
+import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -258,7 +259,7 @@ fun JobScreen(jobId: String) {
                                     .onFailure { saved = !target; app.failure(it) }
                             }
                         }, tint = if (saved) Pp.colors.primary else null)
-                        PpIconButton(Lucide.Share2, "Bagikan lowongan", { uri.openUri(WebConfig.url("career")) })
+                        PpIconButton(Lucide.Share2, "Bagikan lowongan", { uri.openUri(WebConfig.url("job-board/${j.id.encodeURLPathPart()}")) })
                     })
                 }
                 item {

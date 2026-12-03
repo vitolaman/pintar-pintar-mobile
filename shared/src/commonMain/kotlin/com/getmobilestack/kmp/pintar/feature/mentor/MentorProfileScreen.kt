@@ -65,7 +65,7 @@ private fun MentorProfileForm(profile: MentorProfile, onSaved: (MentorProfile) -
     val years = experience.toIntOrNull()
     val linkedinError = if (linkedin.isNotBlank() && safeLearningUrl(linkedin.trim()) == null) "Masukkan URL lengkap yang diawali https://" else null
     val portfolioError = if (portfolio.isNotBlank() && safeLearningUrl(portfolio.trim()) == null) "Masukkan URL lengkap yang diawali https://" else null
-    val skillsError = if (entries.size > 20 || entries.any { it.length > 60 }) "Maksimal 20 keahlian, masing-masing 60 karakter." else null
+    val skillsError = if (entries.size > 20 || entries.any { it.length > 60 } || entries.joinToString(", ").length > 160) "Maksimal 20 keahlian, total 160 karakter." else null
     val valid = phone.length >= 8 && entries.isNotEmpty() && skillsError == null && years != null && years in 0..80 &&
         education.isNotBlank() && linkedin.isNotBlank() && linkedinError == null && portfolioError == null
 

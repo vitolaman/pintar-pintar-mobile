@@ -114,10 +114,16 @@ fun MerchantClassScreen(route: MerchantClassRoute) {
 
     PpScreen(lightStatusIcons = !scrolled || Pp.colors.isDark) {
         if (token == null) { SignInRequired(); return@PpScreen }
-        val current = ManageTab.entries[tab]
+        val loadedClass = (detail.state as? Load.Ready)?.value
+        val visibleTabs = remember(loadedClass?.type) {
+            if (loadedClass?.type == "kelas") ManageTab.entries.filterNot { it == ManageTab.Meeting || it == ManageTab.Absensi }
+            else ManageTab.entries
+        }
+        val activeIndex = tab.coerceIn(0, visibleTabs.lastIndex)
+        val current = visibleTabs[activeIndex]
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = 40.dp)) {
             item(key = "header") {
-                val cls = (detail.state as? Load.Ready)?.value
+                val cls = loadedClass
                 Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))) {
                     PpRemoteImage(cls?.coverUrl, null, Modifier.fillMaxSize())
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x80050B1A), 0.45f to Color(0x33050B1A), 1f to Color(0xE6050B1A))))
@@ -135,7 +141,7 @@ fun MerchantClassScreen(route: MerchantClassRoute) {
                 }
             }
             item(key = "tabs") {
-                PpTabs(ManageTab.entries.map { it.label }, tab, { tab = it }, Modifier.padding(top = 14.dp, bottom = 6.dp))
+                PpTabs(visibleTabs.map { it.label }, activeIndex, { tab = it }, Modifier.padding(top = 14.dp, bottom = 6.dp))
             }
             when (current) {
                 ManageTab.Detail -> item(key = "detail") { LoadContent(detail, loading = { TabSkeleton() }) { cls -> DetailTab(cls) } }

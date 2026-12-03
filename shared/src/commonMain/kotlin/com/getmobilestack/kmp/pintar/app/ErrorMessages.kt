@@ -93,6 +93,11 @@ private val translations: List<Pair<Regex, (MatchResult) -> String>> = listOf(
     Regex("Target content not found") to { _ -> "Konten tidak ditemukan atau sudah dihapus." },
     Regex("You cannot block yourself") to { _ -> "Kamu tidak bisa memblokir akunmu sendiri." },
     Regex("Only the merchant or class mentors can start a thread") to { _ -> "Hanya merchant atau mentor kelas yang dapat membuat topik diskusi baru." },
+    Regex("Join this group to post or reply") to { _ -> "Gabung ke grup ini dulu untuk mengirim diskusi atau balasan." },
+    Regex("Join this group to read its threads") to { _ -> "Gabung ke grup ini dulu untuk membaca diskusinya." },
+    Regex("Only the author or the group owner can delete this") to { _ -> "Hanya penulis atau pemilik grup yang bisa menghapus ini." },
+    Regex("Merchant is not active") to { _ -> "Akun merchant belum aktif." },
+    Regex("Only the class owner can do this") to { _ -> "Hanya pemilik kelas yang dapat melakukan tindakan ini." },
 )
 
 // Validation output (class-validator, field names, ids) is never shown; a friendly fallback replaces it.
@@ -100,10 +105,15 @@ private val technical = Regex(
     "\\b(must|should|uuid|Validation failed|Unknown|Invalid|Expected|Exception|null|undefined|object|property|signature|Cannot|Unable|Illegal)\\b|[a-z]+_[a-z]+|\\$\\{",
 )
 
+private fun translatedReason(message: String?): String? {
+    val text = message?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return translations.firstNotNullOfOrNull { (pattern, render) -> pattern.matchEntire(text)?.let(render) }
+}
+
 /** The Indonesian sentence for a backend business message, or null when it is technical or unknown English. */
 fun businessReason(message: String?): String? {
     val text = message?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    translations.firstNotNullOfOrNull { (pattern, render) -> pattern.matchEntire(text)?.let(render) }?.let { return it }
+    translatedReason(text)?.let { return it }
     return text.takeUnless { technical.containsMatchIn(it) }
 }
 
@@ -111,6 +121,7 @@ fun businessReason(message: String?): String? {
 fun userMessage(error: Throwable, fallback: String = GENERIC_MESSAGE): String = when (error) {
     is AccountApiException -> when (val status = error.statusCode) {
         in businessStatuses -> businessReason(error.message) ?: fallback
+        403 -> translatedReason(error.message) ?: statusMessages[403] ?: fallback
         in 500..599 -> SERVER_MESSAGE
         else -> statusMessages[status] ?: fallback
     }

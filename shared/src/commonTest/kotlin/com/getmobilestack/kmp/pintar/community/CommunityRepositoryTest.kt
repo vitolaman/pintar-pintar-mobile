@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.community
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.blockErrorMessage
 import com.getmobilestack.kmp.pintar.app.reportErrorMessage
+import com.getmobilestack.kmp.pintar.app.userMessage
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -69,6 +70,9 @@ class CommunityRepositoryTest {
                 request.url.encodedPath == "/api/v1/community-blocks/u-2" && request.method == HttpMethod.Delete -> {
                     respond("", status = HttpStatusCode.NoContent)
                 }
+                request.url.encodedPath == "/api/v1/community-replies/rep-1" && request.method == HttpMethod.Delete -> {
+                    respond("", status = HttpStatusCode.NoContent)
+                }
                 else -> error("Unexpected request ${request.method} ${request.url.encodedPath}")
             }
         })
@@ -83,7 +87,23 @@ class CommunityRepositoryTest {
             assertEquals(1, blocked.size)
             assertEquals("Budi", blocked.single().name)
             repository.unblockUser("token", "u-2")
+            repository.deleteReply("token", "rep-1")
         } finally { client.close() }
+    }
+
+    @Test fun `forbidden business messages map to actionable Indonesian copy`() {
+        assertEquals(
+            "Gabung ke grup ini dulu untuk mengirim diskusi atau balasan.",
+            userMessage(AccountApiException(403, "Join this group to post or reply")),
+        )
+        assertEquals(
+            "Hanya merchant atau mentor kelas yang dapat membuat topik diskusi baru.",
+            userMessage(AccountApiException(403, "Only the merchant or class mentors can start a thread")),
+        )
+        assertEquals(
+            "Kamu tidak punya akses ke halaman ini.",
+            userMessage(AccountApiException(403, "Unknown permission error")),
+        )
     }
 
     @Test fun `report and block map 400 404 and 409 errors into Indonesian user copy`() = runBlocking {

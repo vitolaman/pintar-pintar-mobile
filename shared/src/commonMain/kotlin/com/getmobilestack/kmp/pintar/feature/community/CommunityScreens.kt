@@ -522,10 +522,21 @@ fun ThreadScreen(threadId: String) {
     val token = session?.token
     val scope = rememberCoroutineScope()
     val thread = rememberLoad(threadId, token, app.moderationRevision) { app.graph.community.thread(token, threadId) }
+    val loadedThread = (thread.state as? Load.Ready)?.value
+    val groupId = loadedThread?.group?.id
+    val groupState = rememberLoad(groupId, token, app.moderationRevision) {
+        if (token != null && groupId != null) runCatching { app.graph.community.group(token, groupId) }.getOrNull() else null
+    }
+    val groupInfo = (groupState.state as? Load.Ready)?.value
     var reply by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf(false) }
+    var confirmDeleteReplyId by remember { mutableStateOf<String?>(null) }
+    var deletingReplyId by remember { mutableStateOf<String?>(null) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     val currentUserId = session?.user?.id
+    val isGroupMember = groupInfo == null || groupInfo.membership in setOf("member", "owner")
+    val isGroupOwner = groupInfo?.membership == "owner"
     PpScreen {
         LoadContent(thread, loading = { Column { PpTopBar("Diskusi", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { t ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -547,6 +558,7 @@ fun ThreadScreen(threadId: String) {
                 item { PpSectionHeader("Balasan (${t.replies.size})") }
                 if (t.replies.isEmpty()) item { Text("Belum ada balasan. Jadilah yang pertama.", style = Pp.type.sm, color = Pp.colors.text2, modifier = Modifier.padding(horizontal = 16.dp)) }
                 itemsIndexed(t.replies, key = { _, r -> r.id }) { i, r ->
+                    val canDeleteReply = token != null && (r.author.id == currentUserId || isGroupOwner)
                     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().staggerIn(i), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PpAvatar(r.author.name, size = 34.dp, imageUrl = r.author.avatarUrl)
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)).background(Pp.colors.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -567,7 +579,33 @@ fun ThreadScreen(threadId: String) {
                                 }
                             }
                             Text(r.content, style = Pp.type.body, color = Pp.colors.text)
-                            Text(formatRelative(r.createdAt, remember { currentEpochMillis() }), style = Pp.type.xs, color = Pp.colors.text3)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(formatRelative(r.createdAt, remember { currentEpochMillis() }), style = Pp.type.xs, color = Pp.colors.text3, modifier = Modifier.weight(1f))
+                                if (canDeleteReply) {
+                                    val confirming = confirmDeleteReplyId == r.id
+                                    PpButton(
+                                        if (confirming) "Ya, hapus" else "Hapus",
+                                        onClick = {
+                                            if (!confirming) { confirmDeleteReplyId = r.id; return@PpButton }
+                                            deletingReplyId = r.id
+                                            scope.launch {
+                                                runCatching { app.graph.community.deleteReply(token, r.id) }
+                                                    .onSuccess {
+                                                        confirmDeleteReplyId = null
+                                                        app.message("Balasan dihapus")
+                                                        thread.update { cur -> cur.copy(replies = cur.replies.filterNot { it.id == r.id }, replyCount = maxOf(0, cur.replyCount - 1)) }
+                                                    }
+                                                    .onFailure { app.failure(it) }
+                                                deletingReplyId = null
+                                            }
+                                        },
+                                        variant = if (confirming) PpButtonVariant.Danger else PpButtonVariant.Ghost,
+                                        small = true,
+                                        loading = deletingReplyId == r.id,
+                                        enabled = deletingReplyId == null || deletingReplyId == r.id,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -577,20 +615,47 @@ fun ThreadScreen(threadId: String) {
                 else thread.update { it.copy(replies = it.replies.filterNot { rep -> rep.author.id == blockedUserId }) }
             }
             PpStickyBar {
-                if (token == null) {
-                    PpButton("Masuk untuk membalas", { app.requireToken() }, Modifier.weight(1f), variant = PpButtonVariant.Soft)
-                } else {
-                    Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…") }
-                    PpIconButton(Lucide.Send, "Kirim balasan", {
-                        if (reply.isBlank() || busy) return@PpIconButton
-                        busy = true
-                        scope.launch {
-                            runCatching { app.graph.community.reply(token, t.id, reply.trim()) }
-                                .onSuccess { reply = ""; thread.retry() }
-                                .onFailure { app.failure(it) }
-                            busy = false
-                        }
-                    }, tint = Pp.colors.primary)
+                when {
+                    token == null -> {
+                        PpButton("Masuk untuk membalas", { app.requireToken() }, Modifier.weight(1f), variant = PpButtonVariant.Soft)
+                    }
+                    !isGroupMember && groupInfo?.membership == "pending" -> {
+                        PpButton("Menunggu persetujuan grup", {}, Modifier.weight(1f), variant = PpButtonVariant.Soft, icon = Lucide.Hourglass, enabled = false)
+                    }
+                    !isGroupMember -> {
+                        val targetGroup = groupInfo!!
+                        PpButton(
+                            if (targetGroup.access == "public") "Gabung Grup untuk Membalas" else "Minta Gabung untuk Membalas",
+                            onClick = {
+                                joining = true
+                                scope.launch {
+                                    runCatching { app.graph.community.join(token, targetGroup.id) }
+                                        .onSuccess {
+                                            app.message(if (targetGroup.access == "public") "Kamu bergabung dengan grup" else "Permintaan bergabung dikirim")
+                                            groupState.retry()
+                                        }
+                                        .onFailure { app.failure(it) }
+                                    joining = false
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            icon = Lucide.UserPlus,
+                            loading = joining,
+                        )
+                    }
+                    else -> {
+                        Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…") }
+                        PpIconButton(Lucide.Send, "Kirim balasan", {
+                            if (reply.isBlank() || busy) return@PpIconButton
+                            busy = true
+                            scope.launch {
+                                runCatching { app.graph.community.reply(token, t.id, reply.trim()) }
+                                    .onSuccess { reply = ""; thread.retry() }
+                                    .onFailure { app.failure(it) }
+                                busy = false
+                            }
+                        }, tint = Pp.colors.primary)
+                    }
                 }
             }
         }

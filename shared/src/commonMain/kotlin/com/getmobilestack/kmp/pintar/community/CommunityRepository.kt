@@ -83,6 +83,7 @@ interface CommunityRepository {
     suspend fun reply(token: String, threadId: String, content: String)
     suspend fun like(token: String, threadId: String, liked: Boolean)
     suspend fun deleteThread(token: String, threadId: String)
+    suspend fun deleteReply(token: String, replyId: String)
     suspend fun reportContent(token: String, targetType: ReportTargetType, targetId: String, reason: ReportReason, details: String? = null): CommunityReport
     suspend fun blockUser(token: String, userId: String): CommunityBlock
     suspend fun unblockUser(token: String, userId: String)
@@ -123,6 +124,7 @@ class ApiCommunityRepository(private val client: HttpClient, private val baseUrl
         (if (liked) client.put(url) { header(HttpHeaders.Authorization, "Bearer $token") } else client.delete(url) { header(HttpHeaders.Authorization, "Bearer $token") }).checked()
     }
     override suspend fun deleteThread(token: String, threadId: String) { client.delete(api("community-threads/${id(threadId)}")) { header(HttpHeaders.Authorization, "Bearer $token") }.checked() }
+    override suspend fun deleteReply(token: String, replyId: String) { client.delete(api("community-replies/${id(replyId)}")) { header(HttpHeaders.Authorization, "Bearer $token") }.checked() }
     override suspend fun reportContent(token: String, targetType: ReportTargetType, targetId: String, reason: ReportReason, details: String?): CommunityReport {
         val trimmed = details?.trim()?.ifBlank { null }
         require(targetId.isNotBlank() && (trimmed == null || trimmed.length <= 1000))
