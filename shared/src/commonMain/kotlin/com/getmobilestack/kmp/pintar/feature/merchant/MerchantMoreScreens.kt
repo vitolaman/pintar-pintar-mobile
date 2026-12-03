@@ -114,7 +114,7 @@ fun MerchantMoreScreen() {
                     }
                     s?.id?.let { id ->
                         PpDivider()
-                        PpListRow("Lihat Toko Publik", subtitle = "Halaman toko seperti dilihat pembeli", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantStoreRoute(id)) })
+                        PpListRow("Lihat Profil Toko", subtitle = "Profil publik merchant kamu", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantStoreRoute(id)) })
                     }
                 }
                 s?.let { PlatformFeeCard(it) { saved -> store.update { _ -> saved } } }

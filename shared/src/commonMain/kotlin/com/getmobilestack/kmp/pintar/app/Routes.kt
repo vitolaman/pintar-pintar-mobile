@@ -9,7 +9,6 @@ import kotlinx.serialization.Serializable
 
 /* Learner tabs */
 @Serializable data object PortalRoute
-@Serializable data class ExploreRoute(val type: String? = null, val category: String? = null)
 @Serializable data object CommunityRoute
 @Serializable data object JobsRoute
 @Serializable data object AccountRoute
@@ -34,9 +33,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ForgotPasswordRoute
 @Serializable data object OnboardingRoute
 
-/* Discover. `kind`: kelas, bootcamp or digital (see ProductKind). */
-@Serializable data object SearchRoute
-@Serializable data class ProductRoute(val id: String, val kind: String)
+/* Public merchant profile */
 @Serializable data class MerchantStoreRoute(val id: String)
 
 /* Learning */

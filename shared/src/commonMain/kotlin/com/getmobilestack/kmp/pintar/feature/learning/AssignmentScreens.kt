@@ -56,7 +56,6 @@ import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.PortalRoute
-import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -489,8 +488,8 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     PpScreen {
         LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
             if (p == null) {
-                NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Lihat Produk") {
-                    app.nav.replace(ProductRoute(productId, "digital"))
+                NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Kembali") {
+                    app.nav.back()
                 }
                 return@LoadContent
             }

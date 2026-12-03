@@ -1,9 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.discover
 
-import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,10 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,64 +34,48 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.Package
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.catalog.CatalogItem
-import com.getmobilestack.kmp.pintar.catalog.CatalogType
 import com.getmobilestack.kmp.pintar.catalog.MerchantStorefront
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
 import com.getmobilestack.kmp.pintar.designsystem.PpBadge
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
-import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
-import com.getmobilestack.kmp.pintar.designsystem.PpProductCard
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
-import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatCount
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.pintar.text.UserText
 import com.getmobilestack.kmp.resources.Res
 import com.getmobilestack.kmp.resources.merchant_banner_default
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.painterResource
 
-private class StoreContent(val store: MerchantStorefront, val items: List<CatalogItem>)
-
+/** Public merchant profile (about, stats, skills; no unowned product catalog in companion mode). */
 @Composable
 fun MerchantStoreScreen(route: MerchantStoreRoute) {
     val app = LocalApp.current
-    val content = rememberLoad(route.id) {
-        coroutineScope {
-            val store = async { app.graph.merchants.storefront(route.id) }
-            val items = async { runCatching { app.graph.catalog.getItems(CatalogType.ALL, "", 1, merchantId = route.id).data }.getOrDefault(emptyList()) }
-            StoreContent(store.await(), items.await())
-        }
-    }
+    val store = rememberLoad(route.id) { app.graph.merchants.storefront(route.id) }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 240 } }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
 
     PpScreen(lightStatusIcons = !scrolled || Pp.colors.isDark) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = 40.dp)) {
             item(key = "cover") {
                 val parallax by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset * 0.4f else 0f } }
-                val cover = (content.state as? Load.Ready)?.value?.store?.coverUrl
+                val cover = (store.state as? Load.Ready)?.value?.coverUrl
                 Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))) {
                     val imageModifier = Modifier.fillMaxSize().graphicsLayer { translationY = parallax }
                     if (cover != null) PpRemoteImage(cover, null, imageModifier)
@@ -105,23 +84,16 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
                 }
             }
             item(key = "body") {
-                LoadContent(content, loading = { StoreSkeleton() }) { data ->
-                    Column(Modifier.offset(y = (-44).dp)) {
-                        StoreHeader(data.store)
-                        PpTabs(listOf("Tentang", "Kelas", "Produk"), tab, { tab = it }, Modifier.padding(top = 18.dp))
-                        Box(Modifier.padding(top = 14.dp)) {
-                            when (tab) {
-                                0 -> AboutStore(data.store)
-                                1 -> ItemGrid(data.items.filter { it.type != "digital" }, "Belum ada kelas atau bootcamp")
-                                else -> ItemGrid(data.items.filter { it.type == "digital" }, "Belum ada produk digital")
-                            }
-                        }
+                LoadContent(store, loading = { StoreSkeleton() }) { data ->
+                    Column(Modifier.offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        StoreHeader(data)
+                        AboutStore(data)
                     }
                 }
             }
         }
         PpTopBar(
-            title = if (scrolled) (content.state as? Load.Ready)?.value?.store?.name else null,
+            title = if (scrolled) (store.state as? Load.Ready)?.value?.name else null,
             onBack = app.nav::back,
             onHero = !scrolled,
             modifier = if (scrolled) Modifier.background(Pp.colors.bg) else Modifier,
@@ -180,25 +152,6 @@ private fun AboutStore(store: MerchantStorefront) {
             if (store.skills.isNotEmpty()) {
                 Text("Bidang", style = Pp.type.smStrong, color = Pp.colors.text)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { store.skills.forEach { PpBadge(it) } }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ItemGrid(items: List<CatalogItem>, empty: String) {
-    val app = LocalApp.current
-    if (items.isEmpty()) {
-        PpEmptyState(if (empty.contains("produk")) Lucide.Package else Lucide.BookOpen, empty)
-        return
-    }
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEachIndexed { col, item ->
-                    PpProductCard(item.toCard(), { app.nav.open(productRoute(item.id, item.type)) }, Modifier.weight(1f).staggerIn(row * 2 + col), compact = true)
-                }
-                if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
     }

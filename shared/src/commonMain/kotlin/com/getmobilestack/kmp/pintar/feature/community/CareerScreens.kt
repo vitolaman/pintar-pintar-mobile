@@ -294,7 +294,7 @@ fun JobScreen(jobId: String) {
                             }
                         }
                         PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
-                            PpListRow(j.merchant.name, subtitle = "Lihat toko & kelas", leading = { PpAvatar(j.merchant.name, size = 40.dp, imageUrl = j.merchant.logoUrl) },
+                            PpListRow(j.merchant.name, subtitle = "Lihat profil merchant", leading = { PpAvatar(j.merchant.name, size = 40.dp, imageUrl = j.merchant.logoUrl) },
                                 onClick = j.merchant.id?.let { id -> { app.nav.open(MerchantStoreRoute(id)) } })
                         }
                     }

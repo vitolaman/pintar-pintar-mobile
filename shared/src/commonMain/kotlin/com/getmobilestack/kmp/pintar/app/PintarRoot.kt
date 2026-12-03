@@ -60,7 +60,6 @@ import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CircleUserRound
-import com.composables.icons.lucide.Compass
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.LayoutGrid
@@ -167,7 +166,6 @@ private class Tab(val item: NavItem, val route: Any, val type: KClass<*>)
 
 private val learnerTabs = listOf(
     Tab(NavItem("portal", Lucide.LayoutGrid, "Portal Saya"), PortalRoute, PortalRoute::class),
-    Tab(NavItem("explore", Lucide.Compass, "Jelajahi"), ExploreRoute(), ExploreRoute::class),
     Tab(NavItem("community", Lucide.Users, "Komunitas"), CommunityRoute, CommunityRoute::class),
     Tab(NavItem("career", Lucide.Briefcase, "Karir"), JobsRoute, JobsRoute::class),
     Tab(NavItem("account", Lucide.CircleUserRound, "Akun"), AccountRoute, AccountRoute::class),

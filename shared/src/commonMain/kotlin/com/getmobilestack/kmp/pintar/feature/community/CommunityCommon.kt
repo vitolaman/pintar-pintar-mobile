@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
@@ -36,7 +35,6 @@ import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.Paperclip
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.LocalApp
-import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.community.CommunityGroup
 import com.getmobilestack.kmp.pintar.community.CommunityThread
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -127,14 +125,13 @@ internal fun ThreadCard(
             if (thread.content.isNotBlank()) Text(thread.content, style = Pp.type.body, color = c.text, maxLines = if (expanded) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)
             thread.item?.let { item ->
                 Row(
-                    Modifier.fillMaxWidth().clip(PpShapes.input).background(c.surface2).pressable({ app.nav.open(ProductRoute(item.id, item.type)) }, label = "Buka ${item.title}").padding(12.dp),
+                    Modifier.fillMaxWidth().clip(PpShapes.input).background(c.surface2).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     val (bg, fg) = toneColors(BadgeTone.Blue)
                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(Lucide.Package, null, tint = fg, modifier = Modifier.size(18.dp)) }
                     Text(item.title, style = Pp.type.smStrong, color = c.text, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Icon(Lucide.ChevronRight, null, tint = c.text3, modifier = Modifier.size(18.dp))
                 }
             }
             thread.attachment?.let { file ->

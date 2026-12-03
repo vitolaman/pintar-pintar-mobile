@@ -4,12 +4,10 @@ import com.getmobilestack.kmp.pintar.account.ApiAccountRepository
 import com.getmobilestack.kmp.pintar.account.ApiAccountSettingsRepository
 import com.getmobilestack.kmp.pintar.account.ApiAvatarUploader
 import com.getmobilestack.kmp.pintar.account.ApiProfileRepository
-import com.getmobilestack.kmp.pintar.catalog.ApiCatalogRepository
 import com.getmobilestack.kmp.pintar.catalog.ApiMerchantRepository
 import com.getmobilestack.kmp.pintar.community.ApiCommunityRepository
 import com.getmobilestack.kmp.pintar.dashboard.ApiDashboardRepository
 import com.getmobilestack.kmp.pintar.dashboard.ApiMerchantManagementRepository
-import com.getmobilestack.kmp.pintar.detail.ApiProductDetailRepository
 import com.getmobilestack.kmp.pintar.help.ApiHelpRepository
 import com.getmobilestack.kmp.pintar.jobs.ApiJobApplicationRepository
 import com.getmobilestack.kmp.pintar.jobs.ApiJobsRepository
@@ -22,9 +20,7 @@ import io.ktor.client.HttpClient
 
 /** One instance per app: the HTTP client and every backend repository. Screens read it through [LocalApp]. */
 class AppGraph(val client: HttpClient) {
-    val catalog = ApiCatalogRepository(client)
     val merchants = ApiMerchantRepository(client)
-    val productDetail = ApiProductDetailRepository(client)
     val reviews = ApiReviewRepository(client)
     val account = ApiAccountRepository(client)
     val accountSettings = ApiAccountSettingsRepository(client)

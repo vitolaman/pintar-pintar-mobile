@@ -4,127 +4,19 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 
-/** What a product card shows; built from catalog, search or store data (price-free companion view). */
-data class ProductCardData(
-    val id: String,
-    val type: String,
-    val title: String,
-    val merchantName: String,
-    val rating: Double = 0.0,
-    val imageUrl: String? = null,
-    val level: String? = null,
-    val studentsCount: Int = 0,
-    val fileFormat: String? = null,
-) {
-    val isBootcamp get() = type == "bootcamp"
-    val isDigital get() = type == "digital" || type == "digital_product" || type == "produk_digital"
-    val typeLabel get() = when {
-        isBootcamp -> "Live"
-        isDigital -> "Digital"
-        else -> "Video"
-    }
-    val secondaryBadge get() = if (isDigital) fileFormat?.uppercase()?.takeIf { it.isNotBlank() } else level?.takeIf { it.isNotBlank() }
-}
-
-/** Design B image card: 4:5 cover, dark gradient, text on the image, type and level/format badges. */
-@Composable
-fun PpProductCard(
-    item: ProductCardData,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    width: Dp? = null,
-    compact: Boolean = false,
-) {
-    val c = Pp.colors
-    val description = buildString {
-        append(item.title); append(", "); append(item.typeLabel); append(", oleh "); append(item.merchantName)
-        item.secondaryBadge?.let { append(", "); append(it) }
-        if (item.rating > 0) { append(", rating "); append(formatDecimal(item.rating)) }
-    }
-    Box(
-        modifier
-            .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
-            .aspectRatio(0.8f)
-            .ppShadow(PpShapes.card, c)
-            .clip(PpShapes.card)
-            .sharedCover(item.id)
-            .pressable(onClick, label = "Buka ${item.title}")
-            .semantics(mergeDescendants = true) { contentDescription = description },
-    ) {
-        PpRemoteImage(item.imageUrl, null, Modifier.fillMaxSize(), whole = true)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color(0xE0050B1A))))
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PpBadge(item.typeLabel, if (item.isBootcamp) BadgeTone.Live else BadgeTone.OnImage)
-            item.secondaryBadge?.let { PpBadge(it, BadgeTone.OnImage) }
-        }
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            val meta = if (item.rating > 0) "${item.merchantName} · ★ ${formatDecimal(item.rating)}" else item.merchantName
-            Text(meta, style = Pp.type.xs, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(item.title, style = Pp.type.title.copy(fontSize = if (compact) 14.5.sp else 16.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (item.studentsCount > 0) {
-                Text("${formatCount(item.studentsCount)} siswa", style = Pp.type.xs, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
-            }
-        }
-    }
-}
-
-/** Compact horizontal row for search results and lists. */
-@Composable
-fun PpProductRow(item: ProductCardData, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Pp.colors
-    Row(
-        modifier.fillMaxWidth().pressable(onClick, label = "Buka ${item.title}").padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PpRemoteImage(item.imageUrl, null, Modifier.size(84.dp, 72.dp).clip(PpShapes.thumb).sharedCover(item.id))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                (if (item.isBootcamp) "● LIVE" else if (item.isDigital) "Produk Digital" else "Kelas Video") + " · " + item.merchantName,
-                style = Pp.type.xs, color = if (item.isBootcamp) c.danger else c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Text(item.title, style = Pp.type.bodyStrong, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item.secondaryBadge?.let { PpBadge(it) }
-                if (item.rating > 0) PpRating(item.rating)
-                if (item.studentsCount > 0) Text("${formatCount(item.studentsCount)} siswa", style = Pp.type.xs, color = c.text2)
-            }
-        }
-    }
-}
-
-/** Confetti burst for payment or enrolment success (design B). Plays once. */
+/** Confetti burst for registration celebration (design B). Plays once. */
 @Composable
 fun PpConfetti(modifier: Modifier = Modifier) {
     val progress = remember { Animatable(0f) }

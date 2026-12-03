@@ -1,6 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -41,6 +42,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CalendarClock
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CirclePlay
 import com.composables.icons.lucide.Download
@@ -53,7 +56,6 @@ import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
-import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import com.getmobilestack.kmp.pintar.app.MeetingRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -78,7 +80,7 @@ import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
-import com.getmobilestack.kmp.pintar.feature.discover.Expandable
+import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.learning.LearningClass
 import com.getmobilestack.kmp.pintar.learning.LearningMeeting
 import com.getmobilestack.kmp.pintar.learning.LearningResource
@@ -113,8 +115,8 @@ fun LearnScreen(classId: String, kind: String) {
                     "Belajar",
                     if (bootcamp) "Kamu belum terdaftar di bootcamp ini." else "Kamu belum terdaftar di kelas ini.",
                     "Materi, tugas, dan diskusi tersedia untuk peserta terdaftar.",
-                    if (bootcamp) "Lihat Bootcamp" else "Lihat Kelas",
-                ) { app.nav.replace(ProductRoute(classId, kind)) }
+                    "Kembali",
+                ) { app.nav.back() }
             } else {
                 LearnContent(data, kind, token, onReplace = { fresh -> course.update { fresh } })
             }
@@ -393,6 +395,31 @@ private fun MeetingsTab(meetings: List<LearningMeeting>, isBootcamp: Boolean, on
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Expandable(title: String, subtitle: String? = null, number: Int? = null, initiallyOpen: Boolean = false, content: @Composable () -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
+    PpCard(Modifier.fillMaxWidth().animateContentSize(), padding = PaddingValues(0.dp)) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().pressable({ open = !open }, label = if (open) "Tutup $title" else "Buka $title").padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                number?.let {
+                    val (bg, fg) = toneColors(BadgeTone.Blue)
+                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(bg), contentAlignment = Alignment.Center) { Text("$it", style = Pp.type.smStrong, color = fg) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = Pp.type.bodyStrong, color = Pp.colors.text)
+                    subtitle?.let { Text(it, style = Pp.type.xs, color = Pp.colors.text2) }
+                }
+                Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, tint = Pp.colors.text3)
+            }
+            if (open) Box(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) { content() }
         }
     }
 }

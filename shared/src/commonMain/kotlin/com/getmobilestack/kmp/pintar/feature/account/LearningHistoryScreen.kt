@@ -31,7 +31,6 @@ import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.Lucide
 import com.getmobilestack.kmp.pintar.account.LearningItem
-import com.getmobilestack.kmp.pintar.app.ExploreRoute
 import com.getmobilestack.kmp.pintar.app.LearnRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
@@ -93,8 +92,6 @@ fun LearningHistoryScreen() {
                     PpEmptyState(
                         Lucide.BookOpen, "Belum ada kelas atau produk",
                         subtitle = "Kelas, bootcamp, dan produk digital yang kamu ikuti akan tampil di sini.",
-                        actionLabel = "Jelajahi Katalog",
-                        onAction = { app.nav.back(); app.nav.switchTab(ExploreRoute()) },
                     )
                     return@LoadContent
                 }

@@ -58,7 +58,6 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MentorClassesRoute
 import com.getmobilestack.kmp.pintar.app.MentorDiscussionRoute
 import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
-import com.getmobilestack.kmp.pintar.app.ProductRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -291,7 +290,6 @@ fun MentorClassesScreen() {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { RoleBadge(cls.role); StatusBadge(cls.status) }
             Text(listOfNotNull(cls.merchant.name, cls.studentsCount?.let { "$it siswa" }, cls.threadCount?.let { "$it diskusi" }).joinToString(" · "), style = Pp.type.sm, color = Pp.colors.text2)
             PpButton("Buka Diskusi Kelas", { selected = null; app.nav.open(MentorClassDiscussionRoute(cls.id, cls.title)) }, Modifier.fillMaxWidth(), icon = Lucide.MessagesSquare)
-            PpButton("Lihat Halaman Kelas", { selected = null; app.nav.open(ProductRoute(cls.id, cls.type)) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Secondary, icon = Lucide.ExternalLink)
         }
     }
 }

@@ -42,19 +42,16 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CirclePlay
-import com.composables.icons.lucide.Compass
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Radio
-import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.UserPlus
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.account.LearningItem
 import com.getmobilestack.kmp.pintar.app.CommunityRoute
-import com.getmobilestack.kmp.pintar.app.ExploreRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.LearnRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -62,7 +59,6 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.OwnedProductRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
-import com.getmobilestack.kmp.pintar.app.SearchRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
@@ -120,9 +116,7 @@ fun PortalScreen() {
             return@PpScreen
         }
         Column(Modifier.fillMaxSize()) {
-            PpTopBar("Portal Saya", actions = {
-                PpIconButton(Lucide.Search, "Cari kelas", { app.nav.open(SearchRoute) })
-            })
+            PpTopBar("Portal Saya")
             val learning = rememberLoad(token) { app.graph.account.getLearning(token) }
             var filter by rememberSaveable { mutableIntStateOf(0) }
             LoadContent(learning, loading = { PortalSkeleton() }) { items ->
@@ -130,7 +124,6 @@ fun PortalScreen() {
                     PpEmptyState(
                         Lucide.BookOpen, "Belum ada yang dipelajari",
                         subtitle = "Kelas, bootcamp, dan produk digital yang kamu ikuti akan tampil di sini.",
-                        actionLabel = "Jelajahi Katalog", onAction = { app.nav.switchTab(ExploreRoute()) },
                     )
                     return@LoadContent
                 }
@@ -178,8 +171,6 @@ private fun SignedOutPortal() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Image(painterResource(Res.drawable.logo_pintar_white), "Pintar Pintar", Modifier.height(38.dp))
-                    Spacer(Modifier.weight(1f))
-                    PpIconButton(Lucide.Search, "Cari", { app.nav.open(SearchRoute) }, glass = true)
                 }
                 Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PpBadge("Portal Belajar Pintar Pintar", BadgeTone.OnImage)
@@ -197,16 +188,8 @@ private fun SignedOutPortal() {
         }
         item(key = "explore-links") {
             Column(Modifier.padding(top = 8.dp)) {
-                PpSectionHeader("Jelajahi Ekosistem", subtitle = "Lihat katalog, komunitas, dan peluang mengajar")
+                PpSectionHeader("Jelajahi Ekosistem", subtitle = "Terhubung dengan komunitas dan peluang mengajar")
                 PpGroup(Modifier.padding(horizontal = 16.dp)) {
-                    PpListRow(
-                        "Jelajahi Katalog",
-                        subtitle = "Kelas video, live bootcamp, dan produk digital",
-                        icon = Lucide.Compass,
-                        tone = BadgeTone.Blue,
-                        onClick = { app.nav.switchTab(ExploreRoute()) },
-                    )
-                    PpDivider()
                     PpListRow(
                         "Komunitas",
                         subtitle = "Diskusi dan tanya jawab sesama pembelajar",
