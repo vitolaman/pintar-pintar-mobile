@@ -43,7 +43,6 @@ import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.MessagesSquare
-import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.ShieldCheck
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -61,7 +60,6 @@ import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
 import com.getmobilestack.kmp.pintar.designsystem.PpIconButton
 import com.getmobilestack.kmp.pintar.designsystem.PpProgress
 import com.getmobilestack.kmp.pintar.designsystem.PpRing
-import com.getmobilestack.kmp.pintar.designsystem.PpSheet
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.PpText
@@ -248,15 +246,18 @@ internal fun DiscussionPanel(classId: String, token: String) {
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
     val currentUserId = session?.user?.id
-    val scope = rememberCoroutineScope()
     val threads = rememberLoad(classId, token, app.moderationRevision) { app.graph.classWorkspace.threads(token, classId, 1).data }
-    var composing by remember { mutableStateOf(false) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PpButton("Mulai Diskusi", { composing = true }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Soft, icon = Lucide.Plus)
         LoadContent(threads, loading = { PanelSkeleton() }) { list ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (list.isEmpty()) PpEmptyState(Lucide.MessagesSquare, "Belum ada diskusi", subtitle = "Ajukan pertanyaan ke mentor dan teman sekelas.")
+                if (list.isEmpty()) {
+                    PpEmptyState(
+                        Lucide.MessagesSquare,
+                        "Belum ada pengumuman atau diskusi",
+                        subtitle = "Pengumuman dari mentor dan diskusi kelas akan muncul di sini. Kamu bisa membalas setiap topik yang dibuka.",
+                    )
+                }
                 list.forEachIndexed { i, thread ->
                     ClassThreadCard(
                         thread,
@@ -276,24 +277,6 @@ internal fun DiscussionPanel(classId: String, token: String) {
                 val remaining = thread.comments.filterNot { it.author.id == blockedUserId }
                 thread.copy(comments = remaining, commentCount = remaining.size)
             }
-        }
-    }
-    if (composing) {
-        var title by remember { mutableStateOf("") }
-        var content by remember { mutableStateOf("") }
-        var busy by remember { mutableStateOf(false) }
-        PpSheet(onDismiss = { if (!busy) composing = false }, title = "Mulai Diskusi") {
-            PpTextField(title, { title = it.take(200) }, label = "Judul", placeholder = "Contoh: Pertanyaan tentang Bab 2")
-            PpTextField(content, { content = it.take(5000) }, label = "Isi", placeholder = "Tulis pertanyaan atau pendapatmu", singleLine = false, minLines = 4)
-            PpButton("Kirim", {
-                busy = true
-                scope.launch {
-                    runCatching { app.graph.classWorkspace.createThread(token, classId, title.trim(), content.trim()) }
-                        .onSuccess { composing = false; app.message("Diskusi dikirim"); threads.retry() }
-                        .onFailure { app.failure(it) }
-                    busy = false
-                }
-            }, Modifier.fillMaxWidth(), enabled = title.isNotBlank() && content.isNotBlank(), loading = busy, icon = Lucide.Send)
         }
     }
 }

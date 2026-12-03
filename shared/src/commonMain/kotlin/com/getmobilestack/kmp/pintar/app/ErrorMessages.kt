@@ -92,6 +92,7 @@ private val translations: List<Pair<Regex, (MatchResult) -> String>> = listOf(
     Regex("You have already reported this content") to { _ -> "Kamu sudah melaporkan konten ini sebelumnya." },
     Regex("Target content not found") to { _ -> "Konten tidak ditemukan atau sudah dihapus." },
     Regex("You cannot block yourself") to { _ -> "Kamu tidak bisa memblokir akunmu sendiri." },
+    Regex("Only the merchant or class mentors can start a thread") to { _ -> "Hanya merchant atau mentor kelas yang dapat membuat topik diskusi baru." },
 )
 
 // Validation output (class-validator, field names, ids) is never shown; a friendly fallback replaces it.
