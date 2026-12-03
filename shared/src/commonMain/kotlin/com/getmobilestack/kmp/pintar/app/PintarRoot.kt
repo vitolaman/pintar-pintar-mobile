@@ -137,7 +137,7 @@ class Navigator(val controller: NavHostController) {
     fun back() { if (!controller.popBackStack()) Unit }
     fun replace(route: Any) {
         controller.navigate(route) {
-            controller.currentBackStackEntry?.destination?.id?.let { popUpTo(it) { inclusive = true } }
+            controller.currentBackStackEntry?.destination?.route?.let { popUpTo(it) { inclusive = true } }
             launchSingleTop = true
         }
     }
