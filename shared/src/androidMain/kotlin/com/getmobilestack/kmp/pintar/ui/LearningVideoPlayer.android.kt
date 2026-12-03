@@ -23,6 +23,7 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -77,22 +78,47 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
 
     when (playback) {
         is VideoPlayback.File -> {
-            val exoPlayer = remember(playback.url) {
+            // Keep one ExoPlayer and one PlayerView across URL switches so AndroidView never holds a released view.
+            val exoPlayer = remember(context) {
                 ExoPlayer.Builder(context)
                     .setSeekBackIncrementMs(10_000L)
                     .setSeekForwardIncrementMs(10_000L)
                     .build()
-                    .apply {
-                        setMediaItem(MediaItem.fromUri(playback.url))
-                        playWhenReady = true
-                        prepare()
-                    }
             }
 
             val inlineView = remember(exoPlayer) {
                 PlayerView(context).apply {
                     configureLearningControls()
                     player = exoPlayer
+                }
+            }
+
+            val errorBox = remember(exoPlayer) {
+                LinearLayout(context).apply {
+                    val box = this
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setBackgroundColor(Color.argb(220, 0, 0, 0))
+                    val pad = (16 * context.resources.displayMetrics.density).toInt()
+                    setPadding(pad, pad, pad, pad)
+                    visibility = View.GONE
+                    addView(
+                        TextView(context).apply {
+                            setTextColor(Color.WHITE)
+                            gravity = Gravity.CENTER
+                            text = "Video belum dapat diputar."
+                        },
+                    )
+                    addView(
+                        Button(context).apply {
+                            text = "Coba Lagi"
+                            setOnClickListener {
+                                box.visibility = View.GONE
+                                exoPlayer.prepare()
+                                exoPlayer.play()
+                            }
+                        },
+                    )
                 }
             }
 
@@ -132,33 +158,8 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                 dialog.show()
             }
 
-            val container = remember(inlineView) {
+            val container = remember(inlineView, errorBox) {
                 inlineView.setFullscreenButtonClickListener { enterFullscreen() }
-                val errorBox = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    setBackgroundColor(Color.argb(220, 0, 0, 0))
-                    val pad = (16 * context.resources.displayMetrics.density).toInt()
-                    setPadding(pad, pad, pad, pad)
-                    visibility = View.GONE
-                    addView(
-                        TextView(context).apply {
-                            setTextColor(Color.WHITE)
-                            gravity = Gravity.CENTER
-                            text = "Video belum dapat diputar."
-                        },
-                    )
-                    addView(
-                        Button(context).apply {
-                            text = "Coba Lagi"
-                            setOnClickListener {
-                                visibility = View.GONE
-                                exoPlayer.prepare()
-                                exoPlayer.play()
-                            }
-                        },
-                    )
-                }
                 exoPlayer.addListener(
                     object : Player.Listener {
                         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -184,6 +185,13 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                 }
             }
 
+            LaunchedEffect(playback.url) {
+                errorBox.visibility = View.GONE
+                exoPlayer.setMediaItem(MediaItem.fromUri(playback.url))
+                exoPlayer.playWhenReady = true
+                exoPlayer.prepare()
+            }
+
             DisposableEffect(exoPlayer, lifecycleOwner) {
                 val observer = LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_PAUSE) exoPlayer.pause()
@@ -203,14 +211,14 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
         }
 
         is VideoPlayback.YouTube -> {
-            var customViewDialog: Dialog? = remember(playback.id) { null }
-            var customViewCallback: WebChromeClient.CustomViewCallback? = remember(playback.id) { null }
+            var customViewDialog: Dialog? = remember(context) { null }
+            var customViewCallback: WebChromeClient.CustomViewCallback? = remember(context) { null }
 
             fun hideCustomView() {
                 customViewDialog?.dismiss()
             }
 
-            val web = remember(playback.id) {
+            val web = remember(context) {
                 WebView(context).apply {
                     setBackgroundColor(Color.BLACK)
                     keepScreenOn = true
@@ -234,11 +242,7 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                     }
                     webChromeClient = object : WebChromeClient() {
                         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                            if (view == null) {
-                                callback?.onCustomViewHidden()
-                                return
-                            }
-                            if (customViewDialog?.isShowing == true) {
+                            if (view == null || customViewDialog?.isShowing == true) {
                                 callback?.onCustomViewHidden()
                                 return
                             }
@@ -279,11 +283,14 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                             hideCustomView()
                         }
                     }
-                    loadUrl(
-                        "https://www.youtube.com/embed/${playback.id}?playsinline=1&fs=1&rel=0",
-                        mapOf("Referer" to "https://pintarpintar.id/"),
-                    )
                 }
+            }
+
+            LaunchedEffect(playback.id) {
+                web.loadUrl(
+                    "https://www.youtube.com/embed/${playback.id}?playsinline=1&fs=1&rel=0",
+                    mapOf("Referer" to "https://pintarpintar.id/"),
+                )
             }
 
             DisposableEffect(web, lifecycleOwner) {

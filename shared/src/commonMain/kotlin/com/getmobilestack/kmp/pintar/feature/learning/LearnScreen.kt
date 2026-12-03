@@ -134,6 +134,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
     val isBootcamp = kind == "bootcamp"
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedVideoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activePlayback by remember { mutableStateOf<VideoPlayback?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     val saving = remember { mutableStateOf(setOf<String>()) }
     val allVideos = course.chapters.flatMap { it.videos }
@@ -144,12 +145,24 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         when (val playback = video.playback()) {
             null -> app.alert("Video belum tersedia.")
             is VideoPlayback.External -> uri.openUri(playback.url)
-            is VideoPlayback.YouTube -> selectedVideoId = video.id
+            is VideoPlayback.YouTube -> {
+                selectedVideoId = video.id
+                activePlayback = playback
+            }
             is VideoPlayback.File -> {
                 refreshing = true
                 scope.launch {
                     runCatching { app.graph.learning.getClass(token, course.id) }
-                        .onSuccess { fresh -> onReplace(fresh); selectedVideoId = video.id }
+                        .onSuccess { fresh ->
+                            onReplace(fresh)
+                            val freshPlayback = fresh.chapters.flatMap { it.videos }.firstOrNull { it.id == video.id }?.playback()
+                            if (freshPlayback is VideoPlayback.File || freshPlayback is VideoPlayback.YouTube) {
+                                selectedVideoId = video.id
+                                activePlayback = freshPlayback
+                            } else {
+                                app.alert("Video belum tersedia.")
+                            }
+                        }
                         .onFailure { app.failure(it) }
                     refreshing = false
                 }
@@ -175,7 +188,7 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         scope.launch {
             runCatching { app.graph.learning.getClass(token, course.id) }
                 .onSuccess { fresh ->
-                    onReplace(fresh)
+                    // Do not replace the course state here so downloading a file never rotates the active video's signed URL.
                     val updated = fresh.chapters.flatMap { it.files }.firstOrNull { it.id == resource.id }
                     val link = safeLearningUrl(updated?.downloadUrl ?: updated?.url)
                     if (link != null) uri.openUri(link) else app.alert("File belum tersedia.")
@@ -185,19 +198,19 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         }
     }
 
-    val activePlayback = if (!isBootcamp) selectedVideo?.playback()?.takeIf { it is VideoPlayback.File || it is VideoPlayback.YouTube } else null
+    val currentPlayback = if (!isBootcamp) activePlayback else null
 
     Column(Modifier.fillMaxSize()) {
         PpTopBar(
             if (isBootcamp) "Bootcamp" else "Belajar",
             onBack = app.nav::back,
             actions = {
-                if (activePlayback != null) {
-                    PpIconButton(Lucide.X, "Tutup pemutar video", { selectedVideoId = null })
+                if (currentPlayback != null) {
+                    PpIconButton(Lucide.X, "Tutup pemutar video", { selectedVideoId = null; activePlayback = null })
                 }
             },
         )
-        if (activePlayback != null) {
+        if (currentPlayback != null) {
             // Pin the active player outside LazyColumn so scrolling through chapters or discussions never disposes playback.
             Box(
                 Modifier
@@ -208,11 +221,11 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                     .ppShadow(PpShapes.card, Pp.colors)
                     .clip(RoundedCornerShape(24.dp)),
             ) {
-                LearningVideoPlayer(activePlayback, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
+                LearningVideoPlayer(currentPlayback, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 40.dp)) {
-            if (isBootcamp || activePlayback == null) {
+            if (isBootcamp || currentPlayback == null) {
                 item(key = "media") {
                     if (isBootcamp) {
                         BootcampHeader(course.meetings) { meeting -> app.nav.open(MeetingRoute(meeting.id)) }

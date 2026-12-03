@@ -2,6 +2,7 @@ package com.getmobilestack.kmp.pintar.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -36,7 +37,7 @@ private class YouTubeNavigationDelegate : NSObject(), WKNavigationDelegateProtoc
 actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEnded: () -> Unit) {
     val ended = rememberUpdatedState(onEnded)
     when (playback) {
-        is VideoPlayback.File -> {
+        is VideoPlayback.File -> key(playback.url) {
             val nativePlayer: AVPlayer? = remember(playback.url) { NSURL.URLWithString(playback.url)?.let { AVPlayer.playerWithURL(it) } }
             val controller = remember(playback.url) {
                 AVPlayerViewController().apply {
@@ -61,7 +62,7 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
             }
             UIKitViewController(factory = { controller }, modifier = modifier, onRelease = { nativePlayer?.pause() })
         }
-        is VideoPlayback.YouTube -> {
+        is VideoPlayback.YouTube -> key(playback.id) {
             val delegate = remember(playback.id) { YouTubeNavigationDelegate() }
             val web = remember(playback.id) {
                 WKWebView(frame = kotlinx.cinterop.cValue { }, configuration = WKWebViewConfiguration().apply { allowsInlineMediaPlayback = true }).apply {
