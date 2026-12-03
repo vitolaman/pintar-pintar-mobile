@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +35,7 @@ import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.ClipboardList
+import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogIn
@@ -43,6 +45,7 @@ import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Presentation
 import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.UserPlus
 import com.getmobilestack.kmp.pintar.account.AccountProfile
@@ -63,6 +66,7 @@ import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.ThemeSettingsRoute
+import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.rootOf
@@ -100,11 +104,17 @@ fun AccountScreen() {
             }
             if (session == null) {
                 item(key = "visitor") {
+                    val uri = LocalUriHandler.current
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         PpGroup {
                             PpListRow("Tampilan", subtitle = "Terang, gelap, atau otomatis", icon = Lucide.Palette, tone = BadgeTone.Purple, onClick = { app.nav.open(ThemeSettingsRoute) })
                             PpDivider()
                             PpListRow("Pusat Bantuan", subtitle = "Pertanyaan umum seputar Pintar Pintar", icon = Lucide.LifeBuoy, onClick = { app.nav.open(HelpRoute) })
+                        }
+                        PpGroup {
+                            PpListRow("Kebijakan Privasi", subtitle = "Pengelolaan dan perlindungan data pribadi", icon = Lucide.ShieldCheck, tone = BadgeTone.Blue, onClick = { uri.openUri(WebConfig.url("privasi")) })
+                            PpDivider()
+                            PpListRow("Syarat & Ketentuan", subtitle = "Ketentuan layanan dan aturan komunitas", icon = Lucide.FileText, onClick = { uri.openUri(WebConfig.url("syarat")) })
                         }
                     }
                 }

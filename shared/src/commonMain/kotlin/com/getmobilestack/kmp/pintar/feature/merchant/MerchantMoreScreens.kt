@@ -125,8 +125,6 @@ fun MerchantMoreScreen() {
                     WebsiteRow("Bundling", "Paket kelas dan produk digital", "merchant/bundling", Lucide.Layers, BadgeTone.Purple)
                     PpDivider()
                     WebsiteRow("Lowongan Mentor", "Buka lowongan dan kelola pelamar", "merchant/job-posting", Lucide.Briefcase, BadgeTone.Blue)
-                    PpDivider()
-                    WebsiteRow("Pengaturan Toko", "Profil toko, rekening, dan notifikasi", "merchant/settings", Lucide.Settings)
                 }
                 PpGroup {
                     PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, katalog, dan komunitas", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {

@@ -170,7 +170,7 @@ fun validateSignUp(name: String, email: String, password: String, confirmation: 
     !isValidEmail(email) -> "Masukkan alamat email yang valid."
     password.length !in 8..128 || password.none { it.isDigit() } -> "Kata sandi harus 8–128 karakter dan mengandung angka."
     password != confirmation -> "Konfirmasi kata sandi tidak sesuai."
-    !agreed -> "Setujui syarat dan ketentuan untuk mendaftar."
+    !agreed -> "Setujui Syarat & Ketentuan serta Kebijakan Privasi untuk mendaftar."
     else -> null
 }
 

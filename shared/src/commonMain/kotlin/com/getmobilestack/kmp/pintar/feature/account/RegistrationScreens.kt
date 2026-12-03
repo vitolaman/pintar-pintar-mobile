@@ -161,8 +161,11 @@ fun MerchantRegisterScreen() {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         productTypes.forEach { (value, label) -> PpChip(label, value in types, { types = if (value in types) types - value else types + value }) }
                     }
-                    CheckRow("Saya menyetujui syarat dan ketentuan Pintar Pintar", agreed, { agreed = it }, enabled = !submit.busy)
-                    PpButton("Baca Syarat & Ketentuan", { uri.openUri(WebConfig.url("syarat")) }, variant = PpButtonVariant.Ghost, small = true)
+                    CheckRow("Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi Pintar Pintar", agreed, { agreed = it }, enabled = !submit.busy)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PpButton("Syarat & Ketentuan", { uri.openUri(WebConfig.url("syarat")) }, variant = PpButtonVariant.Ghost, small = true)
+                        PpButton("Kebijakan Privasi", { uri.openUri(WebConfig.url("privasi")) }, variant = PpButtonVariant.Ghost, small = true)
+                    }
                 }
             }
         }

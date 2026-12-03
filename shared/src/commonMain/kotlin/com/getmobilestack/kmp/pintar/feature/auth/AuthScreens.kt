@@ -3,9 +3,12 @@ package com.getmobilestack.kmp.pintar.feature.auth
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,10 +43,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lock
@@ -136,6 +142,19 @@ private fun LinkText(prefix: String, link: String, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LegalLinksNotice(prefix: String) {
+    val uri = LocalUriHandler.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(prefix, style = Pp.type.xs, color = Pp.colors.text2)
+        Text("Syarat & Ketentuan", style = Pp.type.xsStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ uri.openUri(WebConfig.url("syarat")) }, role = Role.Button, label = "Baca Syarat dan Ketentuan"))
+        Text("dan", style = Pp.type.xs, color = Pp.colors.text2)
+        Text("Kebijakan Privasi", style = Pp.type.xsStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ uri.openUri(WebConfig.url("privasi")) }, role = Role.Button, label = "Baca Kebijakan Privasi"))
+        Text("Pintar Pintar.", style = Pp.type.xs, color = Pp.colors.text2)
+    }
+}
+
 /* ---------------- Login ---------------- */
 
 @Composable
@@ -184,11 +203,13 @@ fun LoginScreen() {
             Text("Lupa kata sandi?", style = Pp.type.smStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ app.nav.open(ForgotPasswordRoute) }, label = "Lupa kata sandi").padding(4.dp))
         }
         PpButton("Masuk", ::submit, Modifier.fillMaxWidth(), loading = busy)
+        LegalLinksNotice("Dengan masuk, kamu menyetujui")
     }
 }
 
 /* ---------------- Register ---------------- */
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RegisterScreen() {
     val app = LocalApp.current
@@ -198,6 +219,7 @@ fun RegisterScreen() {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var agreed by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var fieldErrors by remember { mutableStateOf(mapOf<String, String>()) }
@@ -207,6 +229,7 @@ fun RegisterScreen() {
             if (name.trim().length < 2) put("name", "Masukkan nama lengkap.")
             if (!emailPattern.matches(email.trim())) put("email", "Masukkan email yang valid.")
             if (password.length < 8) put("password", "Minimal 8 karakter.")
+            if (!agreed) put("terms", "Setujui Syarat & Ketentuan serta Kebijakan Privasi untuk mendaftar.")
         }
         if (fieldErrors.isNotEmpty()) return
         busy = true; error = null
@@ -220,7 +243,7 @@ fun RegisterScreen() {
 
     AuthLayout(
         "Buat akun baru",
-        "Gratis. Mulai belajar, berkarya, dan dapatkan penghasilan.",
+        "Mulai belajar, berkarya, dan berkembang bersama Pintar Pintar.",
         footer = { LinkText("Sudah punya akun?", "Masuk") { app.nav.replace(LoginRoute) } },
     ) {
         FormError(error)
@@ -230,9 +253,32 @@ fun RegisterScreen() {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }), error = fieldErrors["email"])
         PpTextField(password, { password = it.take(128); fieldErrors = fieldErrors - "password" }, label = "Kata Sandi", placeholder = "Minimal 8 karakter", leadingIcon = Lucide.Lock, password = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); submit() }), error = fieldErrors["password"])
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Dengan mendaftar, kamu menyetujui ", style = Pp.type.xs, color = Pp.colors.text2)
-            Text("Syarat & Ketentuan", style = Pp.type.xsStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ uri.openUri(WebConfig.url("syarat")) }, label = "Baca syarat dan ketentuan"))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val c = Pp.colors
+                val invalid = fieldErrors.containsKey("terms")
+                Box(
+                    Modifier
+                        .padding(top = 2.dp)
+                        .size(22.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (agreed) c.primary else c.surface)
+                        .border(2.dp, if (agreed) c.primary else if (invalid) c.danger else c.border, RoundedCornerShape(6.dp))
+                        .pressable({ agreed = !agreed; fieldErrors = fieldErrors - "terms" }, role = Role.Checkbox, label = "Setujui Syarat dan Ketentuan serta Kebijakan Privasi")
+                        .semantics { toggleableState = ToggleableState(agreed) },
+                    contentAlignment = Alignment.Center,
+                ) { if (agreed) Icon(Lucide.Check, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Saya menyetujui", style = Pp.type.xs, color = Pp.colors.text2)
+                    Text("Syarat & Ketentuan", style = Pp.type.xsStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ uri.openUri(WebConfig.url("syarat")) }, role = Role.Button, label = "Baca Syarat dan Ketentuan"))
+                    Text("dan", style = Pp.type.xs, color = Pp.colors.text2)
+                    Text("Kebijakan Privasi", style = Pp.type.xsStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ uri.openUri(WebConfig.url("privasi")) }, role = Role.Button, label = "Baca Kebijakan Privasi"))
+                    Text("Pintar Pintar.", style = Pp.type.xs, color = Pp.colors.text2)
+                }
+            }
+            fieldErrors["terms"]?.let {
+                Text(it, style = Pp.type.xs, color = Pp.colors.danger, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
         }
         PpButton("Daftar", ::submit, Modifier.fillMaxWidth(), loading = busy)
     }

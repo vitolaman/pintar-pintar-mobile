@@ -29,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ExternalLink
+import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
@@ -55,6 +58,7 @@ import com.getmobilestack.kmp.pintar.app.NotificationSettingsRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.SecuritySettingsRoute
 import com.getmobilestack.kmp.pintar.app.ThemeSettingsRoute
+import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -91,6 +95,7 @@ private fun SettingsPage(title: String, content: @Composable () -> Unit) {
 @Composable
 fun SettingsScreen() {
     val app = LocalApp.current
+    val uri = LocalUriHandler.current
     val session by app.session.session.collectAsState()
     SettingsPage("Pengaturan") {
         PpGroup(Modifier.staggerIn(0)) {
@@ -104,8 +109,16 @@ fun SettingsScreen() {
             }
             PpListRow("Tampilan", subtitle = "Terang, gelap, atau otomatis", icon = Lucide.Palette, tone = BadgeTone.Purple, onClick = { app.nav.open(ThemeSettingsRoute) })
         }
+        Column(Modifier.staggerIn(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GroupLabel("Hukum & Privasi")
+            PpGroup {
+                PpListRow("Kebijakan Privasi", subtitle = "Pengelolaan dan perlindungan data pribadi", icon = Lucide.ShieldCheck, tone = BadgeTone.Blue, onClick = { uri.openUri(WebConfig.url("privasi")) })
+                PpDivider()
+                PpListRow("Syarat & Ketentuan", subtitle = "Ketentuan layanan dan aturan komunitas", icon = Lucide.FileText, onClick = { uri.openUri(WebConfig.url("syarat")) })
+            }
+        }
         if (session != null) {
-            PpGroup(Modifier.staggerIn(1)) {
+            PpGroup(Modifier.staggerIn(2)) {
                 PpListRow("Hapus Akun", subtitle = "Menonaktifkan akun secara permanen", icon = Lucide.Trash2, tone = BadgeTone.Red, onClick = { app.nav.open(DeleteAccountRoute) })
             }
         }
@@ -113,11 +126,11 @@ fun SettingsScreen() {
 }
 
 private val learnerPreferences = listOf(
-    "email_order_paid" to "Pembayaran berhasil",
+    "email_order_paid" to "Akses kelas & produk aktif",
     "email_learner_announcement" to "Pengumuman pembelajaran",
     "email_application_submitted" to "Lamaran mentor terkirim",
     "email_merchant_registered" to "Pendaftaran merchant",
-    "email_pro_paid" to "Pendaftaran Pro",
+    "email_pro_paid" to "Status langganan Pro",
 )
 private val mentorPreferences = listOf(
     "email_interview_scheduled" to "Jadwal wawancara",
@@ -331,6 +344,7 @@ private fun ThemePreview(mode: ThemeMode) {
 @Composable
 fun DeleteAccountScreen() {
     val app = LocalApp.current
+    val uri = LocalUriHandler.current
     var typed by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
     val submit = rememberSubmit()
@@ -342,11 +356,28 @@ fun DeleteAccountScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpText("Tindakan ini tidak bisa dibatalkan", Pp.type.bodyStrong, Pp.colors.danger, heading = true)
                     Text(
-                        "Akun dan toko merchant kamu akan dinonaktifkan. Selesaikan pesanan dan tarik saldo terlebih dahulu.",
+                        "Akun kamu akan langsung dinonaktifkan, semua sesi aktif keluar, email dibebaskan untuk pendaftaran baru, dan profil Merchant atau Mentor terkait menjadi tidak aktif.",
                         style = Pp.type.sm, color = Pp.colors.text,
+                    )
+                    Text(
+                        "Akses kelas pembeli, riwayat transaksi dan pencairan, sertifikat yang sudah terbit, ulasan, postingan komunitas, lamaran kerja beserta CV, dan berkas terunggah tetap tersimpan sesuai kebijakan retensi. Selesaikan penarikan saldo terlebih dahulu sebelum melanjutkan.",
+                        style = Pp.type.xs, color = Pp.colors.text2,
+                    )
+                    Text(
+                        "Untuk bantuan manual atau permintaan hak data pribadi (UU PDP), hubungi info@pintarpintar.id.",
+                        style = Pp.type.xs, color = Pp.colors.text2,
                     )
                 }
             }
+        }
+        PpGroup {
+            PpListRow(
+                "Informasi Penghapusan Akun",
+                subtitle = "Lihat rincian data yang dihapus dan dipertahankan",
+                icon = Lucide.ExternalLink,
+                tone = BadgeTone.Blue,
+                onClick = { uri.openUri(WebConfig.url("hapus-akun")) },
+            )
         }
         StatusBanner(submit.error)
         PpTextField(typed, { typed = it.uppercase().take(20) }, label = "Ketik $phrase untuk melanjutkan", placeholder = phrase, enabled = !submit.busy)
