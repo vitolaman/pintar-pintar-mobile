@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,12 @@ import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.feature.account.StatusBanner
 import com.getmobilestack.kmp.pintar.feature.account.rememberSubmit
+import com.getmobilestack.kmp.pintar.community.ReportTargetType
+import com.getmobilestack.kmp.pintar.feature.community.BlockTarget
+import com.getmobilestack.kmp.pintar.feature.community.ModerationMenuButton
+import com.getmobilestack.kmp.pintar.feature.community.ModerationSheets
+import com.getmobilestack.kmp.pintar.feature.community.ModerationTarget
+import com.getmobilestack.kmp.pintar.feature.community.ReportTarget
 import com.getmobilestack.kmp.pintar.learning.DiscussionThread
 import kotlinx.serialization.Serializable
 
@@ -102,9 +109,12 @@ fun MentorClassDiscussionScreen(route: MentorClassDiscussionRoute) {
 @Composable
 private fun ClassThreads(classId: String, classTitle: String, bottomPadding: androidx.compose.ui.unit.Dp) {
     val app = LocalApp.current
-    val threads = rememberLoad(classId, app.session.token) { app.requireToken()?.let { app.graph.classWorkspace.threads(it, classId, 1).data } ?: emptyList() }
+    val session by app.session.session.collectAsState()
+    val currentUserId = session?.user?.id
+    val threads = rememberLoad(classId, app.session.token, app.moderationRevision) { app.requireToken()?.let { app.graph.classWorkspace.threads(it, classId, 1).data } ?: emptyList() }
     var open by remember(classId) { mutableStateOf<DiscussionThread?>(null) }
     var compose by remember { mutableStateOf(false) }
+    var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding + 16.dp)) {
         item(key = "announce") {
             PpButton("Buat Pengumuman", { compose = true }, Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(), icon = Lucide.Megaphone)
@@ -115,15 +125,28 @@ private fun ClassThreads(classId: String, classTitle: String, bottomPadding: and
             is Load.Ready -> {
                 if (state.value.isEmpty()) item { PpEmptyState(Lucide.MessageSquare, "Belum ada diskusi", subtitle = "Pertanyaan siswa di $classTitle akan muncul di sini.") }
                 itemsIndexed(state.value, key = { _, it -> it.id }) { i, thread ->
+                    val authorId = thread.author.id
+                    val canModerate = authorId == null || authorId != currentUserId
                     PpCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().staggerIn(i), onClick = { open = thread }, onClickLabel = "Buka diskusi ${thread.title}") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PpAvatar(thread.author.name, size = 34.dp)
+                                PpAvatar(thread.author.name, size = 34.dp, imageUrl = thread.author.avatarUrl)
                                 Column(Modifier.weight(1f)) {
                                     Text(thread.author.name, style = Pp.type.smStrong, color = Pp.colors.text, maxLines = 1)
                                     thread.createdAt?.let { Text(formatDate(it), style = Pp.type.xs, color = Pp.colors.text2) }
                                 }
                                 thread.badge?.let { PpBadge(it, BadgeTone.Purple) }
+                                if (canModerate) {
+                                    ModerationMenuButton(
+                                        onClick = {
+                                            moderationMenu = ModerationTarget(
+                                                report = ReportTarget(ReportTargetType.DISCUSSION, thread.id, "Diskusi"),
+                                                block = authorId?.let { BlockTarget(it, thread.author.name) },
+                                            )
+                                        },
+                                        contentDescription = "Opsi diskusi ${thread.author.name}",
+                                    )
+                                }
                             }
                             Text(thread.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(thread.content, style = Pp.type.sm, color = Pp.colors.text2, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -137,12 +160,37 @@ private fun ClassThreads(classId: String, classTitle: String, bottomPadding: and
             }
         }
     }
-    open?.let { thread -> ThreadSheet(thread, onDismiss = { open = null }, onReplied = threads.retry) }
+    open?.let { thread ->
+        ThreadSheet(
+            thread,
+            currentUserId = currentUserId,
+            onDismiss = { open = null },
+            onReplied = threads.retry,
+            onModerate = { target ->
+                open = null
+                moderationMenu = target
+            },
+        )
+    }
     if (compose) AnnouncementSheet(classId, onDismiss = { compose = false }, onPosted = threads.retry)
+    ModerationSheets(moderationMenu, onDismissMenu = { moderationMenu = null }) { blockedUserId ->
+        threads.update { list ->
+            list.filterNot { it.author.id == blockedUserId }.map { thread ->
+                val remaining = thread.comments.filterNot { it.author.id == blockedUserId }
+                thread.copy(comments = remaining, commentCount = remaining.size)
+            }
+        }
+    }
 }
 
 @Composable
-private fun ThreadSheet(thread: DiscussionThread, onDismiss: () -> Unit, onReplied: () -> Unit) {
+private fun ThreadSheet(
+    thread: DiscussionThread,
+    currentUserId: String?,
+    onDismiss: () -> Unit,
+    onReplied: () -> Unit,
+    onModerate: (ModerationTarget) -> Unit,
+) {
     val app = LocalApp.current
     var reply by remember { mutableStateOf("") }
     val submit = rememberSubmit()
@@ -151,14 +199,29 @@ private fun ThreadSheet(thread: DiscussionThread, onDismiss: () -> Unit, onRepli
             Text(thread.content, style = Pp.type.body, color = Pp.colors.text)
             if (thread.comments.isEmpty()) Text("Belum ada balasan.", style = Pp.type.sm, color = Pp.colors.text2)
             thread.comments.forEach { comment ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PpAvatar(comment.author.name, size = 30.dp)
+                val commentAuthorId = comment.author.id
+                val canModerate = commentAuthorId == null || commentAuthorId != currentUserId
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                    PpAvatar(comment.author.name, size = 30.dp, imageUrl = comment.author.avatarUrl)
                     Column(Modifier.weight(1f)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(comment.author.name, style = Pp.type.smStrong, color = Pp.colors.text)
                             if (comment.author.role.isNotBlank() && comment.author.role != "student") PpBadge("Mentor", BadgeTone.Purple)
                         }
                         Text(comment.content, style = Pp.type.sm, color = Pp.colors.text)
+                    }
+                    if (canModerate) {
+                        ModerationMenuButton(
+                            onClick = {
+                                onModerate(
+                                    ModerationTarget(
+                                        report = ReportTarget(ReportTargetType.DISCUSSION, comment.id, "Balasan"),
+                                        block = commentAuthorId?.let { BlockTarget(it, comment.author.name) },
+                                    ),
+                                )
+                            },
+                            contentDescription = "Opsi balasan ${comment.author.name}",
+                        )
                     }
                 }
             }

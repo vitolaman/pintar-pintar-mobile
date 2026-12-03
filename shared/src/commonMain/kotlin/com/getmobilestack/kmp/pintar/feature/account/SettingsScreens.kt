@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +50,9 @@ import com.composables.icons.lucide.SunMoon
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.UserRound
+import com.composables.icons.lucide.UserX
 import com.getmobilestack.kmp.pintar.account.AccountProfile
+import com.getmobilestack.kmp.pintar.app.BlockedUsersRoute
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
 import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -62,10 +65,12 @@ import com.getmobilestack.kmp.pintar.app.WebConfig
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
+import com.getmobilestack.kmp.pintar.designsystem.PpAvatar
 import com.getmobilestack.kmp.pintar.designsystem.PpButton
 import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
 import com.getmobilestack.kmp.pintar.designsystem.PpDivider
+import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
 import com.getmobilestack.kmp.pintar.designsystem.PpGroup
 import com.getmobilestack.kmp.pintar.designsystem.PpListRow
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
@@ -76,9 +81,11 @@ import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.ThemeMode
+import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
+import kotlinx.coroutines.launch
 
 /** Simple scrolling page with a top bar, for settings lists. */
 @Composable
@@ -105,6 +112,8 @@ fun SettingsScreen() {
                 PpListRow("Notifikasi", subtitle = "Email yang ingin kamu terima", icon = Lucide.Bell, tone = BadgeTone.Amber, onClick = { app.nav.open(NotificationSettingsRoute) })
                 PpDivider()
                 PpListRow("Keamanan Akun", subtitle = "Kata sandi dan sesi aktif", icon = Lucide.ShieldCheck, tone = BadgeTone.Green, onClick = { app.nav.open(SecuritySettingsRoute) })
+                PpDivider()
+                PpListRow("Pengguna Diblokir", subtitle = "Kelola akun yang kontennya disembunyikan", icon = Lucide.UserX, tone = BadgeTone.Red, onClick = { app.nav.open(BlockedUsersRoute) })
                 PpDivider()
             }
             PpListRow("Tampilan", subtitle = "Terang, gelap, atau otomatis", icon = Lucide.Palette, tone = BadgeTone.Purple, onClick = { app.nav.open(ThemeSettingsRoute) })
@@ -398,6 +407,88 @@ fun DeleteAccountScreen() {
                         app.message("Akun kamu sudah dihapus")
                     }
                 }, Modifier.weight(1f), variant = PpButtonVariant.Danger)
+            }
+        }
+    }
+}
+
+@Composable
+fun BlockedUsersScreen() {
+    val app = LocalApp.current
+    val session by app.session.session.collectAsState()
+    val token = session?.token
+    val scope = rememberCoroutineScope()
+    var unblockingId by remember { mutableStateOf<String?>(null) }
+
+    if (token == null) {
+        SettingsPage("Pengguna Diblokir") {
+            PpEmptyState(
+                Lucide.UserX,
+                "Masuk terlebih dahulu",
+                subtitle = "Daftar pengguna yang kamu blokir hanya tersedia saat akun sedang masuk.",
+                actionLabel = "Masuk",
+                onAction = { app.requireToken() },
+            )
+        }
+        return
+    }
+
+    val loaded = rememberLoad(token, app.moderationRevision) { app.graph.community.blockedUsers(token) }
+    LoadContent(loaded, loading = {
+        SettingsPage("Pengguna Diblokir") {
+            repeat(3) { PpSkeleton(Modifier.fillMaxWidth().height(64.dp)) }
+        }
+    }) { users ->
+        SettingsPage("Pengguna Diblokir") {
+            Text(
+                "Konten komunitas dan diskusi kelas dari pengguna di bawah ini disembunyikan dari tampilan kamu.",
+                style = Pp.type.sm,
+                color = Pp.colors.text2,
+            )
+            if (users.isEmpty()) {
+                PpEmptyState(
+                    Lucide.ShieldCheck,
+                    "Belum ada pengguna diblokir",
+                    subtitle = "Akun yang kamu blokir di Komunitas atau Diskusi Kelas akan muncul di sini.",
+                )
+            } else {
+                PpGroup {
+                    users.forEachIndexed { index, user ->
+                        if (index > 0) PpDivider()
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            PpAvatar(user.name, size = 40.dp, imageUrl = user.avatarUrl)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(user.name, style = Pp.type.bodyStrong, color = Pp.colors.text)
+                                Text("Diblokir ${formatDate(user.blockedAt)}", style = Pp.type.xs, color = Pp.colors.text2)
+                            }
+                            PpButton(
+                                "Buka Blokir",
+                                onClick = {
+                                    if (unblockingId != null) return@PpButton
+                                    unblockingId = user.userId
+                                    scope.launch {
+                                        runCatching { app.graph.community.unblockUser(token, user.userId) }
+                                            .onSuccess {
+                                                loaded.update { list -> list.filterNot { it.userId == user.userId } }
+                                                app.notifyModerationChanged()
+                                                app.message("Blokir untuk ${user.name} dibuka")
+                                            }
+                                            .onFailure { app.failure(it, "Gagal membuka blokir. Coba lagi.") }
+                                        unblockingId = null
+                                    }
+                                },
+                                variant = PpButtonVariant.Soft,
+                                small = true,
+                                loading = unblockingId == user.userId,
+                                enabled = unblockingId == null || unblockingId == user.userId,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

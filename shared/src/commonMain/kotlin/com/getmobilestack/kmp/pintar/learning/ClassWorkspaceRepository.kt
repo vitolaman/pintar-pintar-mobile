@@ -25,7 +25,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
-@Serializable data class DiscussionAuthor(val name: String, val role: String = "")
+@Serializable data class DiscussionAuthor(val id: String? = null, val name: String, @SerialName("avatar_url") val avatarUrl: String? = null, val role: String = "")
 @Serializable data class DiscussionComment(val id: String, val content: String, val author: DiscussionAuthor, @SerialName("created_at") val createdAt: String? = null)
 @Serializable data class DiscussionThread(val id: String, val title: String, val content: String, val author: DiscussionAuthor, @SerialName("comment_count") val commentCount: Int = 0, val comments: List<DiscussionComment> = emptyList(), val badge: String? = null, @SerialName("created_at") val createdAt: String? = null)
 @Serializable data class DiscussionPage(val data: List<DiscussionThread>, val meta: CatalogMeta)

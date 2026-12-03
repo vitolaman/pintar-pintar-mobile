@@ -88,6 +88,10 @@ private val translations: List<Pair<Regex, (MatchResult) -> String>> = listOf(
     Regex("This upload is already registered") to { _ -> "File ini sudah terdaftar. Coba unggah ulang." },
     Regex("Item \\S+ is awaiting payment in order \\S+") to { _ -> "Item ini masih menunggu pembayaran di pesananmu yang lain." },
     Regex("A live bootcamp that has meetings cannot become a video class") to { _ -> "Bootcamp yang sudah punya sesi live tidak bisa diubah menjadi kelas video." },
+    Regex("You cannot report your own content") to { _ -> "Kamu tidak bisa melaporkan konten milikmu sendiri." },
+    Regex("You have already reported this content") to { _ -> "Kamu sudah melaporkan konten ini sebelumnya." },
+    Regex("Target content not found") to { _ -> "Konten tidak ditemukan atau sudah dihapus." },
+    Regex("You cannot block yourself") to { _ -> "Kamu tidak bisa memblokir akunmu sendiri." },
 )
 
 // Validation output (class-validator, field names, ids) is never shown; a friendly fallback replaces it.
@@ -153,6 +157,21 @@ fun signUpErrorMessage(error: Throwable): String {
 
 fun passwordResetRequestErrorMessage(error: Throwable): String =
     userMessageFor(error, mapOf(400 to "Masukkan alamat email yang valid.", 429 to TOO_MANY_ATTEMPTS))
+
+fun reportErrorMessage(error: Throwable): String = userMessageFor(
+    error,
+    mapOf(
+        404 to "Konten tidak ditemukan atau sudah dihapus.",
+        409 to "Kamu sudah melaporkan konten ini sebelumnya.",
+    ),
+    "Laporan belum dapat dikirim. Coba lagi.",
+)
+
+fun blockErrorMessage(error: Throwable): String = userMessageFor(
+    error,
+    mapOf(404 to "Pengguna tidak ditemukan."),
+    "Pengguna belum dapat diblokir. Coba lagi.",
+)
 
 const val ORDER_CANCEL_MESSAGE = "Pesanan ini sudah tidak bisa dibatalkan karena sudah dibayar, dibatalkan, atau kedaluwarsa."
 

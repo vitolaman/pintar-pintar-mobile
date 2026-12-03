@@ -66,7 +66,7 @@ internal fun membershipAction(group: CommunityGroup): String = when (group.membe
 
 /** Group card of design B: blue banner, floating icon tile, name, description, members and access. */
 @Composable
-internal fun GroupCard(group: CommunityGroup, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+internal fun GroupCard(group: CommunityGroup, modifier: Modifier = Modifier, onModerate: (() -> Unit)? = null, onOpen: () -> Unit) {
     val c = Pp.colors
     Column(modifier.fillMaxWidth().ppShadow(PpShapes.card, c).clip(PpShapes.card).background(c.surface).pressable(onOpen, label = "Buka grup ${group.name}")) {
         Box(Modifier.fillMaxWidth().height(76.dp).background(c.hero)) {
@@ -76,7 +76,10 @@ internal fun GroupCard(group: CommunityGroup, modifier: Modifier = Modifier, onO
             Icon(Lucide.Users, null, tint = c.primary, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).offset(y = (-16).dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(group.name, style = Pp.type.title, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(group.name, style = Pp.type.title, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                onModerate?.let { ModerationMenuButton(it, contentDescription = "Opsi grup ${group.name}") }
+            }
             group.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = c.text2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${group.memberCount} anggota", style = Pp.type.sm, color = c.text2)
@@ -97,6 +100,7 @@ internal fun ThreadCard(
     expanded: Boolean = false,
     onOpen: (() -> Unit)? = null,
     onDeleted: (() -> Unit)? = null,
+    onModerate: (() -> Unit)? = null,
 ) {
     val app = LocalApp.current
     val uri = LocalUriHandler.current
@@ -120,6 +124,9 @@ internal fun ThreadCard(
                         (if (showGroup) thread.group?.name?.let { "$it · " } ?: "" else "") + formatRelative(thread.createdAt, remember { currentEpochMillis() }),
                         style = Pp.type.xs, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (!mine && onModerate != null) {
+                    ModerationMenuButton(onModerate, contentDescription = "Opsi diskusi ${thread.author.name}")
                 }
             }
             if (thread.content.isNotBlank()) Text(thread.content, style = Pp.type.body, color = c.text, maxLines = if (expanded) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)

@@ -55,6 +55,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute
 @Serializable data object NotificationSettingsRoute
 @Serializable data object SecuritySettingsRoute
+@Serializable data object BlockedUsersRoute
 @Serializable data object ThemeSettingsRoute
 @Serializable data object DeleteAccountRoute
 @Serializable data object HelpRoute

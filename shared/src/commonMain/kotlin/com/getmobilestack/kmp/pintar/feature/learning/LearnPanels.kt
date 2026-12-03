@@ -70,6 +70,12 @@ import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
+import com.getmobilestack.kmp.pintar.community.ReportTargetType
+import com.getmobilestack.kmp.pintar.feature.community.BlockTarget
+import com.getmobilestack.kmp.pintar.feature.community.ModerationMenuButton
+import com.getmobilestack.kmp.pintar.feature.community.ModerationSheets
+import com.getmobilestack.kmp.pintar.feature.community.ModerationTarget
+import com.getmobilestack.kmp.pintar.feature.community.ReportTarget
 import com.getmobilestack.kmp.pintar.learning.Assignment
 import com.getmobilestack.kmp.pintar.learning.CertificateView
 import com.getmobilestack.kmp.pintar.certificate.TemplateCertificate
@@ -240,15 +246,35 @@ private fun CertificateAction(title: String, subtitle: String, number: String?, 
 @Composable
 internal fun DiscussionPanel(classId: String, token: String) {
     val app = LocalApp.current
+    val session by app.session.session.collectAsState()
+    val currentUserId = session?.user?.id
     val scope = rememberCoroutineScope()
-    val threads = rememberLoad(classId, token) { app.graph.classWorkspace.threads(token, classId, 1).data }
+    val threads = rememberLoad(classId, token, app.moderationRevision) { app.graph.classWorkspace.threads(token, classId, 1).data }
     var composing by remember { mutableStateOf(false) }
+    var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PpButton("Mulai Diskusi", { composing = true }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Soft, icon = Lucide.Plus)
         LoadContent(threads, loading = { PanelSkeleton() }) { list ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (list.isEmpty()) PpEmptyState(Lucide.MessagesSquare, "Belum ada diskusi", subtitle = "Ajukan pertanyaan ke mentor dan teman sekelas.")
-                list.forEachIndexed { i, thread -> ClassThreadCard(thread, token, Modifier.staggerIn(i), onChanged = threads.retry) }
+                list.forEachIndexed { i, thread ->
+                    ClassThreadCard(
+                        thread,
+                        token,
+                        currentUserId,
+                        Modifier.staggerIn(i),
+                        onChanged = threads.retry,
+                        onModerate = { moderationMenu = it },
+                    )
+                }
+            }
+        }
+    }
+    ModerationSheets(moderationMenu, onDismissMenu = { moderationMenu = null }) { blockedUserId ->
+        threads.update { list ->
+            list.filterNot { it.author.id == blockedUserId }.map { thread ->
+                val remaining = thread.comments.filterNot { it.author.id == blockedUserId }
+                thread.copy(comments = remaining, commentCount = remaining.size)
             }
         }
     }
@@ -273,16 +299,25 @@ internal fun DiscussionPanel(classId: String, token: String) {
 }
 
 @Composable
-private fun ClassThreadCard(thread: DiscussionThread, token: String, modifier: Modifier = Modifier, onChanged: () -> Unit) {
+private fun ClassThreadCard(
+    thread: DiscussionThread,
+    token: String,
+    currentUserId: String?,
+    modifier: Modifier = Modifier,
+    onChanged: () -> Unit,
+    onModerate: (ModerationTarget) -> Unit,
+) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val threadAuthorId = thread.author.id
+    val canModerateThread = threadAuthorId == null || threadAuthorId != currentUserId
     PpCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PpAvatar(thread.author.name, size = 36.dp)
+                PpAvatar(thread.author.name, size = 36.dp, imageUrl = thread.author.avatarUrl)
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(thread.author.name, style = Pp.type.smStrong, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -291,6 +326,19 @@ private fun ClassThreadCard(thread: DiscussionThread, token: String, modifier: M
                     thread.createdAt?.let { Text(formatDate(it, withTime = true), style = Pp.type.xs, color = Pp.colors.text2) }
                 }
                 thread.badge?.let { PpBadge(it, BadgeTone.Amber) }
+                if (canModerateThread) {
+                    ModerationMenuButton(
+                        onClick = {
+                            onModerate(
+                                ModerationTarget(
+                                    report = ReportTarget(ReportTargetType.DISCUSSION, thread.id, "Diskusi"),
+                                    block = threadAuthorId?.let { BlockTarget(it, thread.author.name) },
+                                ),
+                            )
+                        },
+                        contentDescription = "Opsi diskusi ${thread.author.name}",
+                    )
+                }
             }
             PpText(thread.title, Pp.type.bodyStrong)
             Text(thread.content, style = Pp.type.sm, color = Pp.colors.text)
@@ -304,11 +352,26 @@ private fun ClassThreadCard(thread: DiscussionThread, token: String, modifier: M
             }
             if (open) {
                 thread.comments.forEach { c ->
+                    val commentAuthorId = c.author.id
+                    val canModerateComment = commentAuthorId == null || commentAuthorId != currentUserId
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Pp.colors.surface2).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PpAvatar(c.author.name, size = 28.dp)
+                        PpAvatar(c.author.name, size = 28.dp, imageUrl = c.author.avatarUrl)
                         Column(Modifier.weight(1f)) {
                             Text(c.author.name, style = Pp.type.xsStrong, color = Pp.colors.text)
                             Text(c.content, style = Pp.type.sm, color = Pp.colors.text)
+                        }
+                        if (canModerateComment) {
+                            ModerationMenuButton(
+                                onClick = {
+                                    onModerate(
+                                        ModerationTarget(
+                                            report = ReportTarget(ReportTargetType.DISCUSSION, c.id, "Balasan"),
+                                            block = commentAuthorId?.let { BlockTarget(it, c.author.name) },
+                                        ),
+                                    )
+                                },
+                                contentDescription = "Opsi balasan ${c.author.name}",
+                            )
                         }
                     }
                 }

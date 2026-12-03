@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -118,6 +119,12 @@ class AppScope(
             snackbar.showSnackbar(visuals)
         }
     }
+
+    /** Bumped after blocking/unblocking a user so community and discussion screens re-fetch filtered feeds. */
+    var moderationRevision by mutableIntStateOf(0)
+        private set
+
+    fun notifyModerationChanged() { moderationRevision += 1 }
 
     /** Token for calls that need sign-in; opens the login screen and returns null when signed out. */
     fun requireToken(): String? = session.token ?: run { nav.open(LoginRoute); null }

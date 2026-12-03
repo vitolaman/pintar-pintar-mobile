@@ -22,9 +22,30 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+
+enum class ReportTargetType(val wire: String) {
+    THREAD("thread"),
+    REPLY("reply"),
+    GROUP("group"),
+    DISCUSSION("discussion"),
+}
+
+enum class ReportReason(val wire: String, val label: String, val description: String) {
+    SPAM("spam", "Spam atau promosi mengganggu", "Tautan berulang, iklan tidak relevan, atau pesan massal."),
+    HARASSMENT("harassment", "Pelecehan atau perundungan", "Intimidasi, serangan pribadi, atau perilaku merendahkan."),
+    HATE_SPEECH("hate_speech", "Ujaran kebencian", "Konten diskriminatif atau menyebarkan kebencian terhadap individu/kelompok."),
+    INAPPROPRIATE("inappropriate", "Konten tidak pantas", "Pornografi, kekerasan ekstrem, atau materi melanggar hukum."),
+    SCAM("scam", "Penipuan / scam", "Tautan phishing, pemalsuan identitas, atau ajakan transaksi menipu."),
+    OTHER("other", "Lainnya", "Pelanggaran lain terhadap Syarat & Ketentuan Pintar Pintar."),
+}
+
+@Serializable data class CommunityReport(val id: String, @SerialName("target_type") val targetType: String, @SerialName("target_id") val targetId: String, val reason: String, val status: String, @SerialName("created_at") val createdAt: String)
+@Serializable data class CommunityBlock(val id: String, @SerialName("blocked_user_id") val blockedUserId: String, @SerialName("created_at") val createdAt: String)
+@Serializable data class BlockedUser(@SerialName("user_id") val userId: String, val name: String, @SerialName("avatar_url") val avatarUrl: String? = null, @SerialName("blocked_at") val blockedAt: String)
 
 @Serializable data class CommunityUser(val id: String, val name: String, @SerialName("avatar_url") val avatarUrl: String? = null, val badge: String? = null)
 @Serializable data class CommunityGroupRef(val id: String, val name: String)
@@ -39,9 +60,14 @@ import kotlinx.serialization.json.jsonObject
 @Serializable private data class ThreadResponse(val data: CommunityThread)
 @Serializable private data class GroupResponse(val data: CommunityGroup)
 @Serializable private data class RequestResponse(val data: List<CommunityRequest>)
+@Serializable private data class ReportResponse(val data: CommunityReport)
+@Serializable private data class BlockResponse(val data: CommunityBlock)
+@Serializable private data class BlockedUsersResponse(val data: List<BlockedUser>)
 @Serializable private data class ThreadBody(@SerialName("group_id") val groupId: String, val content: String)
 @Serializable private data class ReplyBody(val content: String)
 @Serializable private data class GroupBody(val name: String, val description: String?, val access: String, @SerialName("image_asset_id") val imageAssetId: String)
+@Serializable private data class ReportBody(@SerialName("target_type") val targetType: String, @SerialName("target_id") val targetId: String, val reason: String, val details: String? = null)
+@Serializable private data class BlockBody(@SerialName("blocked_user_id") val blockedUserId: String)
 
 interface CommunityRepository {
     suspend fun groups(token: String?, page: Int, search: String, joined: Boolean): CommunityGroupPage
@@ -57,6 +83,10 @@ interface CommunityRepository {
     suspend fun reply(token: String, threadId: String, content: String)
     suspend fun like(token: String, threadId: String, liked: Boolean)
     suspend fun deleteThread(token: String, threadId: String)
+    suspend fun reportContent(token: String, targetType: ReportTargetType, targetId: String, reason: ReportReason, details: String? = null): CommunityReport
+    suspend fun blockUser(token: String, userId: String): CommunityBlock
+    suspend fun unblockUser(token: String, userId: String)
+    suspend fun blockedUsers(token: String): List<BlockedUser>
 }
 
 class ApiCommunityRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : CommunityRepository {
@@ -93,10 +123,39 @@ class ApiCommunityRepository(private val client: HttpClient, private val baseUrl
         (if (liked) client.put(url) { header(HttpHeaders.Authorization, "Bearer $token") } else client.delete(url) { header(HttpHeaders.Authorization, "Bearer $token") }).checked()
     }
     override suspend fun deleteThread(token: String, threadId: String) { client.delete(api("community-threads/${id(threadId)}")) { header(HttpHeaders.Authorization, "Bearer $token") }.checked() }
+    override suspend fun reportContent(token: String, targetType: ReportTargetType, targetId: String, reason: ReportReason, details: String?): CommunityReport {
+        val trimmed = details?.trim()?.ifBlank { null }
+        require(targetId.isNotBlank() && (trimmed == null || trimmed.length <= 1000))
+        return json.decodeFromString<ReportResponse>(client.post(api("community-reports")) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(ReportBody(targetType.wire, targetId, reason.wire, trimmed)))
+        }.checked()).data
+    }
+    override suspend fun blockUser(token: String, userId: String): CommunityBlock {
+        require(userId.isNotBlank())
+        return json.decodeFromString<BlockResponse>(client.post(api("community-blocks")) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(BlockBody(userId)))
+        }.checked()).data
+    }
+    override suspend fun unblockUser(token: String, userId: String) {
+        client.delete(api("community-blocks/${id(userId)}")) { header(HttpHeaders.Authorization, "Bearer $token") }.checked()
+    }
+    override suspend fun blockedUsers(token: String): List<BlockedUser> =
+        json.decodeFromString<BlockedUsersResponse>(client.get(api("community-blocks")) { header(HttpHeaders.Authorization, "Bearer $token") }.checked()).data
+
     private suspend fun HttpResponse.checked(): String {
         val body = bodyAsText()
         if (!status.isSuccess()) {
-            val message = runCatching { (json.parseToJsonElement(body).jsonObject["responseMessage"] as? JsonPrimitive)?.contentOrNull }.getOrNull()
+            val message = runCatching {
+                when (val value = json.parseToJsonElement(body).jsonObject["responseMessage"]) {
+                    is JsonPrimitive -> value.contentOrNull
+                    is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ").ifBlank { null }
+                    else -> null
+                }
+            }.getOrNull()
             throw AccountApiException(status.value, message ?: "Komunitas belum dapat diproses.")
         }
         return body

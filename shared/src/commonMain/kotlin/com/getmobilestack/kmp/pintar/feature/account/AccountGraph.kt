@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.feature.account
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.toRoute
 import com.getmobilestack.kmp.pintar.app.AccountRoute
+import com.getmobilestack.kmp.pintar.app.BlockedUsersRoute
 import com.getmobilestack.kmp.pintar.app.CertificatesRoute
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
 import com.getmobilestack.kmp.pintar.app.HelpRoute
@@ -24,6 +25,7 @@ fun NavGraphBuilder.accountGraph() {
     screen<SettingsRoute> { SettingsScreen() }
     screen<NotificationSettingsRoute> { NotificationSettingsScreen() }
     screen<SecuritySettingsRoute> { SecuritySettingsScreen() }
+    screen<BlockedUsersRoute> { BlockedUsersScreen() }
     screen<ThemeSettingsRoute> { ThemeSettingsScreen() }
     screen<DeleteAccountRoute> { DeleteAccountScreen() }
     screen<HelpRoute> { HelpScreen() }

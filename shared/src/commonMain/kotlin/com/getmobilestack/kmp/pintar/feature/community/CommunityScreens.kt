@@ -60,6 +60,7 @@ import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.community.CommunityGroup
 import com.getmobilestack.kmp.pintar.community.CommunityThread
+import com.getmobilestack.kmp.pintar.community.ReportTargetType
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -164,13 +165,15 @@ fun CommunityScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var appliedQuery by rememberSaveable { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
+    var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     LaunchedEffect(query) { delay(400); appliedQuery = query.trim() }
     val joined = tab == 0
-    val groups = rememberPaged(token, joined, appliedQuery) { page ->
+    val currentUserId = session?.user?.id
+    val groups = rememberPaged(token, joined, appliedQuery, app.moderationRevision) { page ->
         if (joined && token == null) emptyList<CommunityGroup>() to 1
         else app.graph.community.groups(token, page, appliedQuery, joined).let { it.data to it.meta.totalPages }
     }
-    val feed = rememberLoad(token) { app.graph.community.threads(token, null, 1).data }
+    val feed = rememberLoad(token, app.moderationRevision) { app.graph.community.threads(token, null, 1).data }
 
     PpScreen {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -214,7 +217,15 @@ fun CommunityScreen() {
                     }
                 }
                 itemsIndexed(groups.items, key = { _, g -> "g-" + g.id }) { i, g ->
-                    GroupCard(g, Modifier.padding(horizontal = 16.dp).staggerIn(i)) { app.nav.open(GroupRoute(g.id)) }
+                    val moderateGroup = if (g.owner.id != currentUserId) {
+                        {
+                            moderationMenu = ModerationTarget(
+                                report = ReportTarget(ReportTargetType.GROUP, g.id, "Grup"),
+                                block = BlockTarget(g.owner.id, g.owner.name),
+                            )
+                        }
+                    } else null
+                    GroupCard(g, Modifier.padding(horizontal = 16.dp).staggerIn(i), onModerate = moderateGroup) { app.nav.open(GroupRoute(g.id)) }
                 }
                 pagedFooter(groups)
             }
@@ -222,12 +233,27 @@ fun CommunityScreen() {
             if (recent.isNotEmpty()) {
                 item(key = "feed-title") { PpSectionHeader("Diskusi terbaru", subtitle = "Dari grup yang bisa kamu baca") }
                 itemsIndexed(recent.take(5), key = { _, t -> "t-" + t.id }) { i, t ->
-                    ThreadCard(t, Modifier.padding(horizontal = 16.dp).staggerIn(i), showGroup = true, onOpen = { app.nav.open(ThreadRoute(t.id)) })
+                    ThreadCard(
+                        t,
+                        Modifier.padding(horizontal = 16.dp).staggerIn(i),
+                        showGroup = true,
+                        onOpen = { app.nav.open(ThreadRoute(t.id)) },
+                        onModerate = {
+                            moderationMenu = ModerationTarget(
+                                report = ReportTarget(ReportTargetType.THREAD, t.id, "Diskusi"),
+                                block = BlockTarget(t.author.id, t.author.name),
+                            )
+                        },
+                    )
                 }
             }
         }
     }
     if (creating) CreateGroupSheet(onDismiss = { creating = false }) { created -> creating = false; groups.reload(); app.nav.open(GroupRoute(created.id)) }
+    ModerationSheets(moderationMenu, onDismissMenu = { moderationMenu = null }) { blockedUserId ->
+        groups.items.removeAll { it.owner.id == blockedUserId }
+        feed.update { list -> list.filterNot { it.author.id == blockedUserId } }
+    }
 }
 
 @Composable
@@ -292,12 +318,14 @@ fun GroupScreen(groupId: String) {
     val session by app.session.session.collectAsState()
     val token = session?.token
     val scope = rememberCoroutineScope()
-    val group = rememberLoad(groupId, token) { app.graph.community.group(token, groupId) }
-    val threads = rememberPaged(groupId, token) { page -> app.graph.community.threads(token, groupId, page).let { it.data to it.meta.totalPages } }
+    val group = rememberLoad(groupId, token, app.moderationRevision) { app.graph.community.group(token, groupId) }
+    val threads = rememberPaged(groupId, token, app.moderationRevision) { page -> app.graph.community.threads(token, groupId, page).let { it.data to it.meta.totalPages } }
     var busy by remember { mutableStateOf(false) }
     var composing by remember { mutableStateOf(false) }
     var showRequests by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
+    val currentUserId = session?.user?.id
 
     PpScreen {
         LoadContent(group, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { g ->
@@ -306,7 +334,22 @@ fun GroupScreen(groupId: String) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "head") {
                     Column {
-                        PpTopBar(onBack = app.nav::back)
+                        PpTopBar(
+                            onBack = app.nav::back,
+                            actions = {
+                                if (g.owner.id != currentUserId) {
+                                    ModerationMenuButton(
+                                        onClick = {
+                                            moderationMenu = ModerationTarget(
+                                                report = ReportTarget(ReportTargetType.GROUP, g.id, "Grup"),
+                                                block = BlockTarget(g.owner.id, g.owner.name),
+                                            )
+                                        },
+                                        contentDescription = "Opsi grup ${g.name}",
+                                    )
+                                }
+                            },
+                        )
                         Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(120.dp).clip(PpShapes.card).background(Pp.colors.hero)) {
                             g.imageUrl?.let { PpRemoteImage(it, null, Modifier.fillMaxSize()) }
                         }
@@ -363,7 +406,18 @@ fun GroupScreen(groupId: String) {
                         item(key = "empty") { PpEmptyState(Lucide.MessagesSquare, "Belum ada diskusi", subtitle = if (member) "Mulai diskusi pertama di grup ini." else "Gabung untuk memulai diskusi.") }
                     }
                     itemsIndexed(threads.items, key = { _, t -> t.id }) { i, t ->
-                        ThreadCard(t, Modifier.padding(horizontal = 16.dp).staggerIn(i), onOpen = { app.nav.open(ThreadRoute(t.id)) }, onDeleted = threads::reload)
+                        ThreadCard(
+                            t,
+                            Modifier.padding(horizontal = 16.dp).staggerIn(i),
+                            onOpen = { app.nav.open(ThreadRoute(t.id)) },
+                            onDeleted = threads::reload,
+                            onModerate = {
+                                moderationMenu = ModerationTarget(
+                                    report = ReportTarget(ReportTargetType.THREAD, t.id, "Diskusi"),
+                                    block = BlockTarget(t.author.id, t.author.name),
+                                )
+                            },
+                        )
                     }
                     pagedFooter(threads)
                 }
@@ -385,6 +439,10 @@ fun GroupScreen(groupId: String) {
                     }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Danger, icon = Lucide.LogOut, loading = busy)
                     PpButton("Batal", { confirmLeave = false }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Ghost)
                 }
+            }
+            ModerationSheets(moderationMenu, onDismissMenu = { moderationMenu = null }) { blockedUserId ->
+                if (blockedUserId == g.owner.id) app.nav.back()
+                else threads.items.removeAll { it.author.id == blockedUserId }
             }
         }
     }
@@ -463,14 +521,29 @@ fun ThreadScreen(threadId: String) {
     val session by app.session.session.collectAsState()
     val token = session?.token
     val scope = rememberCoroutineScope()
-    val thread = rememberLoad(threadId, token) { app.graph.community.thread(token, threadId) }
+    val thread = rememberLoad(threadId, token, app.moderationRevision) { app.graph.community.thread(token, threadId) }
     var reply by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
+    val currentUserId = session?.user?.id
     PpScreen {
         LoadContent(thread, loading = { Column { PpTopBar("Diskusi", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { t ->
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { PpTopBar(t.group?.name ?: "Diskusi", onBack = app.nav::back) }
-                item { ThreadCard(t, Modifier.padding(horizontal = 16.dp), expanded = true, onDeleted = { app.nav.back() }) }
+                item {
+                    ThreadCard(
+                        t,
+                        Modifier.padding(horizontal = 16.dp),
+                        expanded = true,
+                        onDeleted = { app.nav.back() },
+                        onModerate = {
+                            moderationMenu = ModerationTarget(
+                                report = ReportTarget(ReportTargetType.THREAD, t.id, "Diskusi"),
+                                block = BlockTarget(t.author.id, t.author.name),
+                            )
+                        },
+                    )
+                }
                 item { PpSectionHeader("Balasan (${t.replies.size})") }
                 if (t.replies.isEmpty()) item { Text("Belum ada balasan. Jadilah yang pertama.", style = Pp.type.sm, color = Pp.colors.text2, modifier = Modifier.padding(horizontal = 16.dp)) }
                 itemsIndexed(t.replies, key = { _, r -> r.id }) { i, r ->
@@ -480,12 +553,28 @@ fun ThreadScreen(threadId: String) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(r.author.name, style = Pp.type.smStrong, color = Pp.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                 r.author.badge?.takeIf { it != "Siswa" }?.let { PpBadge(it, BadgeTone.Blue) }
+                                Box(Modifier.weight(1f))
+                                if (r.author.id != currentUserId) {
+                                    ModerationMenuButton(
+                                        onClick = {
+                                            moderationMenu = ModerationTarget(
+                                                report = ReportTarget(ReportTargetType.REPLY, r.id, "Balasan"),
+                                                block = BlockTarget(r.author.id, r.author.name),
+                                            )
+                                        },
+                                        contentDescription = "Opsi balasan ${r.author.name}",
+                                    )
+                                }
                             }
                             Text(r.content, style = Pp.type.body, color = Pp.colors.text)
                             Text(formatRelative(r.createdAt, remember { currentEpochMillis() }), style = Pp.type.xs, color = Pp.colors.text3)
                         }
                     }
                 }
+            }
+            ModerationSheets(moderationMenu, onDismissMenu = { moderationMenu = null }) { blockedUserId ->
+                if (blockedUserId == t.author.id) app.nav.back()
+                else thread.update { it.copy(replies = it.replies.filterNot { rep -> rep.author.id == blockedUserId }) }
             }
             PpStickyBar {
                 if (token == null) {
