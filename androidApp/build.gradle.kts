@@ -65,4 +65,12 @@ dependencies {
     implementation(projects.shared)
     implementation(libs.kvault)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.fragment)
+    implementation(libs.firebase.messaging)
+}
+
+// Activate Google Services automatically once PM provides androidApp/google-services.json.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

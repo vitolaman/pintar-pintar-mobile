@@ -87,6 +87,7 @@ import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.sharedCover
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.pintar.feature.account.NotificationBellButton
 import com.getmobilestack.kmp.resources.Res
 import com.getmobilestack.kmp.resources.hero_learning
 import com.getmobilestack.kmp.resources.logo_pintar_white
@@ -116,7 +117,7 @@ fun PortalScreen() {
             return@PpScreen
         }
         Column(Modifier.fillMaxSize()) {
-            PpTopBar("Portal Saya")
+            PpTopBar("Portal Saya", actions = { NotificationBellButton() })
             val learning = rememberLoad(token) { app.graph.account.getLearning(token) }
             var filter by rememberSaveable { mutableIntStateOf(0) }
             LoadContent(learning, loading = { PortalSkeleton() }) { items ->

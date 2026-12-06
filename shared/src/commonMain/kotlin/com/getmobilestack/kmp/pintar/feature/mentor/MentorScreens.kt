@@ -97,6 +97,7 @@ import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.feature.account.GroupLabel
 import com.getmobilestack.kmp.pintar.feature.account.HeroBar
+import com.getmobilestack.kmp.pintar.feature.account.NotificationBellButton
 import com.getmobilestack.kmp.pintar.feature.account.signOut
 
 /* ---------------- Beranda (dashboard) ---------------- */
@@ -110,7 +111,10 @@ fun MentorHomeScreen() {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
                 PpHero {
-                    HeroBar("Ruang Mentor") { PpIconButton(Lucide.MessagesSquare, "Diskusi", { app.nav.switchTab(MentorDiscussionRoute) }, glass = true) }
+                    HeroBar("Ruang Mentor") {
+                        NotificationBellButton(onHero = true)
+                        PpIconButton(Lucide.MessagesSquare, "Diskusi", { app.nav.switchTab(MentorDiscussionRoute) }, glass = true)
+                    }
                     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(profile?.name?.substringBefore(' ')?.let { "Halo, $it 👋" } ?: "Halo 👋", style = Pp.type.sm, color = Color.White.copy(alpha = 0.85f))
                         PpText("Ringkasan mengajarmu", Pp.type.h1, Color.White, heading = true)

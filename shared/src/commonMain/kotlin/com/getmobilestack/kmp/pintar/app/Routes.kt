@@ -50,6 +50,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ApplicationsRoute
 
 /* Account */
+@Serializable data object NotificationsRoute
 @Serializable data object LearningHistoryRoute
 @Serializable data object ProfileEditRoute
 @Serializable data object SettingsRoute

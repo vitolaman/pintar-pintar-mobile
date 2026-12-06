@@ -61,7 +61,6 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
 import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
 import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
-import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
@@ -158,9 +157,7 @@ fun AccountScreen() {
 }
 
 fun signOut(app: AppScope) {
-    app.session.signOut()
-    app.nav.resetTo(PortalRoute)
-    app.message("Kamu sudah keluar")
+    app.signOut()
 }
 
 @Composable

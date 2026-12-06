@@ -14,6 +14,7 @@ import com.getmobilestack.kmp.pintar.jobs.ApiJobsRepository
 import com.getmobilestack.kmp.pintar.learning.ApiAssignmentRepository
 import com.getmobilestack.kmp.pintar.learning.ApiClassWorkspaceRepository
 import com.getmobilestack.kmp.pintar.learning.ApiLearningRepository
+import com.getmobilestack.kmp.pintar.notifications.ApiNotificationRepository
 import com.getmobilestack.kmp.pintar.review.ApiReviewRepository
 import com.getmobilestack.kmp.pintar.shopping.ApiProRepository
 import io.ktor.client.HttpClient
@@ -36,4 +37,5 @@ class AppGraph(val client: HttpClient) {
     val help = ApiHelpRepository(client)
     val community = ApiCommunityRepository(client)
     val profiles = ApiProfileRepository(client)
+    val notifications = ApiNotificationRepository(client)
 }

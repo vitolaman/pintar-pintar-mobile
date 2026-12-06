@@ -40,12 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -86,6 +86,7 @@ import com.getmobilestack.kmp.pintar.feature.discover.discoverGraph
 import com.getmobilestack.kmp.pintar.feature.learning.learningGraph
 import com.getmobilestack.kmp.pintar.feature.merchant.merchantGraph
 import com.getmobilestack.kmp.pintar.feature.mentor.mentorGraph
+import com.getmobilestack.kmp.pintar.notifications.PushTokenController
 import com.getmobilestack.kmp.pintar.ui.createApiClient
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -94,6 +95,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.reflect.KClass
 
 /** Everything a screen needs: repositories, session, navigation and snackbar messages. */
@@ -103,7 +105,10 @@ class AppScope(
     val nav: Navigator,
     private val snackbar: SnackbarHostState,
     private val scope: CoroutineScope,
+    private val pushTokens: PushTokenController,
 ) {
+    private var signingOut = false
+
     /** Shows a short confirmation above the bottom bar. */
     fun message(text: String) = show(SnackbarMessage(text, isError = false))
 
@@ -125,6 +130,163 @@ class AppScope(
         private set
 
     fun notifyModerationChanged() { moderationRevision += 1 }
+
+    /** Unread companion notification count shown on the bell icon across all workspaces. */
+    var unreadNotifications by mutableIntStateOf(0)
+        private set
+
+    fun updateUnreadNotifications(count: Int) {
+        unreadNotifications = count.coerceAtLeast(0)
+    }
+
+    fun decrementUnreadNotifications() {
+        if (unreadNotifications > 0) unreadNotifications -= 1
+    }
+
+    fun refreshUnreadNotifications() {
+        val currentToken = session.token ?: run {
+            unreadNotifications = 0
+            return
+        }
+        scope.launch {
+            runCatching { graph.notifications.unreadCount(currentToken) }
+                .onSuccess { count ->
+                    if (session.token == currentToken) unreadNotifications = count.coerceAtLeast(0)
+                }
+        }
+    }
+
+    fun markNotificationRead(notificationId: String?) {
+        val id = notificationId?.trim()?.takeIf(String::isNotEmpty) ?: return
+        val currentToken = session.token ?: return
+        scope.launch {
+            runCatching { graph.notifications.markRead(currentToken, id) }
+                .onSuccess { refreshUnreadNotifications() }
+        }
+    }
+
+    /** Pending deep-link target waiting for sign-in or profile load to finish. */
+    var pendingDeepLink by mutableStateOf<DeepLinkTarget.InApp?>(null)
+        private set
+
+    private var pendingNotificationId: String? = null
+
+    /**
+     * Routes an incoming App Link, Universal Link, notification tap, or in-app inbox item.
+     * Transactional/excluded URLs are always handed off to the external browser.
+     */
+    fun handleExternalLink(
+        rawTarget: String,
+        notificationId: String? = null,
+        openUrlFallback: ((String) -> Unit)? = null,
+    ) {
+        val cleanNotificationId = notificationId?.trim()?.takeIf(String::isNotEmpty)
+        if (cleanNotificationId != null) {
+            if (session.isSignedIn) {
+                decrementUnreadNotifications()
+                markNotificationRead(cleanNotificationId)
+            } else {
+                pendingNotificationId = cleanNotificationId
+            }
+        }
+
+        when (val target = DeepLinkMapper.resolve(rawTarget)) {
+            DeepLinkTarget.Ignored -> Unit
+            is DeepLinkTarget.OpenInBrowser -> {
+                if (!PlatformPush.openExternalBrowser(target.url)) {
+                    openUrlFallback?.invoke(target.url)
+                }
+            }
+            is DeepLinkTarget.InApp -> {
+                if (target.requiresAuth && !session.isSignedIn) {
+                    pendingDeepLink = target
+                    nav.open(LoginRoute)
+                    message("Masuk untuk membuka halaman ini")
+                } else {
+                    navigateToTarget(target)
+                }
+            }
+        }
+    }
+
+    internal fun consumePendingDeepLinkIfReady(currentDestination: NavDestination?) {
+        if (!session.isSignedIn) return
+        if (currentDestination?.hasRoute(LoginRoute::class) == true ||
+            currentDestination?.hasRoute(RegisterRoute::class) == true ||
+            currentDestination?.hasRoute(OnboardingRoute::class) == true
+        ) {
+            return
+        }
+        pendingNotificationId?.let { id ->
+            pendingNotificationId = null
+            markNotificationRead(id)
+        }
+        val target = pendingDeepLink ?: return
+        if (navigateToTarget(target)) {
+            pendingDeepLink = null
+        }
+    }
+
+    private fun navigateToTarget(target: DeepLinkTarget.InApp): Boolean {
+        if (target.workspace != Workspace.Learner) {
+            val profile = session.profile.value
+            if (profile == null) {
+                pendingDeepLink = target
+                return false
+            }
+            if (!session.switchWorkspace(target.workspace)) {
+                session.switchWorkspace(Workspace.Learner)
+                if (nav.root != PortalRoute) nav.resetTo(PortalRoute)
+                alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
+                return true
+            }
+            val root = rootOf(target.workspace)
+            if (nav.root != root) {
+                nav.resetTo(root)
+                if (target.route != root) {
+                    if (target.isRootTab) nav.switchTab(target.route) else nav.open(target.route)
+                }
+            } else {
+                if (target.isRootTab) nav.switchTab(target.route) else nav.open(target.route)
+            }
+            return true
+        }
+
+        if (session.workspace.value != Workspace.Learner) {
+            session.switchWorkspace(Workspace.Learner)
+        }
+        if (nav.root != PortalRoute) {
+            nav.resetTo(PortalRoute)
+            if (target.route != PortalRoute) {
+                if (target.isRootTab) nav.switchTab(target.route) else nav.open(target.route)
+            }
+        } else {
+            if (target.isRootTab) nav.switchTab(target.route) else nav.open(target.route)
+        }
+        return true
+    }
+
+    /** Unregisters the active push token BEFORE clearing the local JWT, then resets to the learner portal. */
+    fun signOut(showNotice: Boolean = true) {
+        if (signingOut) return
+        signingOut = true
+        val authToken = session.token
+        scope.launch {
+            try {
+                withTimeoutOrNull(2_500L) {
+                    pushTokens.unregisterBeforeSignOut(authToken, AppExternalBridge.pushTokens.value)
+                }
+            } finally {
+                session.signOut()
+                unreadNotifications = 0
+                pendingDeepLink = null
+                pendingNotificationId = null
+                nav.resetTo(PortalRoute)
+                signingOut = false
+                if (showNotice) message("Kamu sudah keluar")
+            }
+        }
+    }
 
     /** Token for calls that need sign-in; opens the login screen and returns null when signed out. */
     fun requireToken(): String? = session.token ?: run { nav.open(LoginRoute); null }
@@ -236,13 +398,24 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
     val session = remember {
         SessionController(sessionStore, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
     }
+    val pushTokenController = remember {
+        PushTokenController(
+            repository = graph.notifications,
+            preferences = preferences,
+            platform = PlatformPush.platform,
+            appId = PlatformPush.appId,
+        )
+    }
     val controller = rememberNavController()
     val navigator = remember(controller) { Navigator(controller) }
     val snackbar = remember { SnackbarHostState() }
-    val uiScope = rememberCoroutineScope()
-    val app = remember(navigator) { AppScope(graph, session, navigator, snackbar, uiScope) }
+    val app = remember(navigator) { AppScope(graph, session, navigator, snackbar, appScope, pushTokenController) }
+    val uriHandler = LocalUriHandler.current
     val theme by session.theme.collectAsState()
     val workspace by session.workspace.collectAsState()
+    val currentSession by session.session.collectAsState()
+    val currentProfile by session.profile.collectAsState()
+    val devicePushToken by AppExternalBridge.pushTokens.collectAsState()
     val hazeState = remember { HazeState() }
 
     PpTheme(theme) {
@@ -273,12 +446,48 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 // signing in pops back to it (and to the saved workspace).
                 LaunchedEffect(session) {
                     session.expired.collect {
+                        app.updateUnreadNotifications(0)
+                        pushTokenController.clearLocalSyncState()
                         if (navigator.root != PortalRoute) navigator.resetTo(PortalRoute)
                         navigator.open(LoginRoute)
                         app.alert(SESSION_EXPIRED_MESSAGE)
                     }
                 }
+                LaunchedEffect(app) {
+                    AppExternalBridge.navigationEvents.collect { event ->
+                        app.handleExternalLink(event.rawTarget, event.notificationId) { url ->
+                            runCatching { uriHandler.openUri(url) }
+                        }
+                    }
+                }
+                LaunchedEffect(currentSession?.token) {
+                    val token = currentSession?.token
+                    if (token == null) {
+                        app.updateUnreadNotifications(0)
+                        pushTokenController.clearLocalSyncState()
+                    } else {
+                        app.refreshUnreadNotifications()
+                        PlatformPush.requestNotificationPermissionIfNeeded()
+                        PlatformPush.refreshToken()
+                    }
+                }
+                LaunchedEffect(currentSession?.token, devicePushToken) {
+                    val authToken = currentSession?.token ?: return@LaunchedEffect
+                    val pushToken = devicePushToken ?: return@LaunchedEffect
+                    runCatching { pushTokenController.sync(authToken, pushToken) }
+                }
+                LaunchedEffect(app) {
+                    AppExternalBridge.refreshSignals.collect {
+                        if (session.isSignedIn) {
+                            app.refreshUnreadNotifications()
+                            PlatformPush.refreshToken()
+                        }
+                    }
+                }
                 val entry by controller.currentBackStackEntryAsState()
+                LaunchedEffect(currentSession?.token, currentProfile, app.pendingDeepLink, entry?.destination) {
+                    app.consumePendingDeepLinkIfReady(entry?.destination)
+                }
                 val tabs = tabsFor(workspace)
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
                 AnimatedVisibility(

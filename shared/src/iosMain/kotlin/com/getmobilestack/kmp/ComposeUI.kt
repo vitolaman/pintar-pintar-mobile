@@ -5,10 +5,31 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.getmobilestack.kmp.pintar.account.AccountSession
 import com.getmobilestack.kmp.pintar.account.SecureSessionStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
+import com.getmobilestack.kmp.pintar.app.AppExternalBridge
 import com.getmobilestack.kmp.pintar.app.PintarRoot
 import com.getmobilestack.kmp.pintar.app.PreferenceStore
 import com.liftric.kvault.KVault
 import platform.Foundation.NSUserDefaults
+
+fun handleIncomingUrl(url: String) {
+    AppExternalBridge.emitNavigation(url)
+}
+
+fun handleNotificationTap(deepLinkPath: String, notificationId: String?) {
+    AppExternalBridge.emitNavigation(deepLinkPath, notificationId)
+}
+
+fun onPushTokenUpdated(token: String?) {
+    AppExternalBridge.updatePushToken(token)
+}
+
+fun onAppForegrounded() {
+    AppExternalBridge.notifyAppForegrounded()
+}
+
+fun onPushReceived() {
+    AppExternalBridge.notifyPushReceived()
+}
 
 fun createRootViewController() =
     ComposeUIViewController {

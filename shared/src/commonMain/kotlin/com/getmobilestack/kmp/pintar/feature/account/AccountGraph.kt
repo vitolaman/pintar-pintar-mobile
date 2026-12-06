@@ -11,6 +11,7 @@ import com.getmobilestack.kmp.pintar.app.LearningHistoryRoute
 import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
 import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.NotificationSettingsRoute
+import com.getmobilestack.kmp.pintar.app.NotificationsRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import com.getmobilestack.kmp.pintar.app.SecuritySettingsRoute
@@ -21,6 +22,7 @@ import com.getmobilestack.kmp.pintar.app.screen
 /** Routes owned by the account feature. */
 fun NavGraphBuilder.accountGraph() {
     screen<AccountRoute> { AccountScreen() }
+    screen<NotificationsRoute> { NotificationsScreen() }
     screen<ProfileEditRoute> { ProfileEditScreen() }
     screen<SettingsRoute> { SettingsScreen() }
     screen<NotificationSettingsRoute> { NotificationSettingsScreen() }

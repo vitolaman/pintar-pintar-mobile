@@ -89,6 +89,7 @@ import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
+import com.getmobilestack.kmp.pintar.feature.account.NotificationBellButton
 
 private val periodLabels = mapOf(7 to "7 Hari", 30 to "30 Hari", 90 to "90 Hari", 365 to "1 Tahun")
 
@@ -125,6 +126,7 @@ fun MerchantDashboardScreen() {
                             Text(storeName.ifBlank { "Tokomu" }, style = Pp.type.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         ready?.let { LevelBadge(it.level.current, onHero = true) }
+                        NotificationBellButton(onHero = true)
                         if (storeId != null) PpIconButton(Lucide.Store, "Lihat toko publik", { app.nav.open(MerchantStoreRoute(storeId)) }, glass = true)
                     }
                     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {

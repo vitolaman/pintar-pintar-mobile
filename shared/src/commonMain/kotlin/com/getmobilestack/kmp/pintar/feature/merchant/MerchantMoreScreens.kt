@@ -139,8 +139,7 @@ fun MerchantMoreScreen() {
                     }
                     PpDivider()
                     PpListRow("Keluar", icon = Lucide.LogOut, tone = BadgeTone.Red, showChevron = false, onClick = {
-                        app.session.signOut()
-                        app.nav.resetTo(PortalRoute)
+                        app.signOut()
                     })
                 }
             }

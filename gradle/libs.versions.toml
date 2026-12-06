@@ -6,6 +6,10 @@ agp = "8.7.3"
 kotlin = "2.0.21"
 coroutines-core = "1.9.0"
 androidx-activityCompose = "1.9.3"
+androidx-core-ktx = "1.13.1"
+androidx-fragment = "1.8.5"
+firebase-messaging = "24.1.0"
+google-services = "4.4.2"
 jetbrains-compose = "1.7.1"
 kotlinx-serialization = "1.7.3"
 napier = "2.7.1"
@@ -42,6 +46,9 @@ coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.re
 
 #UI
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core-ktx" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx-fragment" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 icons-lucide = { module = "com.composables:icons-lucide", version.ref = "icons-lucide" }
@@ -56,3 +63,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "jetbrains-compose" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "google-services" }
