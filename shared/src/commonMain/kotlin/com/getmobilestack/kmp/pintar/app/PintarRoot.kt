@@ -266,6 +266,14 @@ class AppScope(
         return true
     }
 
+    /** Registers the current push token; a failed attempt is retried on the next foreground. */
+    suspend fun syncPushToken() {
+        if (signingOut) return
+        val authToken = session.token ?: return
+        val pushToken = AppExternalBridge.pushTokens.value ?: return
+        runCatching { pushTokens.sync(authToken, pushToken) }
+    }
+
     /** Unregisters the active push token BEFORE clearing the local JWT, then resets to the learner portal. */
     fun signOut(showNotice: Boolean = true) {
         if (signingOut) return
@@ -472,15 +480,15 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     }
                 }
                 LaunchedEffect(currentSession?.token, devicePushToken) {
-                    val authToken = currentSession?.token ?: return@LaunchedEffect
-                    val pushToken = devicePushToken ?: return@LaunchedEffect
-                    runCatching { pushTokenController.sync(authToken, pushToken) }
+                    app.syncPushToken()
                 }
                 LaunchedEffect(app) {
                     AppExternalBridge.refreshSignals.collect {
                         if (session.isSignedIn) {
                             app.refreshUnreadNotifications()
                             PlatformPush.refreshToken()
+                            // An unchanged token emits nothing, so a registration that failed earlier is retried here.
+                            launch { app.syncPushToken() }
                         }
                     }
                 }

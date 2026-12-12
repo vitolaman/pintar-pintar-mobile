@@ -19,6 +19,7 @@ class PushTokenControllerTest {
 
     private class FakeNotificationRepository(
         var failUnregister: Boolean = false,
+        var failRegister: Boolean = false,
     ) : NotificationRepository {
         val registered = mutableListOf<Pair<String, PushTokenRegistration>>()
         val unregistered = mutableListOf<Pair<String, String>>()
@@ -28,6 +29,7 @@ class PushTokenControllerTest {
         override suspend fun markRead(token: String, notificationId: String) = true
         override suspend fun markAllRead(token: String) = 0
         override suspend fun registerPushToken(token: String, request: PushTokenRegistration): RegisteredPushToken {
+            if (failRegister) error("offline")
             registered += token to request
             return RegisteredPushToken("id-1", request.platform.wireValue, "2026-12-06T07:00:00.000Z")
         }
@@ -61,6 +63,23 @@ class PushTokenControllerTest {
         assertEquals("jwt-user-b", repo.registered[1].first)
         assertEquals("fcm:token-2", repo.registered[2].second.token)
         assertEquals("fcm:token-2", prefs.values[PushTokenController.KEY_LAST_REGISTERED_TOKEN])
+    }
+
+    @Test
+    fun `registers the same token again after a failed attempt`() = runBlocking {
+        val repo = FakeNotificationRepository(failRegister = true)
+        val controller = PushTokenController(
+            repository = repo,
+            preferences = MemoryPreferences(),
+            platform = PushPlatform.Android,
+            appId = "id.pintarpintar.app",
+        )
+
+        assertTrue(runCatching { controller.sync("jwt-user-a", "fcm:token-1") }.isFailure)
+        repo.failRegister = false
+
+        assertTrue(controller.sync("jwt-user-a", "fcm:token-1"))
+        assertEquals(1, repo.registered.size)
     }
 
     @Test
