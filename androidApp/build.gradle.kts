@@ -7,14 +7,11 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// Override with -PpintarApplicationId=<id> to build for another app registered in google-services.json.
-val pintarApplicationId = providers.gradleProperty("pintarApplicationId").getOrElse("id.pintarpintar.companion.dev")
-
 android {
     namespace = "com.getmobilestack.kmp.android"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
-        applicationId = pintarApplicationId
+        applicationId = "id.pintarpintar.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
@@ -73,13 +70,7 @@ dependencies {
     implementation(libs.firebase.messaging)
 }
 
-// The Google Services plugin fails the build when its config does not list this application ID,
-// so push stays off, with a warning, until the ID is registered in Firebase.
-val googleServicesConfig = file("google-services.json")
-if (googleServicesConfig.exists()) {
-    if (googleServicesConfig.readText().contains("\"$pintarApplicationId\"")) {
-        apply(plugin = "com.google.gms.google-services")
-    } else {
-        logger.warn("Firebase push is off: google-services.json does not list $pintarApplicationId.")
-    }
+// google-services.json is gitignored, so builds without it still work with push turned off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

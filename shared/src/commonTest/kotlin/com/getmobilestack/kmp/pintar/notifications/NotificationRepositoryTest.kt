@@ -115,7 +115,7 @@ class NotificationRepositoryTest {
                 "/api/v1/profile/push-tokens" -> {
                     assertEquals(HttpMethod.Post, request.method)
                     assertEquals(
-                        """{"token":"$fcmToken","platform":"android","device_id":"dev-01","app_id":"id.pintarpintar.companion.dev"}""",
+                        """{"token":"$fcmToken","platform":"android","device_id":"dev-01","app_id":"id.pintarpintar.app"}""",
                         (request.body as TextContent).text,
                     )
                     respond("""{"data":{"id":"pt-1","platform":"android","updated_at":"2026-12-06T07:00:00.000Z"},"responseMessage":"ok"}""")
@@ -136,7 +136,7 @@ class NotificationRepositoryTest {
                     token = fcmToken,
                     platform = PushPlatform.Android,
                     deviceId = "dev-01",
-                    appId = "id.pintarpintar.companion.dev",
+                    appId = "id.pintarpintar.app",
                 ),
             )
             assertEquals(RegisteredPushToken("pt-1", "android", "2026-12-06T07:00:00.000Z"), registered)

@@ -33,8 +33,8 @@ To run the Android unit tests, install a JDK and Android SDK, configure
 Copy `.env.example` to `.env` to configure `API_BASE_URL` (or supply it as an
 environment variable). The value is embedded at build time for Android and iOS;
 rebuild after changing it. It must be an HTTPS origin. Do not put secrets in it.
-The Android app build requires a Firebase `androidApp/google-services.json`
-registered for `id.pintarpintar.dev`. Debug builds use the Android SDK's default
+Android push needs a Firebase `androidApp/google-services.json` registered for
+`id.pintarpintar.app`; builds without it work with push turned off. Debug builds use the Android SDK's default
 debug keystore; release signing still needs to be configured. The iOS project
 retains its existing Firebase setup.
 

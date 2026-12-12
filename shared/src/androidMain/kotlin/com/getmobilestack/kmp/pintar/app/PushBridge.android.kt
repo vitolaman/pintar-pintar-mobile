@@ -6,7 +6,7 @@ import com.getmobilestack.kmp.pintar.notifications.PushPlatform
  * Hooks populated by `androidApp` so `shared` stays independent of Firebase Messaging and Activity APIs.
  */
 object AndroidPushHooks {
-    var appIdProvider: () -> String = { "id.pintarpintar.companion.dev" }
+    var appIdProvider: () -> String = { "id.pintarpintar.app" }
     var tokenRefresher: () -> Unit = {}
     var permissionRequester: () -> Unit = {}
     var browserOpener: (String) -> Boolean = { false }

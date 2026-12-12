@@ -48,7 +48,7 @@ class PushTokenControllerTest {
             repository = repo,
             preferences = prefs,
             platform = PushPlatform.Android,
-            appId = "id.pintarpintar.companion.dev",
+            appId = "id.pintarpintar.app",
             idGenerator = { "stable-device-1" },
         )
 
@@ -59,7 +59,7 @@ class PushTokenControllerTest {
 
         assertEquals(3, repo.registered.size)
         assertEquals("stable-device-1", repo.registered[0].second.deviceId)
-        assertEquals("id.pintarpintar.companion.dev", repo.registered[0].second.appId)
+        assertEquals("id.pintarpintar.app", repo.registered[0].second.appId)
         assertEquals("jwt-user-b", repo.registered[1].first)
         assertEquals("fcm:token-2", repo.registered[2].second.token)
         assertEquals("fcm:token-2", prefs.values[PushTokenController.KEY_LAST_REGISTERED_TOKEN])
