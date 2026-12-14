@@ -61,6 +61,52 @@ class AccountRepositoryTest {
         } finally { client.close() }
     }
 
+    private val sessionBody = """{"data":{"token":"token-123","user":{"id":"1","name":"User","email":"user@example.com"}}}"""
+
+    @Test
+    fun `google sign in sends the id token and keeps the backend code of a conflict`() = runBlocking {
+        var conflict = false
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/api/v1/auth/google", request.url.encodedPath)
+            assertEquals("""{"id_token":"google-token"}""", (request.body as TextContent).text)
+            assertNull(request.headers[HttpHeaders.Authorization])
+            if (conflict) respond("""{"responseMessage":"exists","details":{"code":"PASSWORD_ACCOUNT_EXISTS"}}""", HttpStatusCode.Conflict)
+            else respond(sessionBody)
+        })
+        try {
+            val repository = ApiAccountRepository(client)
+            assertEquals("token-123", repository.signInWithGoogle("google-token").token)
+            conflict = true
+            val error = assertFailsWith<AccountApiException> { repository.signInWithGoogle("google-token") }
+            assertEquals(409, error.statusCode)
+            assertEquals(PASSWORD_ACCOUNT_EXISTS, error.code)
+        } finally { client.close() }
+    }
+
+    @Test
+    fun `linking google sends the password once and signs in directly when already linked`() = runBlocking {
+        val paths = mutableListOf<String>()
+        var linkAnswer = HttpStatusCode.OK to sessionBody
+        val client = HttpClient(MockEngine { request ->
+            paths += request.url.encodedPath.substringAfter("/auth/")
+            if (request.url.encodedPath.endsWith("/link")) {
+                assertEquals("""{"id_token":"google-token","password":"secret 1"}""", (request.body as TextContent).text)
+                respond(linkAnswer.second, linkAnswer.first)
+            } else respond(sessionBody)
+        })
+        try {
+            val repository = ApiAccountRepository(client)
+            assertEquals("token-123", repository.linkGoogle("google-token", "secret 1").token)
+            linkAnswer = HttpStatusCode.Conflict to """{"responseMessage":"linked","details":{"code":"GOOGLE_ALREADY_LINKED"}}"""
+            assertEquals("token-123", repository.linkGoogle("google-token", "secret 1").token)
+            assertEquals(listOf("google/link", "google/link", "google"), paths)
+
+            linkAnswer = HttpStatusCode.Forbidden to """{"responseMessage":"Invalid email or password","details":null}"""
+            val wrongPassword = assertFailsWith<AccountApiException> { repository.linkGoogle("google-token", "secret 1") }
+            assertNull(wrongPassword.code)
+        } finally { client.close() }
+    }
+
     @Test
     fun `learning returns owned items with optional history fields`() = runBlocking {
         val client = HttpClient(MockEngine { request ->

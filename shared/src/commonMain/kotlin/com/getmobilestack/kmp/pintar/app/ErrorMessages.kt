@@ -1,6 +1,8 @@
 package com.getmobilestack.kmp.pintar.app
 
 import com.getmobilestack.kmp.pintar.account.AccountApiException
+import com.getmobilestack.kmp.pintar.account.GOOGLE_ACCOUNT_LINKED_ELSEWHERE
+import com.getmobilestack.kmp.pintar.account.GOOGLE_TOKEN_REJECTED
 import com.getmobilestack.kmp.pintar.account.ReplacementSessionException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.io.IOException
@@ -144,10 +146,50 @@ fun signInErrorMessage(error: Throwable): String = userMessageFor(
         401 to "Email atau kata sandi salah. Periksa lagi lalu coba masuk.",
         403 to "Email atau kata sandi salah. Periksa lagi lalu coba masuk.",
         // The backend limits sign-in per address and per account (10 failures for one email within 15 minutes).
-        429 to "Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.",
+        429 to TOO_MANY_SIGN_INS,
     ),
     "Gagal masuk. Coba lagi.",
 )
+
+private const val TOO_MANY_SIGN_INS = "Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi."
+private const val GOOGLE_UNAVAILABLE_MESSAGE = "Masuk dengan Google sedang tidak tersedia. Gunakan email dan kata sandi."
+private const val GOOGLE_FAILED_MESSAGE = "Masuk dengan Google gagal. Coba lagi."
+private const val GOOGLE_EMAIL_LINKED_ELSEWHERE_MESSAGE =
+    "Email ini sudah terhubung dengan akun Google lain. Masuk dengan akun Google tersebut, atau dengan email dan kata sandi."
+const val GOOGLE_SESSION_ENDED_MESSAGE = "Sesi Google kamu sudah berakhir. Masuk dengan Google lagi."
+
+fun googleSignInErrorMessage(error: Throwable): String = when (error) {
+    is GoogleSignInUnavailableException -> GOOGLE_UNAVAILABLE_MESSAGE
+    else -> userMessageFor(
+        error,
+        mapOf(
+            400 to GOOGLE_FAILED_MESSAGE,
+            403 to "Akun Google kamu tidak dapat diverifikasi. Coba lagi, atau masuk dengan email dan kata sandi.",
+            409 to GOOGLE_EMAIL_LINKED_ELSEWHERE_MESSAGE,
+            429 to TOO_MANY_SIGN_INS,
+            503 to GOOGLE_UNAVAILABLE_MESSAGE,
+        ),
+        GOOGLE_FAILED_MESSAGE,
+    )
+}
+
+/** Failures of linking Google to a password account. A 403 is a wrong password unless the token was rejected. */
+fun googleLinkErrorMessage(error: Throwable): String = when ((error as? AccountApiException)?.code) {
+    GOOGLE_TOKEN_REJECTED -> GOOGLE_SESSION_ENDED_MESSAGE
+    GOOGLE_ACCOUNT_LINKED_ELSEWHERE -> "Akun Google ini sudah terhubung dengan akun lain. Batalkan, lalu masuk dengan Google."
+    else -> userMessageFor(
+        error,
+        mapOf(
+            400 to "Masukkan kata sandi kamu.",
+            403 to "Kata sandi salah. Periksa lagi lalu coba lagi.",
+            404 to "Akun dengan email ini tidak ditemukan. Batalkan, lalu masuk dengan Google lagi.",
+            409 to GOOGLE_EMAIL_LINKED_ELSEWHERE_MESSAGE,
+            429 to TOO_MANY_SIGN_INS,
+            503 to GOOGLE_UNAVAILABLE_MESSAGE,
+        ),
+        "Google gagal dihubungkan. Coba lagi.",
+    )
+}
 
 const val SIGN_UP_PASSWORD_MESSAGE = "Kata sandi minimal 8 karakter dan berisi minimal satu angka."
 

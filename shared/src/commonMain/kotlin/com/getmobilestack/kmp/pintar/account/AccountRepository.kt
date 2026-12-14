@@ -18,9 +18,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 import com.getmobilestack.kmp.pintar.config.ApiConfig
 
 @Serializable
@@ -69,16 +69,29 @@ data class LearningItem(
 @Serializable data class ProfileUpdate(val name: String, val phone: String?, val headline: String?, val bio: String?, @SerialName("avatar_asset_id") val avatarAssetId: String?)
 @Serializable private data class SignInRequest(val email: String, val password: String)
 @Serializable private data class SignUpRequest(val name: String, val email: String, val password: String)
+@Serializable private data class GoogleSignInRequest(@SerialName("id_token") val idToken: String)
+@Serializable private data class GoogleLinkRequest(@SerialName("id_token") val idToken: String, val password: String)
 @Serializable private data class ResetRequest(val email: String)
 @Serializable private data class AuthResponse(val data: AccountSession)
 @Serializable private data class ProfileResponse(val data: AccountProfile)
 @Serializable private data class LearningResponse(val data: List<LearningItem>)
 
-open class AccountApiException(val statusCode: Int, message: String) : Exception(message)
+/** [code] is the backend's `details.code`, when an endpoint uses one to tell equal statuses apart. */
+open class AccountApiException(val statusCode: Int, message: String, val code: String? = null) : Exception(message)
+
+/** The Google email belongs to a password account that is not linked to Google yet. */
+const val PASSWORD_ACCOUNT_EXISTS = "PASSWORD_ACCOUNT_EXISTS"
+const val GOOGLE_TOKEN_REJECTED = "GOOGLE_TOKEN_REJECTED"
+const val GOOGLE_ACCOUNT_LINKED_ELSEWHERE = "GOOGLE_ACCOUNT_LINKED_ELSEWHERE"
+private const val GOOGLE_ALREADY_LINKED = "GOOGLE_ALREADY_LINKED"
 
 interface AccountRepository {
     suspend fun signIn(email: String, password: String): AccountSession
     suspend fun signUp(name: String, email: String, password: String): AccountSession
+    /** Signs in, or signs up, with a Firebase ID token from a Google sign-in. */
+    suspend fun signInWithGoogle(idToken: String): AccountSession
+    /** Links Google to the password account with the same email and signs in. */
+    suspend fun linkGoogle(idToken: String, password: String): AccountSession
     suspend fun requestPasswordReset(email: String)
     suspend fun getProfile(token: String): AccountProfile
     suspend fun updateProfile(token: String, update: ProfileUpdate): AccountProfile
@@ -105,6 +118,21 @@ class ApiAccountRepository(
         return json.decodeFromString<AuthResponse>(client.post(url("auth/sign-up")) {
             contentType(ContentType.Application.Json); setBody(body)
         }.checkedBody()).data.requireToken()
+    }
+
+    override suspend fun signInWithGoogle(idToken: String): AccountSession =
+        json.decodeFromString<AuthResponse>(client.post(url("auth/google")) {
+            contentType(ContentType.Application.Json); setBody(json.encodeToString(GoogleSignInRequest(idToken)))
+        }.checkedBody()).data.requireToken()
+
+    override suspend fun linkGoogle(idToken: String, password: String): AccountSession = try {
+        json.decodeFromString<AuthResponse>(client.post(url("auth/google/link")) {
+            contentType(ContentType.Application.Json); setBody(json.encodeToString(GoogleLinkRequest(idToken, password)))
+        }.checkedBody()).data.requireToken()
+    } catch (error: AccountApiException) {
+        // Linked meanwhile on another device: Google now signs in directly.
+        if (error.code != GOOGLE_ALREADY_LINKED) throw error
+        signInWithGoogle(idToken)
     }
 
     override suspend fun requestPasswordReset(email: String) {
@@ -141,14 +169,15 @@ class ApiAccountRepository(
     private suspend fun HttpResponse.checkedBody(): String {
         val body = bodyAsText()
         if (!status.isSuccess()) {
-            val message = try {
-                when (val value = json.parseToJsonElement(body).jsonObject["responseMessage"]) {
-                    is JsonPrimitive -> value.contentOrNull
-                    is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ").ifBlank { null }
-                    else -> null
-                }
-            } catch (_: Exception) { null }
-            throw AccountApiException(status.value, message ?: "Permintaan gagal. Silakan coba lagi.")
+            // A proxy can answer with HTML instead of the backend's JSON.
+            val answer = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            val message = when (val value = answer?.get("responseMessage")) {
+                is JsonPrimitive -> value.contentOrNull
+                is JsonArray -> value.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ").ifBlank { null }
+                else -> null
+            }
+            val code = ((answer?.get("details") as? JsonObject)?.get("code") as? JsonPrimitive)?.contentOrNull
+            throw AccountApiException(status.value, message ?: "Permintaan gagal. Silakan coba lagi.", code)
         }
         return body
     }

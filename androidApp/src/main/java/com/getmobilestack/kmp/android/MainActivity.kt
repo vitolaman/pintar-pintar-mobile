@@ -16,6 +16,7 @@ import com.getmobilestack.kmp.pintar.account.SecureSessionStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
 import com.getmobilestack.kmp.pintar.app.AndroidPushHooks
 import com.getmobilestack.kmp.pintar.app.AppExternalBridge
+import com.getmobilestack.kmp.pintar.app.GoogleSignIn
 import com.getmobilestack.kmp.pintar.app.PintarRoot
 import com.getmobilestack.kmp.pintar.app.PreferenceStore
 import com.liftric.kvault.KVault
@@ -52,6 +53,11 @@ class MainActivity : ComponentActivity() {
             requestNotificationPermissionIfNeeded(prefs)
         }
 
+        GoogleAccountChooser.create(this)?.let { chooser ->
+            GoogleSignIn.chooseAccount = chooser::chooseAccount
+            GoogleSignIn.forgetAccount = chooser::forgetAccount
+        }
+
         if (savedInstanceState == null) {
             handleExternalIntent(intent)
         }
@@ -72,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         AndroidPushHooks.permissionRequester = {}
+        GoogleSignIn.chooseAccount = null
+        GoogleSignIn.forgetAccount = {}
         super.onDestroy()
     }
 

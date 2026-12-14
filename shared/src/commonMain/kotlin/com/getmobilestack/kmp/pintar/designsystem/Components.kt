@@ -115,6 +115,7 @@ fun PpButton(
     loading: Boolean = false,
     small: Boolean = false,
     contentDescription: String? = null,
+    iconTint: Color? = null,
 ) {
     val c = Pp.colors
     val shape = PpShapes.button
@@ -144,7 +145,7 @@ fun PpButton(
         if (loading) {
             CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
         } else {
-            icon?.let { Icon(it, null, tint = fg, modifier = Modifier.size(if (small) 16.dp else 18.dp)) }
+            icon?.let { Icon(it, null, tint = iconTint ?: fg, modifier = Modifier.size(if (small) 16.dp else 18.dp)) }
             text?.let { Text(it, style = if (small) Pp.type.smStrong else Pp.type.button, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             trailingIcon?.let { Icon(it, null, tint = fg, modifier = Modifier.size(18.dp)) }
         }

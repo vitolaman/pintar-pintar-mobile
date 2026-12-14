@@ -8,7 +8,10 @@ coroutines-core = "1.9.0"
 androidx-activityCompose = "1.9.3"
 androidx-core-ktx = "1.13.1"
 androidx-fragment = "1.8.5"
+firebase-auth = "23.1.0"
 firebase-messaging = "24.1.0"
+androidx-credentials = "1.5.0"
+googleid = "1.1.1"
 google-services = "4.4.2"
 jetbrains-compose = "1.7.1"
 kotlinx-serialization = "1.7.3"
@@ -48,7 +51,11 @@ coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.re
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core-ktx" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "androidx-fragment" }
+firebase-auth = { module = "com.google.firebase:firebase-auth", version.ref = "firebase-auth" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
+androidx-credentials-playServices = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 icons-lucide = { module = "com.composables:icons-lucide", version.ref = "icons-lucide" }

@@ -65,6 +65,27 @@ class ErrorMessagesTest {
         assertEquals(ORDER_CANCEL_MESSAGE, orderCancelErrorMessage(api(400, "Only an unpaid order can be cancelled")))
     }
 
+    @Test fun `google sign-in failures use the web's sentences`() {
+        val unavailable = "Masuk dengan Google sedang tidak tersedia. Gunakan email dan kata sandi."
+        val linkedElsewhere = "Email ini sudah terhubung dengan akun Google lain. Masuk dengan akun Google tersebut, atau dengan email dan kata sandi."
+        assertEquals("Akun Google kamu tidak dapat diverifikasi. Coba lagi, atau masuk dengan email dan kata sandi.", googleSignInErrorMessage(AccountApiException(403, "Google sign-in failed", "GOOGLE_TOKEN_REJECTED")))
+        assertEquals(linkedElsewhere, googleSignInErrorMessage(api(409, "conflict")))
+        assertEquals("Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.", googleSignInErrorMessage(api(429)))
+        assertEquals(unavailable, googleSignInErrorMessage(api(503, "Google sign-in is not available")))
+        assertEquals(unavailable, googleSignInErrorMessage(GoogleSignInUnavailableException()))
+        assertEquals(NETWORK_MESSAGE, googleSignInErrorMessage(IOException("timeout")))
+        assertEquals("Masuk dengan Google gagal. Coba lagi.", googleSignInErrorMessage(RuntimeException("[28444] Developer console is not set up correctly")))
+    }
+
+    @Test fun `google link failures tell a wrong password from a rejected token`() {
+        assertEquals("Kata sandi salah. Periksa lagi lalu coba lagi.", googleLinkErrorMessage(api(403, "Invalid email or password")))
+        assertEquals(GOOGLE_SESSION_ENDED_MESSAGE, googleLinkErrorMessage(AccountApiException(403, "Google sign-in failed", "GOOGLE_TOKEN_REJECTED")))
+        assertEquals("Akun Google ini sudah terhubung dengan akun lain. Batalkan, lalu masuk dengan Google.", googleLinkErrorMessage(AccountApiException(409, "linked", "GOOGLE_ACCOUNT_LINKED_ELSEWHERE")))
+        assertEquals("Akun dengan email ini tidak ditemukan. Batalkan, lalu masuk dengan Google lagi.", googleLinkErrorMessage(api(404)))
+        assertEquals("Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.", googleLinkErrorMessage(api(429)))
+        assertEquals(NETWORK_MESSAGE, googleLinkErrorMessage(IOException("timeout")))
+    }
+
     @Test fun `role-missing 404 only inside the matching workspace`() {
         assertEquals(Workspace.Merchant, missingRole(api(404, "Merchant not found"), Workspace.Merchant))
         assertEquals(Workspace.Mentor, missingRole(api(404, "Mentor profile not found"), Workspace.Mentor))

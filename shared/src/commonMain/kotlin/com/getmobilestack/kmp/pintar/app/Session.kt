@@ -7,6 +7,7 @@ import com.getmobilestack.kmp.pintar.account.AccountUser
 import com.getmobilestack.kmp.pintar.account.SessionStore
 import com.getmobilestack.kmp.pintar.designsystem.ThemeMode
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -58,9 +59,9 @@ class SessionController(
         if (_session.value != null) refreshProfile()
     }
 
-    fun refreshProfile() {
-        val current = token ?: return
-        scope.launch {
+    fun refreshProfile(): Job? {
+        val current = token ?: return null
+        return scope.launch {
             runCatching { account.getProfile(current) }
                 .onSuccess { profile ->
                     _profile.value = profile
@@ -73,17 +74,29 @@ class SessionController(
     }
 
     suspend fun signIn(email: String, password: String) {
-        val session = account.signIn(email.trim(), password)
-        store.save(session)
-        _session.value = session
-        refreshProfile()
+        start(account.signIn(email.trim(), password))
     }
 
     suspend fun signUp(name: String, email: String, password: String) {
-        val session = account.signUp(name.trim(), email.trim(), password)
-        store.save(session)
-        _session.value = session
-        refreshProfile()
+        start(account.signUp(name.trim(), email.trim(), password))
+    }
+
+    /** Signs in with Google; returns true when the account still has to go through onboarding. */
+    suspend fun signInWithGoogle(idToken: String): Boolean = startAndCheckOnboarding(account.signInWithGoogle(idToken))
+
+    /** Links Google to the password account and signs in; returns like [signInWithGoogle]. */
+    suspend fun linkGoogle(idToken: String, password: String): Boolean =
+        startAndCheckOnboarding(account.linkGoogle(idToken, password))
+
+    private fun start(session: AccountSession): Job? {
+        replaceSession(session)
+        return refreshProfile()
+    }
+
+    // A profile that could not be loaded does not hold up the sign-in, so it counts as onboarded.
+    private suspend fun startAndCheckOnboarding(session: AccountSession): Boolean {
+        start(session)?.join()
+        return _profile.value?.let { it.onboarding.completedAt == null } ?: false
     }
 
     fun replaceSession(session: AccountSession) {

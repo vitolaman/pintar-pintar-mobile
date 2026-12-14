@@ -286,6 +286,7 @@ class AppScope(
                 }
             } finally {
                 session.signOut()
+                scope.launch { runCatching { GoogleSignIn.forgetAccount() } }
                 unreadNotifications = 0
                 pendingDeepLink = null
                 pendingNotificationId = null

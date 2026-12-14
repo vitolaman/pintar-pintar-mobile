@@ -58,6 +58,7 @@ import com.composables.icons.lucide.Mail
 import com.composables.icons.lucide.MailCheck
 import com.composables.icons.lucide.User
 import com.getmobilestack.kmp.pintar.app.ForgotPasswordRoute
+import com.getmobilestack.kmp.pintar.app.GoogleSignIn
 import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
@@ -121,7 +122,7 @@ private fun AuthLayout(title: String, subtitle: String, showBack: Boolean = true
 }
 
 @Composable
-private fun FormError(message: String?) {
+internal fun FormError(message: String?) {
     if (message == null) return
     val (bg, fg) = toneColors(com.getmobilestack.kmp.pintar.designsystem.BadgeTone.Red)
     Row(
@@ -167,8 +168,10 @@ fun LoginScreen() {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
+    val google = rememberGoogleSignIn { error = it }
 
     fun submit() {
+        if (busy || google.busy) return
         emailError = if (!emailPattern.matches(email.trim())) "Masukkan email yang valid." else null
         if (emailError != null || password.isEmpty()) { if (password.isEmpty()) error = "Masukkan kata sandi."; return }
         busy = true; error = null
@@ -202,9 +205,11 @@ fun LoginScreen() {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Text("Lupa kata sandi?", style = Pp.type.smStrong, color = Pp.colors.primary, modifier = Modifier.pressable({ app.nav.open(ForgotPasswordRoute) }, label = "Lupa kata sandi").padding(4.dp))
         }
-        PpButton("Masuk", ::submit, Modifier.fillMaxWidth(), loading = busy)
+        PpButton("Masuk", ::submit, Modifier.fillMaxWidth(), loading = busy, enabled = !google.busy)
+        if (GoogleSignIn.chooseAccount != null) GoogleSignInButton("Masuk dengan Google", google, enabled = !busy)
         LegalLinksNotice("Dengan masuk, kamu menyetujui")
     }
+    GoogleLinkSheet(google)
 }
 
 /* ---------------- Register ---------------- */
@@ -223,8 +228,10 @@ fun RegisterScreen() {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var fieldErrors by remember { mutableStateOf(mapOf<String, String>()) }
+    val google = rememberGoogleSignIn { error = it }
 
     fun submit() {
+        if (busy || google.busy) return
         fieldErrors = buildMap {
             if (name.trim().length < 2) put("name", "Masukkan nama lengkap.")
             if (!emailPattern.matches(email.trim())) put("email", "Masukkan email yang valid.")
@@ -280,8 +287,14 @@ fun RegisterScreen() {
                 Text(it, style = Pp.type.xs, color = Pp.colors.danger, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
-        PpButton("Daftar", ::submit, Modifier.fillMaxWidth(), loading = busy)
+        PpButton("Daftar", ::submit, Modifier.fillMaxWidth(), loading = busy, enabled = !google.busy)
+        if (GoogleSignIn.chooseAccount != null) {
+            GoogleSignInButton("Daftar dengan Google", google, enabled = !busy)
+            // Continuing with Google is the consent, as on the web; the checkbox above is for the form only.
+            LegalLinksNotice("Dengan mendaftar lewat Google, kamu menyetujui")
+        }
     }
+    GoogleLinkSheet(google)
 }
 
 /* ---------------- Forgot password ---------------- */
@@ -303,7 +316,7 @@ fun ForgotPasswordScreen() {
                     Box(Modifier.size(72.dp).clip(RoundedCornerShape(24.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(Lucide.MailCheck, null, tint = fg, modifier = Modifier.size(32.dp)) }
                     PpText("Cek email kamu", Pp.type.h3, heading = true)
                     Text("Jika ${email.trim()} terdaftar, tautan reset sudah dikirim. Buka tautan itu untuk membuat kata sandi baru.", style = Pp.type.sm, color = Pp.colors.text2, textAlign = TextAlign.Center)
-                    PpButton("Kembali ke Masuk", { app.nav.back() }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Soft)
+                    PpButton(if (app.session.isSignedIn) "Kembali" else "Kembali ke Masuk", { app.nav.back() }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Soft)
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

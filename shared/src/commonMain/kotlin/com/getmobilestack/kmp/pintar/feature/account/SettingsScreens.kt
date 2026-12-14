@@ -54,6 +54,7 @@ import com.composables.icons.lucide.UserX
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.app.BlockedUsersRoute
 import com.getmobilestack.kmp.pintar.app.DeleteAccountRoute
+import com.getmobilestack.kmp.pintar.app.ForgotPasswordRoute
 import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
@@ -238,6 +239,8 @@ fun SecuritySettingsScreen() {
                         app.message("Kata sandi diperbarui")
                     }
                 }, Modifier.fillMaxWidth(), enabled = canChange, loading = submit.busy)
+                Text("Daftar lewat Google dan belum punya kata sandi?", style = Pp.type.sm, color = Pp.colors.text2)
+                PpButton("Buat Kata Sandi lewat Email", { app.nav.open(ForgotPasswordRoute) }, Modifier.fillMaxWidth(), variant = PpButtonVariant.Soft, enabled = !submit.busy)
             }
         }
         PpCard(Modifier.fillMaxWidth()) {
