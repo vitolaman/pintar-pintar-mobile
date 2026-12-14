@@ -16,7 +16,8 @@ import com.google.firebase.messaging.FirebaseMessaging
  * loop-free external browser handoff. Safe when `google-services.json` is not bundled yet.
  */
 object PushRuntime {
-    const val CHANNEL_ID = "pintar_updates"
+    const val CHANNEL_ID = "pintar_alerts"
+    private const val BANNERLESS_CHANNEL_ID = "pintar_updates"
     const val EXTRA_DEEP_LINK_PATH = "deep_link_path"
     const val EXTRA_NOTIFICATION_ID = "notification_id"
 
@@ -35,12 +36,16 @@ object PushRuntime {
     fun ensureNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        // Android never lets an app raise an existing channel's importance, so the earlier channel is replaced.
+        manager.deleteNotificationChannel(BANNERLESS_CHANNEL_ID)
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Notifikasi Pintar Pintar",
-            NotificationManager.IMPORTANCE_DEFAULT,
+            // High importance is what shows the banner at the top of the screen.
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply {
+            enableVibration(true)
             description = "Pemberitahuan sertifikat, jadwal sesi, nilai tugas, dan lamaran."
         }
         manager.createNotificationChannel(channel)
