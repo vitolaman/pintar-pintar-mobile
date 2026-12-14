@@ -65,7 +65,8 @@ fun Modifier.ppShadow(shape: Shape, colors: PpColors, elevation: Dp = 14.dp): Mo
 @Composable
 fun Modifier.pressable(
     onClick: (() -> Unit)?,
-    role: Role = Role.Button,
+    // Nullable like `clickable`'s: with a plain Role, Kotlin/Native 2.0.21 generates invalid code and iOS does not link.
+    role: Role? = Role.Button,
     label: String? = null,
     enabled: Boolean = true,
 ): Modifier {
