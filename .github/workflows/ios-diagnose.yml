@@ -1,0 +1,53 @@
+name: iOS link diagnosis
+
+# Temporary: finds which condition breaks the Kotlin/Native link. Removed once the cause is known.
+on:
+  push:
+    branches: [ci/ios-build]
+    paths: ['.github/workflows/ios-diagnose.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  link:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: xcode-16-debug, os: macos-15, xcode: '16.4', task: linkDebugFrameworkIosSimulatorArm64, patch: false }
+          - { name: xcode-26-release, os: macos-26, xcode: '26.2', task: linkReleaseFrameworkIosSimulatorArm64, patch: false }
+          - { name: xcode-26-debug-frame, os: macos-26, xcode: '26.2', task: linkDebugFrameworkIosSimulatorArm64, patch: true }
+    env:
+      API_BASE_URL: https://api-dev.pintarpintar.id
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Replace the empty cValue frame
+        if: matrix.patch
+        run: |
+          file=shared/src/iosMain/kotlin/com/getmobilestack/kmp/pintar/ui/LearningVideoPlayer.ios.kt
+          sed -i '' 's/kotlinx\.cinterop\.cValue { }/platform.CoreGraphics.CGRectMake(0.0, 0.0, 0.0, 0.0)/' "$file"
+          grep -n CGRectMake "$file"
+      - name: Link
+        run: |
+          set -o pipefail
+          df -h . | tail -1
+          ./gradlew ":shared:${{ matrix.task }}" -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g' 2>&1 | tee link.log
+      - if: always()
+        run: df -h . | tail -1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: link.log
+          retention-days: 3
