@@ -137,7 +137,7 @@ fun OnboardingScreen() {
                 }
             }
             roleOptions.forEachIndexed { index, option ->
-                item(key = option.value) {
+                item(key = "role-${option.value}") {
                     RoleCard(option, role == option.value, Modifier.staggerIn(index)) { role = option.value; error = null }
                 }
             }
