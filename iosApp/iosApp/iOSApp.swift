@@ -58,7 +58,7 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .ignoresSafeArea(.all, edges: .bottom) // Compose has own keyboard handler
+                .ignoresSafeArea() // Compose handles the system bars and the keyboard itself
                 .onOpenURL { url in
                     ComposeUIKt.handleIncomingUrl(url: url.absoluteString)
                 }
