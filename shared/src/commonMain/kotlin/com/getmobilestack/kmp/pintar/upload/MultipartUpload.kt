@@ -1,0 +1,144 @@
+package com.getmobilestack.kmp.pintar.upload
+
+import com.getmobilestack.kmp.pintar.account.AccountApiException
+import io.ktor.client.HttpClient
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.Url
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/** A failed upload whose message is Indonesian and meant for the user as it is. */
+class UploadException(message: String) : IllegalArgumentException(message)
+
+const val MISSING_ETAG_MESSAGE =
+    "Unggahan tidak bisa diselesaikan karena penyimpanan file tidak mengirim tanda bagian (ETag). Hubungi tim Pintar Pintar."
+
+// The backend answers 400 "The file must be 500 MB or smaller" at initiate (declared size) and at
+// complete (stored size) when a file is over the uploader's cap; the web shows the same Indonesian text.
+private val SIZE_LIMIT = Regex("""^The file must be (.+?) or smaller(?: on the .+ merchant level)?$""")
+
+// Backends released before the size cap reject the unknown field (whitelist validation); they check no
+// size at initiate, so the upload goes on without it, as on the web.
+private const val UNKNOWN_FILE_SIZE_FIELD = "property fileSize should not exist"
+
+/** "Ukuran file maksimal 500 MB. ..." for a backend size-cap message, or null for any other message. */
+fun uploadSizeMessage(serverMessages: List<String>): String? =
+    serverMessages.firstNotNullOfOrNull { SIZE_LIMIT.matchEntire(it.trim())?.groupValues?.get(1) }
+        ?.let { "Ukuran file maksimal $it. Pilih file yang lebih kecil." }
+
+/** The type the backend expects for a file name; the extension and the type must agree on the kind. */
+fun uploadContentType(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+    "png" -> "image/png"
+    "jpg", "jpeg" -> "image/jpeg"
+    "webp" -> "image/webp"
+    "pdf" -> "application/pdf"
+    "doc" -> "application/msword"
+    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    "zip" -> "application/zip"
+    "txt" -> "text/plain"
+    "mp4" -> "video/mp4"
+    else -> "application/octet-stream"
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable private data class Initiate(val fileName: String, val contentType: String, @EncodeDefault(EncodeDefault.Mode.NEVER) val fileSize: Long? = null)
+@Serializable private data class Initiated(val uploadId: String, val key: String)
+@Serializable private data class UrlsRequest(val uploadId: String, val key: String, val partsCount: Int)
+@Serializable private data class PartUrl(val partNumber: Int, val url: String)
+@Serializable private data class Part(@SerialName("PartNumber") val number: Int, @SerialName("ETag") val etag: String)
+@Serializable private data class Complete(val uploadId: String, val key: String, val parts: List<Part>)
+@Serializable private data class Completed(@SerialName("asset_id") val assetId: String)
+
+/**
+ * Uploads a file through the backend's signed multipart flow and returns the new asset id. Each call starts
+ * from initiate: the backend aborts an upload whose completion fails, so nothing is resumed. File names and
+ * contents are never logged.
+ */
+class MultipartUploader(private val client: HttpClient, private val baseUrl: String, private val json: Json = Json { ignoreUnknownKeys = true }) {
+    private var sendsFileSize = true
+
+    suspend fun upload(token: String, name: String, bytes: ByteArray, failureMessage: String = "File belum dapat diunggah."): String {
+        require(name.isNotBlank() && bytes.isNotEmpty())
+        val type = uploadContentType(name)
+        val started = initiate(token, name, type, bytes.size.toLong(), failureMessage)
+        val count = (bytes.size + PART_BYTES - 1) / PART_BYTES
+        val urls = json.decodeFromString<List<PartUrl>>(post(token, "presigned-urls", json.encodeToString(UrlsRequest(started.uploadId, started.key, count)), failureMessage))
+        require(urls.size == count && urls.map { it.partNumber }.toSet() == (1..count).toSet()) { "Invalid upload URLs" }
+        val parts = (1..count).map { number ->
+            val part = urls.single { it.partNumber == number }
+            require(runCatching { Url(part.url).protocol.name == "https" }.getOrDefault(false)) { "Invalid upload URL" }
+            val response = client.put(part.url) { setBody(bytes.copyOfRange((number - 1) * PART_BYTES, minOf(number * PART_BYTES, bytes.size))) }
+            check(response.status.isSuccess()) { "Upload failed (${response.status.value})" }
+            Part(number, response.headers[HttpHeaders.ETag]?.takeIf { it.isNotBlank() } ?: throw UploadException(MISSING_ETAG_MESSAGE))
+        }
+        val asset = json.decodeFromString<Completed>(post(token, "complete", json.encodeToString(Complete(started.uploadId, started.key, parts)), failureMessage))
+        check(asset.assetId.isNotBlank())
+        return asset.assetId
+    }
+
+    private suspend fun initiate(token: String, name: String, type: String, size: Long, failureMessage: String): Initiated {
+        val body = try {
+            if (sendsFileSize) {
+                try {
+                    postRaw(token, "initiate", json.encodeToString(Initiate(name, type, size)))
+                } catch (error: RejectedUpload) {
+                    if (UNKNOWN_FILE_SIZE_FIELD !in error.messages) throw error
+                    sendsFileSize = false
+                    postRaw(token, "initiate", json.encodeToString(Initiate(name, type)))
+                }
+            } else {
+                postRaw(token, "initiate", json.encodeToString(Initiate(name, type)))
+            }
+        } catch (error: RejectedUpload) {
+            throw error.toUserError(failureMessage)
+        }
+        return json.decodeFromString(body)
+    }
+
+    private suspend fun post(token: String, path: String, body: String, failureMessage: String): String = try {
+        postRaw(token, path, body)
+    } catch (error: RejectedUpload) {
+        throw error.toUserError(failureMessage)
+    }
+
+    private suspend fun postRaw(token: String, path: String, body: String): String {
+        val response = client.post("${baseUrl.trimEnd('/')}/api/v1/upload/$path") {
+            header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(body)
+        }
+        val text = response.bodyAsText()
+        if (!response.status.isSuccess()) throw RejectedUpload(response.status.value, serverMessages(text))
+        return text
+    }
+
+    private fun serverMessages(body: String): List<String> = runCatching {
+        val root = json.parseToJsonElement(body) as JsonObject
+        listOfNotNull((root["responseMessage"] as? JsonPrimitive)?.contentOrNull) +
+            ((root["errors"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList())
+    }.getOrDefault(emptyList())
+
+    private class RejectedUpload(val status: Int, val messages: List<String>) : Exception() {
+        fun toUserError(fallback: String): Exception =
+            uploadSizeMessage(messages)?.let(::UploadException) ?: AccountApiException(status, fallback)
+    }
+
+    companion object {
+        /** Signed parts of 5 MiB, the smallest part size the storage accepts. */
+        const val PART_BYTES = 5 * 1024 * 1024
+    }
+}

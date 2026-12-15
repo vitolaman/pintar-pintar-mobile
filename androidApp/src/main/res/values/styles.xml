@@ -1,6 +1,11 @@
 <resources>
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#f7f5f3</item>
+        <item name="android:windowBackground">#F1F5FF</item>
+    </style>
+
+    <!-- Launch window until the first Compose frame; MainActivity switches to AppTheme in onCreate. -->
+    <style name="AppTheme.Launch">
+        <item name="android:windowBackground">@drawable/splash_background</item>
     </style>
 </resources>

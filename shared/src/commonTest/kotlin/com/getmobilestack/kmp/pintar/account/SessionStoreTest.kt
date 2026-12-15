@@ -46,7 +46,7 @@ class SessionStoreTest {
     }
 
     @Test
-    fun `removes corrupt or blank session`() {
+    fun `removes corrupt or blank session and keeps a readable token`() {
         val backend = FakeBackend()
         val store = SecureSessionStore(backend)
         store.save(session)
@@ -54,6 +54,8 @@ class SessionStoreTest {
         backend.entries[key] = "invalid json"
         assertNull(store.load())
         assertFalse(backend.contains(key))
+        backend.entries[key] = """{"token":"kept","user":{"id":1}}"""
+        assertEquals(AccountSession("kept", AccountUser("", "", "")), store.load())
         backend.entries[key] = """{"token":"","user":{"id":"1","name":"U","email":"u@e.com"}}"""
         assertNull(store.load())
         assertFalse(backend.contains(key))

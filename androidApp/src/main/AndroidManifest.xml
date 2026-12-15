@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-feature
-        android:name="android.hardware.camera"
-        android:required="false" />
-
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -15,18 +19,62 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:name=".MobileStackApplication"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/AppTheme">
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="pintar_alerts" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme.Launch"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Companion-only Android App Links (strictly excludes commerce, checkout, orders, sales, balance, reset-password, internal). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="pintarpintar.id" />
+                <data android:host="dev.pintarpintar.id" />
+                <data android:pathPrefix="/portal-saya" />
+                <data android:pathPrefix="/profile" />
+                <data android:pathPrefix="/kelas/" />
+                <data android:pathPrefix="/bootcamp/" />
+                <data android:pathPrefix="/produk-digital/" />
+                <data android:pathPrefix="/absensi/" />
+                <data android:pathPrefix="/komunitas" />
+                <data android:pathPrefix="/job-board" />
+                <data android:pathPrefix="/mentor/" />
+                <data android:pathPrefix="/merchant/dashboard" />
+                <data android:pathPrefix="/merchant/customers" />
+                <data android:pathPrefix="/merchant/analytics" />
+                <data android:pathPrefix="/settings/security" />
+                <data android:pathPrefix="/bantuan" />
+            </intent-filter>
         </activity>
-        <meta-data
-            android:name="firebase_crashlytics_collection_enabled"
-            android:value="${crashlyticsEnabled}" />
+
+        <service
+            android:name=".PintarFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

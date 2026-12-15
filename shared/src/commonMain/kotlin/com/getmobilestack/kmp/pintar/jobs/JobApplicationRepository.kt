@@ -4,18 +4,17 @@ import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.account.isValidEmail
 import com.getmobilestack.kmp.pintar.catalog.CatalogMeta
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.upload.MultipartUploader
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
-import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
@@ -40,13 +39,6 @@ fun cvFileError(name: String, size: Long): String? = when {
 @Serializable data class ApplicationContentWrapper(val applications: List<JobApplication>)
 @Serializable private data class ApplicationResponse(val data: JobApplication)
 @Serializable data class ApplyJob(val name: String, val email: String, val phone: String, @SerialName("linkedin_url") val linkedinUrl: String? = null, @SerialName("cv_asset_id") val cvAssetId: String, val note: String? = null)
-@Serializable private data class UploadStart(val fileName: String, val contentType: String)
-@Serializable private data class UploadInfo(val uploadId: String, val key: String)
-@Serializable private data class UploadUrlsRequest(val uploadId: String, val key: String, val partsCount: Int)
-@Serializable private data class UploadUrl(val partNumber: Int, val url: String)
-@Serializable private data class UploadPart(@SerialName("PartNumber") val number: Int, @SerialName("ETag") val etag: String)
-@Serializable private data class UploadComplete(val uploadId: String, val key: String, val parts: List<UploadPart>)
-@Serializable private data class UploadAsset(@SerialName("asset_id") val id: String)
 
 interface JobApplicationRepository {
     suspend fun applications(token: String, page: Int): ApplicationPage
@@ -56,6 +48,7 @@ interface JobApplicationRepository {
 }
 
 class ApiJobApplicationRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : JobApplicationRepository {
+    private val uploader = MultipartUploader(client, baseUrl, json)
     private fun api(path: String) = "${baseUrl.trimEnd('/')}/api/v1/$path"
     override suspend fun applications(token: String, page: Int): ApplicationPage {
         require(page > 0)
@@ -75,23 +68,8 @@ class ApiJobApplicationRepository(private val client: HttpClient, private val ba
         require(mentorCertificateFileError(name, bytes.size.toLong()) == null)
         return uploadDocument(token, name, bytes)
     }
-    private suspend fun uploadDocument(token: String, name: String, bytes: ByteArray): String {
-        val type = when (name.substringAfterLast('.').lowercase()) { "pdf" -> "application/pdf"; "doc" -> "application/msword"; "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; else -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
-        suspend fun post(path: String, body: String) = client.post(api("upload/$path")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(body) }.checked()
-        val info = json.decodeFromString<UploadInfo>(post("initiate", json.encodeToString(UploadStart(name, type))))
-        val chunk = 5 * 1024 * 1024
-        val count = (bytes.size + chunk - 1) / chunk
-        val urls = json.decodeFromString<List<UploadUrl>>(post("presigned-urls", json.encodeToString(UploadUrlsRequest(info.uploadId, info.key, count))))
-        require(urls.size == count && urls.map { it.partNumber }.toSet() == (1..count).toSet())
-        val parts = (1..count).map { number ->
-            val part = urls.single { it.partNumber == number }
-            require(runCatching { Url(part.url).protocol.name == "https" }.getOrDefault(false))
-            val response = client.put(part.url) { setBody(bytes.copyOfRange((number - 1) * chunk, minOf(number * chunk, bytes.size))) }
-            check(response.status.isSuccess()) { "CV upload failed" }
-            UploadPart(number, response.headers[HttpHeaders.ETag] ?: error("Upload ETag missing"))
-        }
-        return json.decodeFromString<UploadAsset>(post("complete", json.encodeToString(UploadComplete(info.uploadId, info.key, parts)))).id.also { check(it.isNotBlank()) }
-    }
+    private suspend fun uploadDocument(token: String, name: String, bytes: ByteArray): String =
+        uploader.upload(token, name, bytes, failureMessage = "File belum dapat diunggah.")
     private suspend fun HttpResponse.checked(): String {
         val body = bodyAsText()
         if (!status.isSuccess()) {

@@ -15,8 +15,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MobileStack"
+rootProject.name = "PintarPintar"
 include(":androidApp")
 include(":shared")
-include(":camera")
-include(":image-picker")
