@@ -79,7 +79,10 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpTheme
+import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuEntry
+import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuEntries
 import com.getmobilestack.kmp.pintar.feature.auth.authGraph
 import com.getmobilestack.kmp.pintar.feature.community.communityGraph
 import com.getmobilestack.kmp.pintar.feature.discover.discoverGraph
@@ -499,6 +502,25 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 }
                 val tabs = tabsFor(workspace)
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
+                var profileMenuOpen by remember { mutableStateOf(false) }
+                val signedIn = currentSession != null
+                val profileMenu = remember(signedIn, currentProfile) { profileMenuEntries(currentProfile.takeIf { signedIn }) }
+                val profileMenuAvailable = workspace == Workspace.Learner && profileMenu.size > 1
+                val showProfileMenu = profileMenuOpen && current != null && profileMenuAvailable
+                LaunchedEffect(showProfileMenu) { if (!showProfileMenu) profileMenuOpen = false }
+                ProfileMenuOverlay(
+                    visible = showProfileMenu,
+                    entries = profileMenu,
+                    onChoose = { choice ->
+                        profileMenuOpen = false
+                        when (choice) {
+                            ProfileMenuEntry.Account -> navigator.switchTab(AccountRoute)
+                            is ProfileMenuEntry.Merchant -> navigator.open(MerchantStoreRoute(choice.merchantId))
+                            is ProfileMenuEntry.Mentor -> navigator.open(PublicProfileRoute(choice.userId))
+                        }
+                    },
+                    onDismiss = { profileMenuOpen = false },
+                )
                 AnimatedVisibility(
                     visible = current != null,
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -508,7 +530,15 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     PpFloatingNavBar(
                         items = tabs.map { it.item },
                         selectedKey = current?.item?.key ?: tabs.first().item.key,
-                        onSelect = { selected -> tabs.first { it.item.key == selected.key }.let { navigator.switchTab(it.route) } },
+                        onSelect = { selected ->
+                            val tab = tabs.first { it.item.key == selected.key }
+                            if (tab.route == AccountRoute && profileMenuAvailable) {
+                                profileMenuOpen = !profileMenuOpen
+                            } else {
+                                profileMenuOpen = false
+                                navigator.switchTab(tab.route)
+                            }
+                        },
                         hazeState = hazeState,
                     )
                 }

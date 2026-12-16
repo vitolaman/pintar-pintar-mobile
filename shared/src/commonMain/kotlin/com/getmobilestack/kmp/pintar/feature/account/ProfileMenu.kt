@@ -1,0 +1,116 @@
+package com.getmobilestack.kmp.pintar.feature.account
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CircleUserRound
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Presentation
+import com.composables.icons.lucide.Store
+import com.getmobilestack.kmp.pintar.account.AccountProfile
+import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
+import com.getmobilestack.kmp.pintar.designsystem.FloatingNavMargin
+import com.getmobilestack.kmp.pintar.designsystem.FloatingNavTop
+import com.getmobilestack.kmp.pintar.designsystem.PlatformBackHandler
+import com.getmobilestack.kmp.pintar.designsystem.Pp
+import com.getmobilestack.kmp.pintar.designsystem.PpDivider
+import com.getmobilestack.kmp.pintar.designsystem.PpGroup
+import com.getmobilestack.kmp.pintar.designsystem.PpListRow
+
+/** One choice in the profile menu of the learner Akun tab. */
+sealed interface ProfileMenuEntry {
+    data object Account : ProfileMenuEntry
+    data class Merchant(val merchantId: String) : ProfileMenuEntry
+    data class Mentor(val userId: String) : ProfileMenuEntry
+}
+
+/**
+ * Choices for the Akun tab, from the signed-in profile (null when signed out or not loaded yet). The menu is worth
+ * opening only when there is more than [ProfileMenuEntry.Account]; otherwise the tab opens the Akun page directly.
+ */
+fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> = buildList {
+    add(ProfileMenuEntry.Account)
+    if (profile == null) return@buildList
+    val merchantId = profile.merchantId?.takeIf { it.isNotBlank() }
+    if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.Merchant(merchantId))
+    if (profile.isMentor && profile.id.isNotBlank()) add(ProfileMenuEntry.Mentor(profile.id))
+}
+
+/**
+ * The profile menu, opening upward from the Akun tab. Draw it before the floating nav bar in the same box, so the
+ * bar stays on top and a second tap on Akun reaches the tab and closes the menu.
+ */
+@Composable
+fun BoxScope.ProfileMenuOverlay(
+    visible: Boolean,
+    entries: List<ProfileMenuEntry>,
+    onChoose: (ProfileMenuEntry) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PlatformBackHandler(enabled = visible, onBack = onDismiss)
+    AnimatedVisibility(visible, Modifier.matchParentSize(), enter = fadeIn(tween(180)), exit = fadeOut(tween(150))) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.28f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Tutup menu", onClick = onDismiss),
+        )
+    }
+    val origin = TransformOrigin(0.9f, 1f)
+    AnimatedVisibility(
+        visible,
+        Modifier
+            .align(Alignment.BottomEnd)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(end = FloatingNavMargin, bottom = FloatingNavTop + 8.dp),
+        enter = fadeIn(tween(160)) + scaleIn(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium), initialScale = 0.85f, transformOrigin = origin),
+        exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.9f, transformOrigin = origin),
+    ) {
+        PpGroup(Modifier.width(272.dp).semantics { paneTitle = "Pilih profil" }) {
+            Text("Pilih profil", style = Pp.type.xs, color = Pp.colors.text2, modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp))
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) PpDivider()
+                when (entry) {
+                    ProfileMenuEntry.Account -> PpListRow(
+                        "Profil Akun", subtitle = "Aktivitas, ruang kerja, dan pengaturan", icon = Lucide.CircleUserRound,
+                        showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    is ProfileMenuEntry.Merchant -> PpListRow(
+                        "Profil Merchant", subtitle = "Halaman publik toko kamu", icon = Lucide.Store, tone = BadgeTone.Amber,
+                        showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    is ProfileMenuEntry.Mentor -> PpListRow(
+                        "Profil Mentor", subtitle = "Profil publik kamu sebagai mentor", icon = Lucide.Presentation, tone = BadgeTone.Purple,
+                        showChevron = false, onClick = { onChoose(entry) },
+                    )
+                }
+            }
+        }
+    }
+}
