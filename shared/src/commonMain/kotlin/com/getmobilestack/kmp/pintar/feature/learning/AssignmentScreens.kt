@@ -84,6 +84,7 @@ import com.getmobilestack.kmp.pintar.learning.Question
 import com.getmobilestack.kmp.pintar.learning.QuizAnswer
 import com.getmobilestack.kmp.pintar.learning.assignmentFileError
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.UserText
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -168,7 +169,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
                         PpCard(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 PpText("Instruksi", Pp.type.h3, heading = true)
-                                Text(a.description?.takeIf { it.isNotBlank() } ?: "Tidak ada instruksi tambahan.", style = Pp.type.body, color = Pp.colors.text)
+                                UserText(a.description?.takeIf { it.isNotBlank() } ?: "Tidak ada instruksi tambahan.", style = Pp.type.body, color = Pp.colors.text, linkColor = Pp.colors.primary)
                                 Text("Format: PDF, DWG, atau ZIP · maksimal 20 MB", style = Pp.type.xs, color = Pp.colors.text2)
                             }
                         }
@@ -321,7 +322,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
                             Text(if (done) "Sudah dikirim" else "$answered dari ${q.questions.size} terjawab", style = Pp.type.smStrong, color = Pp.colors.text)
                         }
                         PpProgress(if (done) 1f else if (q.questions.isEmpty()) 0f else answered / q.questions.size.toFloat(), height = 6.dp)
-                        q.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = Pp.colors.text2) }
+                        q.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary) }
                         q.due?.let { Text("Tenggat ${formatDate(it, withTime = true)}", style = Pp.type.xs, color = Pp.colors.text2) }
                     }
                 }
@@ -500,12 +501,12 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
                         PpRemoteImage(p.coverUrl, null, Modifier.fillMaxWidth().height(200.dp).clip(PpShapes.card))
                         PpBadge("Produk Digital", BadgeTone.Green)
                         PpText(p.title, Pp.type.h1, heading = true)
-                        p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.body, color = Pp.colors.text) }
+                        p.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.body, color = Pp.colors.text, linkColor = Pp.colors.primary) }
                         p.instructions?.takeIf { it.isNotBlank() }?.let {
                             PpCard(Modifier.fillMaxWidth(), color = Pp.colors.primarySoft) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Petunjuk dari merchant", style = Pp.type.smStrong, color = Pp.colors.text)
-                                    Text(it, style = Pp.type.sm, color = Pp.colors.text)
+                                    UserText(it, style = Pp.type.sm, color = Pp.colors.text, linkColor = Pp.colors.primary)
                                 }
                             }
                         }

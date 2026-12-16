@@ -89,6 +89,7 @@ import com.getmobilestack.kmp.pintar.learning.LearningVideo
 import com.getmobilestack.kmp.pintar.learning.VideoPlayback
 import com.getmobilestack.kmp.pintar.learning.playback
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.UserText
 import com.getmobilestack.kmp.pintar.ui.LearningVideoPlayer
 import kotlinx.coroutines.launch
 
@@ -345,7 +346,7 @@ private fun MaterialsTab(
                     Icon(Lucide.Info, null, tint = Pp.colors.primary, modifier = Modifier.size(20.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Petunjuk dari merchant", style = Pp.type.smStrong, color = Pp.colors.text)
-                        Text(instructions, style = Pp.type.sm, color = Pp.colors.text)
+                        UserText(instructions, style = Pp.type.sm, color = Pp.colors.text, linkColor = Pp.colors.primary)
                     }
                 }
             }
@@ -360,7 +361,7 @@ private fun MaterialsTab(
                 initiallyOpen = chapter.videos.any { it.id == selectedVideoId } || (selectedVideoId == null && index == course.chapters.indexOfFirst { ch -> ch.videos.any { !it.completed } }),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    chapter.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = Pp.colors.text2, modifier = Modifier.padding(bottom = 6.dp)) }
+                    chapter.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary, modifier = Modifier.padding(bottom = 6.dp)) }
                     chapter.videos.forEach { video ->
                         VideoRow(video, playing = video.id == selectedVideoId, saving = video.id in saving, enabled = !refreshing, onPlay = { onPlay(video) }, onComplete = { onComplete(video) })
                     }
