@@ -36,7 +36,6 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.ClipboardList
 import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
@@ -59,7 +58,6 @@ import com.getmobilestack.kmp.pintar.app.LearningHistoryRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
-import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
 import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
@@ -175,14 +173,13 @@ private fun WorkspaceGroup(app: AppScope, profile: AccountProfile?) {
         } else {
             PpListRow("Daftar jadi Merchant", subtitle = "Jual kelas, bootcamp, dan produk digital", icon = Lucide.Store, onClick = { app.nav.open(MerchantRegisterRoute) })
         }
-        PpDivider()
+        // Mentor sign-up is not offered here (PM review, 2026-12-16).
         if (profile.isMentor) {
+            PpDivider()
             PpListRow(
                 "Mode Mentor", subtitle = "Kelas yang kamu ajar, diskusi, dan lamaran", icon = Lucide.Presentation, tone = BadgeTone.Purple,
                 onClick = { if (app.session.switchWorkspace(Workspace.Mentor)) app.nav.resetTo(rootOf(Workspace.Mentor)) },
             )
-        } else {
-            PpListRow("Daftar jadi Mentor", subtitle = "Ajar kelas dan bootcamp dari merchant", icon = Lucide.GraduationCap, tone = BadgeTone.Purple, onClick = { app.nav.open(MentorRegisterRoute) })
         }
     }
 }
