@@ -128,6 +128,30 @@ class MerchantWorkspaceRepositoriesTest {
         }
     }
 
+    @Test fun `product lists ask for published items only when told to`() = runBlocking {
+        val statuses = mutableListOf<Pair<String, String?>>()
+        val client = HttpClient(MockEngine { request ->
+            statuses += request.url.encodedPath to request.url.parameters["status"]
+            respond("""{"data":[],"meta":{"page":1,"total_page":1}}""")
+        })
+        client.use {
+            val repo = ApiMerchantCatalogRepository(it, "https://example.com")
+            repo.classes("t", 1)
+            repo.classes("t", 1, publishedOnly = true)
+            repo.digitalProducts("t", 1)
+            repo.digitalProducts("t", 2, publishedOnly = true)
+        }
+        assertEquals(
+            listOf(
+                "/api/v1/merchant/classes" to null,
+                "/api/v1/merchant/classes" to "published",
+                "/api/v1/merchant/digital-products" to null,
+                "/api/v1/merchant/digital-products" to "published",
+            ),
+            statuses,
+        )
+    }
+
     @Test fun `platform fee payer is saved and read back`() = runBlocking {
         var patched = ""
         val client = HttpClient(MockEngine { request ->

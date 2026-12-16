@@ -49,7 +49,7 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MentorHomeRoute
 import com.getmobilestack.kmp.pintar.app.MerchantAnalyticsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantCustomersRoute
-import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
+import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
 import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.ProSubscriptionRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
@@ -114,7 +114,7 @@ fun MerchantMoreScreen() {
                     }
                     s?.id?.let { id ->
                         PpDivider()
-                        PpListRow("Lihat Profil Toko", subtitle = "Profil publik merchant kamu", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantStoreRoute(id)) })
+                        PpListRow("Profil Merchant", subtitle = "Toko kamu dan produk yang dipublikasikan", icon = Lucide.Store, tone = BadgeTone.Amber, onClick = { app.nav.open(MerchantProfileRoute(id)) })
                     }
                 }
                 s?.let { PlatformFeeCard(it) { saved -> store.update { _ -> saved } } }

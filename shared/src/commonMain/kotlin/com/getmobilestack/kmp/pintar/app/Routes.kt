@@ -69,6 +69,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class MerchantClassEditRoute(val id: String = "")
 @Serializable data object MerchantCustomersRoute
 @Serializable data object MerchantAnalyticsRoute
+/** The merchant's own store page with published products and no prices (the learner-facing page is [MerchantStoreRoute]). */
+@Serializable data class MerchantProfileRoute(val merchantId: String)
 /** Read-only Pro subscription status for a merchant. */
 @Serializable data object ProSubscriptionRoute
 

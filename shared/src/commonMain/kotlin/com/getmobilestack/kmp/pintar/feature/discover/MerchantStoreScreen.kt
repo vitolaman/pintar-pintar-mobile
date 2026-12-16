@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
+import com.getmobilestack.kmp.pintar.app.Loaded
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -68,6 +70,25 @@ import org.jetbrains.compose.resources.painterResource
 fun MerchantStoreScreen(route: MerchantStoreRoute) {
     val app = LocalApp.current
     val store = rememberLoad(route.id) { app.graph.merchants.storefront(route.id) }
+    MerchantStorePage(store) {
+        item(key = "body") {
+            LoadContent(store, loading = { StoreSkeleton() }) { data ->
+                Column(Modifier.offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StoreHeader(data)
+                    AboutStore(data)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Cover with parallax, scrolling content and the top bar, shared by the public merchant page and the merchant's own
+ * profile page. Content below the cover overlaps it by 44 dp.
+ */
+@Composable
+internal fun MerchantStorePage(store: Loaded<MerchantStorefront>, content: LazyListScope.() -> Unit) {
+    val app = LocalApp.current
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 240 } }
 
@@ -83,14 +104,7 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x33050B1A), 1f to Color(0x99050B1A))))
                 }
             }
-            item(key = "body") {
-                LoadContent(store, loading = { StoreSkeleton() }) { data ->
-                    Column(Modifier.offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        StoreHeader(data)
-                        AboutStore(data)
-                    }
-                }
-            }
+            content()
         }
         PpTopBar(
             title = if (scrolled) (store.state as? Load.Ready)?.value?.name else null,
@@ -102,7 +116,7 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
 }
 
 @Composable
-private fun StoreHeader(store: MerchantStorefront) {
+internal fun StoreHeader(store: MerchantStorefront) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(92.dp).clip(CircleShape).background(Pp.colors.bg).padding(4.dp)) {
             PpAvatar(store.name, size = 84.dp, imageUrl = store.avatarUrl)
@@ -143,7 +157,7 @@ private fun MetaLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutStore(store: MerchantStorefront) {
+internal fun AboutStore(store: MerchantStorefront) {
     PpCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PpText("Tentang Merchant", Pp.type.h3, heading = true)
@@ -158,7 +172,7 @@ private fun AboutStore(store: MerchantStorefront) {
 }
 
 @Composable
-private fun StoreSkeleton() {
+internal fun StoreSkeleton() {
     Column(Modifier.padding(16.dp).offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PpSkeleton(Modifier.size(92.dp), CircleShape)
         PpSkeleton(Modifier.size(220.dp, 28.dp))
