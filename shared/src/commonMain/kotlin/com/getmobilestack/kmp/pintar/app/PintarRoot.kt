@@ -79,9 +79,9 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpTheme
-import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuEntry
 import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
+import com.getmobilestack.kmp.pintar.feature.account.destinationOf
 import com.getmobilestack.kmp.pintar.feature.account.profileMenuEntries
 import com.getmobilestack.kmp.pintar.feature.auth.authGraph
 import com.getmobilestack.kmp.pintar.feature.community.communityGraph
@@ -513,10 +513,16 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     entries = profileMenu,
                     onChoose = { choice ->
                         profileMenuOpen = false
-                        when (choice) {
-                            ProfileMenuEntry.Account -> navigator.switchTab(AccountRoute)
-                            is ProfileMenuEntry.Merchant -> navigator.open(MerchantStoreRoute(choice.merchantId))
-                            is ProfileMenuEntry.Mentor -> navigator.open(PublicProfileRoute(choice.userId))
+                        val destination = destinationOf(choice)
+                        val mode = destination.workspace
+                        when {
+                            mode == null -> navigator.switchTab(destination.screen)
+                            session.switchWorkspace(mode) -> {
+                                navigator.resetTo(rootOf(mode))
+                                navigator.open(destination.screen)
+                            }
+                            // The role disappeared after the profile loaded; stay in learner mode.
+                            else -> app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
                         }
                     },
                     onDismiss = { profileMenuOpen = false },

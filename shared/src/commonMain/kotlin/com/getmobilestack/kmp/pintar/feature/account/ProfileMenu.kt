@@ -34,6 +34,10 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Presentation
 import com.composables.icons.lucide.Store
 import com.getmobilestack.kmp.pintar.account.AccountProfile
+import com.getmobilestack.kmp.pintar.app.AccountRoute
+import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
+import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
+import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavMargin
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavTop
@@ -47,7 +51,19 @@ import com.getmobilestack.kmp.pintar.designsystem.PpListRow
 sealed interface ProfileMenuEntry {
     data object Account : ProfileMenuEntry
     data class Merchant(val merchantId: String) : ProfileMenuEntry
-    data class Mentor(val userId: String) : ProfileMenuEntry
+    data object Mentor : ProfileMenuEntry
+}
+
+/**
+ * Where a choice leads, like the web's profile dropdown: [workspace] to switch to (null: stay in learner mode), then
+ * [screen] to show. After a switch the screen opens over the new mode's first tab, so back lands there.
+ */
+data class ProfileDestination(val workspace: Workspace?, val screen: Any)
+
+fun destinationOf(choice: ProfileMenuEntry): ProfileDestination = when (choice) {
+    ProfileMenuEntry.Account -> ProfileDestination(null, AccountRoute)
+    is ProfileMenuEntry.Merchant -> ProfileDestination(Workspace.Merchant, MerchantProfileRoute(choice.merchantId))
+    ProfileMenuEntry.Mentor -> ProfileDestination(Workspace.Mentor, MentorProfileRoute)
 }
 
 /**
@@ -59,7 +75,7 @@ fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> = build
     if (profile == null) return@buildList
     val merchantId = profile.merchantId?.takeIf { it.isNotBlank() }
     if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.Merchant(merchantId))
-    if (profile.isMentor && profile.id.isNotBlank()) add(ProfileMenuEntry.Mentor(profile.id))
+    if (profile.isMentor) add(ProfileMenuEntry.Mentor)
 }
 
 /**
@@ -102,11 +118,11 @@ fun BoxScope.ProfileMenuOverlay(
                         showChevron = false, onClick = { onChoose(entry) },
                     )
                     is ProfileMenuEntry.Merchant -> PpListRow(
-                        "Profil Merchant", subtitle = "Halaman publik toko kamu", icon = Lucide.Store, tone = BadgeTone.Amber,
+                        "Profil Merchant", subtitle = "Pindah ke mode merchant", icon = Lucide.Store, tone = BadgeTone.Amber,
                         showChevron = false, onClick = { onChoose(entry) },
                     )
-                    is ProfileMenuEntry.Mentor -> PpListRow(
-                        "Profil Mentor", subtitle = "Profil publik kamu sebagai mentor", icon = Lucide.Presentation, tone = BadgeTone.Purple,
+                    ProfileMenuEntry.Mentor -> PpListRow(
+                        "Profil Mentor", subtitle = "Pindah ke mode mentor", icon = Lucide.Presentation, tone = BadgeTone.Purple,
                         showChevron = false, onClick = { onChoose(entry) },
                     )
                 }
