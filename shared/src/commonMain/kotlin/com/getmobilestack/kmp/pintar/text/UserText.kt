@@ -15,10 +15,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 
 /*
- * Text written by users (class and bootcamp descriptions, merchant bios) is either plain text or the small HTML
- * subset of the web's editor. It is never rendered as HTML: tags are read into styled text, and anything outside
- * the subset the web allows (b, strong, i, em, u, p, div, span, br, ul, ol, li and http/https/mailto links) is
- * dropped, keeping only its text. Script and style contents are dropped entirely.
+ * Text written by users (descriptions and instructions of classes, bootcamps, chapters, assignments and digital
+ * products, and merchant bios) is either plain text or the small HTML subset of the web's editor. It is never
+ * rendered as HTML: tags are read into styled text, and anything outside the subset the web allows (b, strong, i,
+ * em, u, p, div, span, br, ul, ol, li and http/https/mailto links) is dropped, keeping only its text. Script and
+ * style contents are dropped entirely.
  */
 
 private val RICH_TAG = Regex("""<\s*/?\s*(b|strong|i|em|u|ul|ol|li|p|div|span|br|a)\b""", RegexOption.IGNORE_CASE)
