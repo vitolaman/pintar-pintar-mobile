@@ -79,6 +79,7 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpTheme
+import com.getmobilestack.kmp.pintar.feature.account.ProfileDestination
 import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
 import com.getmobilestack.kmp.pintar.feature.account.destinationOf
@@ -514,16 +515,17 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     entries = profileMenu,
                     onChoose = { choice ->
                         profileMenuOpen = false
-                        val destination = destinationOf(choice)
-                        val mode = destination.workspace
-                        when {
-                            mode == null -> navigator.switchTab(destination.screen)
-                            session.switchWorkspace(mode) -> {
-                                navigator.resetTo(rootOf(mode))
-                                navigator.open(destination.screen)
+                        when (val destination = destinationOf(choice)) {
+                            is ProfileDestination.Tab -> navigator.switchTab(destination.route)
+                            is ProfileDestination.Page -> navigator.open(destination.route)
+                            is ProfileDestination.Mode -> {
+                                if (session.switchWorkspace(destination.workspace)) {
+                                    navigator.resetTo(rootOf(destination.workspace))
+                                } else {
+                                    // The role disappeared after the profile loaded; stay in learner mode.
+                                    app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
+                                }
                             }
-                            // The role disappeared after the profile loaded; stay in learner mode.
-                            else -> app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
                         }
                     },
                     onDismiss = { profileMenuOpen = false },
