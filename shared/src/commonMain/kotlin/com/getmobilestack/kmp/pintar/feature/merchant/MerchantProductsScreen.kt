@@ -43,7 +43,6 @@ import com.getmobilestack.kmp.pintar.designsystem.PpBadge
 import com.getmobilestack.kmp.pintar.designsystem.PpCard
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
 import com.getmobilestack.kmp.pintar.designsystem.PpIconButton
-import com.getmobilestack.kmp.pintar.designsystem.PpPrice
 import com.getmobilestack.kmp.pintar.designsystem.PpRating
 import com.getmobilestack.kmp.pintar.designsystem.PpRemoteImage
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
@@ -80,13 +79,13 @@ fun MerchantProductsScreen() {
                     emptyTitle = "Belum ada kelas",
                     emptyText = "Buat kelas video atau live bootcamp pertamamu.",
                     emptyAction = "Buat Kelas" to { app.nav.open(MerchantClassEditRoute()) },
-                ) { index, item -> ClassRow(item, Modifier.staggerIn(index)) { app.nav.open(MerchantClassRoute(item.id)) } }
+                ) { index, item -> MerchantClassRow(item, Modifier.staggerIn(index)) { app.nav.open(MerchantClassRoute(item.id)) } }
                 1 -> ProductList(
                     products,
                     emptyTitle = "Belum ada produk digital",
                     emptyText = "Unggah template, e-book, atau file proyek melalui website.",
                     emptyAction = "Buka Website" to { uri.openUri(WebConfig.url("merchant/digital")) },
-                ) { index, item -> DigitalRow(item, Modifier.staggerIn(index)) { uri.openUri(WebConfig.url("merchant/digital")) } }
+                ) { index, item -> MerchantDigitalRow(item, Modifier.staggerIn(index)) { uri.openUri(WebConfig.url("merchant/digital")) } }
                 else -> Column(Modifier.padding(16.dp)) {
                     PpEmptyState(Lucide.Layers, "Kelola bundling di website", subtitle = "Paket bundling dibuat dan diubah melalui dashboard merchant di website.", actionLabel = "Buka Website", onAction = { uri.openUri(WebConfig.url("merchant/bundling")) })
                 }
@@ -118,8 +117,13 @@ private fun <T> ProductList(
     }
 }
 
+/**
+ * A class row without a price: in Merchant mode prices appear only in editors (PM, 2026-12-16), so a reviewer browsing
+ * a merchant account does not see a priced catalog. [showStatus] is off where every row is published (the merchant
+ * profile page).
+ */
 @Composable
-private fun ClassRow(item: MerchantClass, modifier: Modifier, onClick: () -> Unit) {
+internal fun MerchantClassRow(item: MerchantClass, modifier: Modifier, showStatus: Boolean = true, onClick: () -> Unit) {
     val (label, tone) = classStatus(item.status)
     PpCard(modifier.fillMaxWidth(), onClick = onClick, onClickLabel = "Kelola ${item.title}", padding = PaddingValues(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -127,25 +131,24 @@ private fun ClassRow(item: MerchantClass, modifier: Modifier, onClick: () -> Uni
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PpBadge(if (item.type == "bootcamp") "Live" else "Video", if (item.type == "bootcamp") BadgeTone.Live else BadgeTone.Blue)
-                    PpBadge(label, tone)
+                    if (showStatus) PpBadge(label, tone)
                 }
                 Text(item.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                PpPrice(item.sellingPrice, item.originalPrice?.takeIf { it > item.sellingPrice }, style = Pp.type.smStrong)
             }
         }
     }
 }
 
+/** A digital product row, without a price and with [showStatus] as for [MerchantClassRow]. */
 @Composable
-private fun DigitalRow(item: MerchantDigitalProduct, modifier: Modifier, onClick: () -> Unit) {
+internal fun MerchantDigitalRow(item: MerchantDigitalProduct, modifier: Modifier, showStatus: Boolean = true, onClick: () -> Unit) {
     PpCard(modifier.fillMaxWidth(), onClick = onClick, onClickLabel = "Ubah ${item.title} di website", padding = PaddingValues(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PpRemoteImage(item.coverUrl, null, Modifier.size(84.dp, 72.dp).clip(RoundedCornerShape(14.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PpBadge(if (item.isPublished) "Dipublikasikan" else "Draft", if (item.isPublished) BadgeTone.Green else BadgeTone.Neutral)
+                if (showStatus) PpBadge(if (item.isPublished) "Dipublikasikan" else "Draft", if (item.isPublished) BadgeTone.Green else BadgeTone.Neutral)
                 Text(item.title, style = Pp.type.bodyStrong, color = Pp.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PpPrice(item.price, item.originalPrice.takeIf { it > item.price }, style = Pp.type.smStrong)
                     Text("${item.downloads} unduhan", style = Pp.type.xs, color = Pp.colors.text2)
                     if (item.rating > 0) PpRating(item.rating)
                 }

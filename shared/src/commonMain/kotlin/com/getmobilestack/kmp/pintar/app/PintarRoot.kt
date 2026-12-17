@@ -79,7 +79,11 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpTheme
+import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
+import com.getmobilestack.kmp.pintar.feature.account.destinationOf
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuAvailable
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuEntries
 import com.getmobilestack.kmp.pintar.feature.auth.authGraph
 import com.getmobilestack.kmp.pintar.feature.community.communityGraph
 import com.getmobilestack.kmp.pintar.feature.discover.discoverGraph
@@ -499,6 +503,31 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 }
                 val tabs = tabsFor(workspace)
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
+                var profileMenuOpen by remember { mutableStateOf(false) }
+                val signedIn = currentSession != null
+                val profileMenu = remember(signedIn, currentProfile) { profileMenuEntries(currentProfile.takeIf { signedIn }) }
+                val menuAvailable = profileMenuAvailable(workspace, profileMenu)
+                val showProfileMenu = profileMenuOpen && current != null && menuAvailable
+                LaunchedEffect(showProfileMenu) { if (!showProfileMenu) profileMenuOpen = false }
+                ProfileMenuOverlay(
+                    visible = showProfileMenu,
+                    entries = profileMenu,
+                    onChoose = { choice ->
+                        profileMenuOpen = false
+                        val destination = destinationOf(choice)
+                        val mode = destination.workspace
+                        when {
+                            mode == null -> navigator.switchTab(destination.screen)
+                            session.switchWorkspace(mode) -> {
+                                navigator.resetTo(rootOf(mode))
+                                navigator.open(destination.screen)
+                            }
+                            // The role disappeared after the profile loaded; stay in learner mode.
+                            else -> app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
+                        }
+                    },
+                    onDismiss = { profileMenuOpen = false },
+                )
                 AnimatedVisibility(
                     visible = current != null,
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -508,7 +537,15 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     PpFloatingNavBar(
                         items = tabs.map { it.item },
                         selectedKey = current?.item?.key ?: tabs.first().item.key,
-                        onSelect = { selected -> tabs.first { it.item.key == selected.key }.let { navigator.switchTab(it.route) } },
+                        onSelect = { selected ->
+                            val tab = tabs.first { it.item.key == selected.key }
+                            if (tab.route == AccountRoute && menuAvailable) {
+                                profileMenuOpen = !profileMenuOpen
+                            } else {
+                                profileMenuOpen = false
+                                navigator.switchTab(tab.route)
+                            }
+                        },
                         hazeState = hazeState,
                     )
                 }

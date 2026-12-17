@@ -73,6 +73,21 @@ class SessionControllerTest {
         scope.cancel()
     }
 
+    @Test fun `a mode the profile has no role for is refused and the learner mode stays`() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val stored = AccountSession("t", AccountUser("u1", "Rina", "rina@example.com"))
+        val learnerOnly = SessionController(MemoryStore(stored), MemoryPreferences(), FakeAccount(merchant.copy(isMerchant = false, merchantId = null)), scope)
+        assertFalse(learnerOnly.switchWorkspace(Workspace.Merchant))
+        assertEquals(Workspace.Learner, learnerOnly.workspace.value)
+
+        val merchantOnly = SessionController(MemoryStore(stored), MemoryPreferences(), FakeAccount(merchant), scope)
+        assertFalse(merchantOnly.switchWorkspace(Workspace.Mentor))
+        assertEquals(Workspace.Learner, merchantOnly.workspace.value)
+        assertTrue(merchantOnly.switchWorkspace(Workspace.Merchant))
+        assertEquals(Workspace.Merchant, merchantOnly.workspace.value)
+        scope.cancel()
+    }
+
     @Test fun `explicit sign-out forgets the workspace`() {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val preferences = MemoryPreferences()

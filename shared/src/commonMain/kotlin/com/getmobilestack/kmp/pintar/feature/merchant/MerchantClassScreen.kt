@@ -86,8 +86,6 @@ import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
-import com.getmobilestack.kmp.pintar.designsystem.formatPrice
-import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
@@ -177,9 +175,7 @@ private fun DetailTab(cls: MerchantClass) {
             DetailLine("Kategori skill", cls.skillCategory ?: "Belum diisi")
             cls.level?.let { PpDivider(inset = 16.dp); DetailLine("Level", it) }
             cls.duration?.let { PpDivider(inset = 16.dp); DetailLine("Durasi", it) }
-            PpDivider(inset = 16.dp)
-            DetailLine("Harga jual", formatPrice(cls.sellingPrice))
-            if ((cls.originalPrice ?: 0.0) > cls.sellingPrice) { PpDivider(inset = 16.dp); DetailLine("Harga normal", formatRupiah(cls.originalPrice ?: 0.0)) }
+            // No price here: in Merchant mode it shows only in the class editor (PM, 2026-12-16).
         }
         cls.description?.takeIf { it.isNotBlank() }?.let {
             PpCard(Modifier.fillMaxWidth()) {
