@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.feature.account
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.app.AccountRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
+import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import kotlin.test.Test
@@ -13,9 +14,15 @@ import kotlin.test.assertTrue
 class ProfileMenuTest {
     private val learner = AccountProfile(id = "user-1", name = "Ani", email = "a@example.com")
 
-    @Test fun `learner only, signed out or not loaded gets only the account entry`() {
-        assertEquals(listOf<ProfileMenuEntry>(ProfileMenuEntry.Account), profileMenuEntries(learner))
+    @Test fun `signed out or not loaded gets only the account entry`() {
         assertEquals(listOf<ProfileMenuEntry>(ProfileMenuEntry.Account), profileMenuEntries(null))
+    }
+
+    @Test fun `learner only gets the account, settings and merchant sign-up, like the web`() {
+        assertEquals(
+            listOf(ProfileMenuEntry.Account, ProfileMenuEntry.Settings, ProfileMenuEntry.MerchantSignUp),
+            profileMenuEntries(learner),
+        )
     }
 
     @Test fun `merchant gets their profile, their dashboard and settings`() {
@@ -37,12 +44,17 @@ class ProfileMenuTest {
     }
 
     @Test fun `a merchant id without the merchant role is ignored`() {
-        assertEquals(listOf<ProfileMenuEntry>(ProfileMenuEntry.Account), profileMenuEntries(learner.copy(merchantId = "merchant-9")))
+        assertEquals(profileMenuEntries(learner), profileMenuEntries(learner.copy(merchantId = "merchant-9")))
     }
 
-    @Test fun `mentor gets the mentor dashboard and settings`() {
+    @Test fun `mentor gets the mentor dashboard, settings and merchant sign-up`() {
         assertEquals(
-            listOf(ProfileMenuEntry.Account, ProfileMenuEntry.MentorDashboard, ProfileMenuEntry.Settings),
+            listOf(
+                ProfileMenuEntry.Account,
+                ProfileMenuEntry.MentorDashboard,
+                ProfileMenuEntry.Settings,
+                ProfileMenuEntry.MerchantSignUp,
+            ),
             profileMenuEntries(learner.copy(isMentor = true, mentorId = "mentor-3")),
         )
     }
@@ -60,13 +72,17 @@ class ProfileMenuTest {
         )
     }
 
-    @Test fun `the menu opens only in learner mode and only with a role`() {
+    @Test fun `the menu opens in learner mode for every signed-in account, not when signed out`() {
         val all = profileMenuEntries(learner.copy(isMerchant = true, merchantId = "merchant-9", isMentor = true))
         assertTrue(profileMenuAvailable(Workspace.Learner, all))
+        assertTrue(profileMenuAvailable(Workspace.Learner, profileMenuEntries(learner)))
         assertFalse(profileMenuAvailable(Workspace.Merchant, all))
         assertFalse(profileMenuAvailable(Workspace.Mentor, all))
-        assertFalse(profileMenuAvailable(Workspace.Learner, profileMenuEntries(learner)))
         assertFalse(profileMenuAvailable(Workspace.Learner, profileMenuEntries(null)))
+    }
+
+    @Test fun `daftar sebagai merchant opens the merchant registration form`() {
+        assertEquals(ProfileDestination.Page(MerchantRegisterRoute), destinationOf(ProfileMenuEntry.MerchantSignUp))
     }
 
     @Test fun `profil pengguna switches to the Akun tab`() {

@@ -38,6 +38,7 @@ import com.composables.icons.lucide.Store
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.app.AccountRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
+import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -59,6 +60,7 @@ sealed interface ProfileMenuEntry {
     data object MerchantDashboard : ProfileMenuEntry
     data object MentorDashboard : ProfileMenuEntry
     data object Settings : ProfileMenuEntry
+    data object MerchantSignUp : ProfileMenuEntry
 }
 
 /** Where a choice leads. */
@@ -79,22 +81,23 @@ fun destinationOf(choice: ProfileMenuEntry): ProfileDestination = when (choice) 
     ProfileMenuEntry.MerchantDashboard -> ProfileDestination.Mode(Workspace.Merchant)
     ProfileMenuEntry.MentorDashboard -> ProfileDestination.Mode(Workspace.Mentor)
     ProfileMenuEntry.Settings -> ProfileDestination.Page(SettingsRoute)
+    ProfileMenuEntry.MerchantSignUp -> ProfileDestination.Page(MerchantRegisterRoute)
 }
 
 /**
- * Choices for the Akun tab, from the signed-in profile (null when signed out or not loaded yet). Without a merchant
- * or mentor role there is only [ProfileMenuEntry.Account], so the tab opens the Akun page directly.
+ * Choices for the Akun tab, in the web dropdown's order, from the signed-in profile. Signed out or before the profile
+ * loads ([profile] null) there is only [ProfileMenuEntry.Account], so the tab opens the Akun page directly; every
+ * signed-in account gets the menu, as on the web (owner, 2026-12-17).
  */
-fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> {
-    val roleEntries = buildList {
-        if (profile == null) return@buildList
-        val merchantId = profile.merchantId?.takeIf { it.isNotBlank() }
-        if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.MerchantProfile(merchantId))
-        if (profile.isMerchant) add(ProfileMenuEntry.MerchantDashboard)
-        if (profile.isMentor) add(ProfileMenuEntry.MentorDashboard)
-    }
-    if (roleEntries.isEmpty()) return listOf(ProfileMenuEntry.Account)
-    return listOf(ProfileMenuEntry.Account) + roleEntries + ProfileMenuEntry.Settings
+fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> = buildList {
+    add(ProfileMenuEntry.Account)
+    if (profile == null) return@buildList
+    val merchantId = profile.merchantId?.takeIf { it.isNotBlank() }
+    if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.MerchantProfile(merchantId))
+    if (profile.isMerchant) add(ProfileMenuEntry.MerchantDashboard)
+    if (profile.isMentor) add(ProfileMenuEntry.MentorDashboard)
+    add(ProfileMenuEntry.Settings)
+    if (!profile.isMerchant) add(ProfileMenuEntry.MerchantSignUp)
 }
 
 /**
@@ -158,6 +161,10 @@ fun BoxScope.ProfileMenuOverlay(
                     ProfileMenuEntry.Settings -> PpListRow(
                         "Pengaturan", subtitle = "Profil, notifikasi, keamanan, dan tampilan", icon = Lucide.Settings,
                         showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    ProfileMenuEntry.MerchantSignUp -> PpListRow(
+                        "Daftar Sebagai Merchant", subtitle = "Jual kelas, bootcamp, dan produk digital", icon = Lucide.Store,
+                        tone = BadgeTone.Blue, showChevron = false, onClick = { onChoose(entry) },
                     )
                 }
             }
