@@ -81,7 +81,7 @@ fun MerchantMoreScreen() {
     val store = rememberLoad(app.session.token) { app.session.token?.let { repos.wallet.store(it) } }
     PpScreen {
         Column {
-            PpTopBar("Lainnya")
+            PpTopBar("Menu Merchant")
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = FloatingNavSpace + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
