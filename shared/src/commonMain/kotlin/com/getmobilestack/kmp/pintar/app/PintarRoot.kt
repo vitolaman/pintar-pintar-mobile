@@ -65,13 +65,14 @@ import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.MessagesSquare
 import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Wallet
+import com.getmobilestack.kmp.pintar.account.SavedAccountStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
+import com.getmobilestack.kmp.pintar.account.otherAccounts
 import com.getmobilestack.kmp.pintar.designsystem.LocalNavAnimatedScope
 import com.getmobilestack.kmp.pintar.designsystem.LocalSharedScope
 import com.getmobilestack.kmp.pintar.designsystem.NavItem
@@ -302,6 +303,42 @@ class AppScope(
         }
     }
 
+    /** The saved account being checked for a switch, shown with a spinner in the menu. */
+    var switchingAccountId by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Switches to a saved account ("Ganti akun"). The device's push registration follows the new token through
+     * [syncPushToken]; the backend reassigns the device token to the account that registers it last.
+     */
+    fun switchAccount(id: String) {
+        if (switchingAccountId != null || signingOut) return
+        switchingAccountId = id
+        scope.launch {
+            try {
+                when (val result = session.switchTo(id)) {
+                    is AccountSwitch.Switched -> {
+                        unreadNotifications = 0
+                        pendingDeepLink = null
+                        pendingNotificationId = null
+                        nav.resetTo(PortalRoute)
+                        message("Sekarang masuk sebagai ${result.name}")
+                    }
+                    AccountSwitch.Expired -> {
+                        alert("Sesi akun ini sudah berakhir. Masuk lagi.")
+                        nav.open(LoginRoute)
+                    }
+                    AccountSwitch.Failed -> alert("Gagal mengganti akun. Coba lagi.")
+                }
+            } finally {
+                switchingAccountId = null
+            }
+        }
+    }
+
+    /** "Tambah akun": sign-in over the current account, which stays saved. */
+    fun addAccount() = nav.open(LoginRoute)
+
     /** Token for calls that need sign-in; opens the login screen and returns null when signed out. */
     fun requireToken(): String? = session.token ?: run { nav.open(LoginRoute); null }
 }
@@ -358,7 +395,9 @@ private val merchantTabs = listOf(
     Tab(NavItem("m-sales", Lucide.ReceiptText, "Penjualan"), MerchantSalesRoute, MerchantSalesRoute::class),
     Tab(NavItem("m-products", Lucide.Package, "Produk"), MerchantProductsRoute, MerchantProductsRoute::class),
     Tab(NavItem("m-balance", Lucide.Wallet, "Saldo"), MerchantBalanceRoute, MerchantBalanceRoute::class),
-    Tab(NavItem("m-more", Lucide.Menu, "Lainnya"), MerchantMoreRoute, MerchantMoreRoute::class),
+    // The last tab of every mode opens the account menu, so it shows the same account icon everywhere (Rexi,
+    // 2026-12-17); its Lainnya page is "Menu Merchant" in that menu.
+    Tab(NavItem("m-more", Lucide.CircleUserRound, "Akun"), MerchantMoreRoute, MerchantMoreRoute::class),
 )
 private val mentorTabs = listOf(
     Tab(NavItem("t-home", Lucide.House, "Beranda"), MentorHomeRoute, MentorHomeRoute::class),
@@ -405,12 +444,12 @@ inline fun <reified T : Any> NavGraphBuilder.screen(noinline content: @Composabl
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
+fun PintarRoot(sessionStore: SessionStore, savedAccounts: SavedAccountStore, preferences: PreferenceStore) {
     val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     val graph = remember { AppGraph(createApiClient()) }
     DisposableEffect(Unit) { onDispose { graph.client.close(); appScope.cancel() } }
     val session = remember {
-        SessionController(sessionStore, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
+        SessionController(sessionStore, savedAccounts, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
     }
     val pushTokenController = remember {
         PushTokenController(
@@ -506,27 +545,44 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
                 var profileMenuOpen by remember { mutableStateOf(false) }
                 val signedIn = currentSession != null
-                val profileMenu = remember(signedIn, currentProfile) { profileMenuEntries(currentProfile.takeIf { signedIn }) }
-                val menuAvailable = profileMenuAvailable(workspace, profileMenu)
+                val profileMenu = remember(signedIn, currentProfile, workspace) {
+                    profileMenuEntries(currentProfile.takeIf { signedIn }, workspace)
+                }
+                val menuAvailable = profileMenuAvailable(profileMenu)
                 val showProfileMenu = profileMenuOpen && current != null && menuAvailable
+                val savedAccounts by session.accounts.collectAsState()
                 LaunchedEffect(showProfileMenu) { if (!showProfileMenu) profileMenuOpen = false }
+                // A switch or another sign-in changes the account; the menu closes on it.
+                LaunchedEffect(currentSession?.token) { profileMenuOpen = false }
                 ProfileMenuOverlay(
                     visible = showProfileMenu,
+                    profile = currentProfile,
                     entries = profileMenu,
+                    workspace = workspace,
+                    otherAccounts = otherAccounts(savedAccounts, currentSession?.user?.id),
+                    switchingAccountId = app.switchingAccountId,
                     onChoose = { choice ->
                         profileMenuOpen = false
-                        when (val destination = destinationOf(choice)) {
+                        when (val destination = destinationOf(choice, workspace)) {
                             is ProfileDestination.Tab -> navigator.switchTab(destination.route)
                             is ProfileDestination.Page -> navigator.open(destination.route)
                             is ProfileDestination.Mode -> {
-                                if (session.switchWorkspace(destination.workspace)) {
-                                    navigator.resetTo(rootOf(destination.workspace))
+                                val target = destination.workspace
+                                if (session.switchWorkspace(target)) {
+                                    navigator.resetTo(rootOf(target))
+                                    destination.tab?.takeIf { it != rootOf(target) }?.let(navigator::switchTab)
                                 } else {
-                                    // The role disappeared after the profile loaded; stay in learner mode.
+                                    // The role disappeared after the profile loaded; stay in the current mode.
                                     app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
                                 }
                             }
+                            ProfileDestination.SignOut -> app.signOut()
                         }
+                    },
+                    onSwitchAccount = app::switchAccount,
+                    onAddAccount = {
+                        profileMenuOpen = false
+                        app.addAccount()
                     },
                     onDismiss = { profileMenuOpen = false },
                 )
@@ -541,7 +597,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                         selectedKey = current?.item?.key ?: tabs.first().item.key,
                         onSelect = { selected ->
                             val tab = tabs.first { it.item.key == selected.key }
-                            if (tab.route == AccountRoute && menuAvailable) {
+                            if (tab == tabs.last() && menuAvailable) {
                                 profileMenuOpen = !profileMenuOpen
                             } else {
                                 profileMenuOpen = false
