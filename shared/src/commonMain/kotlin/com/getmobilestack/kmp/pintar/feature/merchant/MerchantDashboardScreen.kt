@@ -56,8 +56,8 @@ import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantClassEditRoute
 import com.getmobilestack.kmp.pintar.app.MerchantMoreRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProductsRoute
+import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
 import com.getmobilestack.kmp.pintar.app.MerchantSalesRoute
-import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.DashboardPeriods
 import com.getmobilestack.kmp.pintar.dashboard.MerchantActivity
@@ -127,7 +127,6 @@ fun MerchantDashboardScreen() {
                         }
                         ready?.let { LevelBadge(it.level.current, onHero = true) }
                         NotificationBellButton(onHero = true)
-                        if (storeId != null) PpIconButton(Lucide.Store, "Lihat toko publik", { app.nav.open(MerchantStoreRoute(storeId)) }, glass = true)
                     }
                     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -177,7 +176,7 @@ private fun QuickActions(modifier: Modifier, storeId: String?) {
         QuickAction("Kelas Baru", Lucide.Video, BadgeTone.Blue) { app.nav.open(MerchantClassEditRoute()) },
         QuickAction("Produk", Lucide.Package, BadgeTone.Purple) { app.nav.switchTab(MerchantProductsRoute) },
         QuickAction("Penjualan", Lucide.ReceiptText, BadgeTone.Green) { app.nav.switchTab(MerchantSalesRoute) },
-        if (storeId != null) QuickAction("Toko Publik", Lucide.Store, BadgeTone.Amber) { app.nav.open(MerchantStoreRoute(storeId)) }
+        if (storeId != null) QuickAction("Profil Merchant", Lucide.Store, BadgeTone.Amber) { app.nav.open(MerchantProfileRoute(storeId)) }
         else QuickAction("Lainnya", Lucide.Menu, BadgeTone.Amber) { app.nav.switchTab(MerchantMoreRoute) },
     )
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
