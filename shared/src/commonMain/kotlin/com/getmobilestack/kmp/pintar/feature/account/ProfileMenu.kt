@@ -30,13 +30,16 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CircleUserRound
+import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Presentation
+import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Store
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.app.AccountRoute
-import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
+import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
+import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavMargin
@@ -47,35 +50,54 @@ import com.getmobilestack.kmp.pintar.designsystem.PpDivider
 import com.getmobilestack.kmp.pintar.designsystem.PpGroup
 import com.getmobilestack.kmp.pintar.designsystem.PpListRow
 
-/** One choice in the profile menu of the learner Akun tab. */
+/**
+ * One choice in the profile menu of the learner Akun tab. The choices mirror the web's profile dropdown
+ * (`components/navbar.tsx`): profiles and dashboards are separate entries (owner, 2026-12-17).
+ */
 sealed interface ProfileMenuEntry {
     data object Account : ProfileMenuEntry
-    data class Merchant(val merchantId: String) : ProfileMenuEntry
-    data object Mentor : ProfileMenuEntry
+    data class MerchantProfile(val merchantId: String) : ProfileMenuEntry
+    data object MerchantDashboard : ProfileMenuEntry
+    data object MentorDashboard : ProfileMenuEntry
+    data object Settings : ProfileMenuEntry
+    data object MerchantSignUp : ProfileMenuEntry
 }
 
-/**
- * Where a choice leads, like the web's profile dropdown: [workspace] to switch to (null: stay in learner mode), then
- * [screen] to show. After a switch the screen opens over the new mode's first tab, so back lands there.
- */
-data class ProfileDestination(val workspace: Workspace?, val screen: Any)
+/** Where a choice leads. */
+sealed interface ProfileDestination {
+    /** A learner tab. */
+    data class Tab(val route: Any) : ProfileDestination
+
+    /** A page opened over the current screen, without changing mode; back returns to that screen. */
+    data class Page(val route: Any) : ProfileDestination
+
+    /** A switch to [workspace], showing its first tab, like opening a dashboard on the web. */
+    data class Mode(val workspace: Workspace) : ProfileDestination
+}
 
 fun destinationOf(choice: ProfileMenuEntry): ProfileDestination = when (choice) {
-    ProfileMenuEntry.Account -> ProfileDestination(null, AccountRoute)
-    is ProfileMenuEntry.Merchant -> ProfileDestination(Workspace.Merchant, MerchantProfileRoute(choice.merchantId))
-    ProfileMenuEntry.Mentor -> ProfileDestination(Workspace.Mentor, MentorProfileRoute)
+    ProfileMenuEntry.Account -> ProfileDestination.Tab(AccountRoute)
+    is ProfileMenuEntry.MerchantProfile -> ProfileDestination.Page(MerchantProfileRoute(choice.merchantId))
+    ProfileMenuEntry.MerchantDashboard -> ProfileDestination.Mode(Workspace.Merchant)
+    ProfileMenuEntry.MentorDashboard -> ProfileDestination.Mode(Workspace.Mentor)
+    ProfileMenuEntry.Settings -> ProfileDestination.Page(SettingsRoute)
+    ProfileMenuEntry.MerchantSignUp -> ProfileDestination.Page(MerchantRegisterRoute)
 }
 
 /**
- * Choices for the Akun tab, from the signed-in profile (null when signed out or not loaded yet). The menu is worth
- * opening only when there is more than [ProfileMenuEntry.Account]; otherwise the tab opens the Akun page directly.
+ * Choices for the Akun tab, in the web dropdown's order, from the signed-in profile. Signed out or before the profile
+ * loads ([profile] null) there is only [ProfileMenuEntry.Account], so the tab opens the Akun page directly; every
+ * signed-in account gets the menu, as on the web (owner, 2026-12-17).
  */
 fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> = buildList {
     add(ProfileMenuEntry.Account)
     if (profile == null) return@buildList
     val merchantId = profile.merchantId?.takeIf { it.isNotBlank() }
-    if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.Merchant(merchantId))
-    if (profile.isMentor) add(ProfileMenuEntry.Mentor)
+    if (profile.isMerchant && merchantId != null) add(ProfileMenuEntry.MerchantProfile(merchantId))
+    if (profile.isMerchant) add(ProfileMenuEntry.MerchantDashboard)
+    if (profile.isMentor) add(ProfileMenuEntry.MentorDashboard)
+    add(ProfileMenuEntry.Settings)
+    if (!profile.isMerchant) add(ProfileMenuEntry.MerchantSignUp)
 }
 
 /**
@@ -121,16 +143,28 @@ fun BoxScope.ProfileMenuOverlay(
                 if (index > 0) PpDivider()
                 when (entry) {
                     ProfileMenuEntry.Account -> PpListRow(
-                        "Profil Akun", subtitle = "Aktivitas, ruang kerja, dan pengaturan", icon = Lucide.CircleUserRound,
+                        "Profil Pengguna", subtitle = "Aktivitas dan ruang kerja", icon = Lucide.CircleUserRound,
                         showChevron = false, onClick = { onChoose(entry) },
                     )
-                    is ProfileMenuEntry.Merchant -> PpListRow(
-                        "Profil Merchant", subtitle = "Pindah ke mode merchant", icon = Lucide.Store, tone = BadgeTone.Amber,
+                    is ProfileMenuEntry.MerchantProfile -> PpListRow(
+                        "Profil Merchant", subtitle = "Toko kamu dan produk yang dipublikasikan", icon = Lucide.Store,
+                        tone = BadgeTone.Amber, showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    ProfileMenuEntry.MerchantDashboard -> PpListRow(
+                        "Dashboard Merchant", subtitle = "Pindah ke mode merchant", icon = Lucide.LayoutDashboard,
+                        tone = BadgeTone.Amber, showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    ProfileMenuEntry.MentorDashboard -> PpListRow(
+                        "Dashboard Mentor", subtitle = "Pindah ke mode mentor", icon = Lucide.Presentation,
+                        tone = BadgeTone.Purple, showChevron = false, onClick = { onChoose(entry) },
+                    )
+                    ProfileMenuEntry.Settings -> PpListRow(
+                        "Pengaturan", subtitle = "Profil, notifikasi, keamanan, dan tampilan", icon = Lucide.Settings,
                         showChevron = false, onClick = { onChoose(entry) },
                     )
-                    ProfileMenuEntry.Mentor -> PpListRow(
-                        "Profil Mentor", subtitle = "Pindah ke mode mentor", icon = Lucide.Presentation, tone = BadgeTone.Purple,
-                        showChevron = false, onClick = { onChoose(entry) },
+                    ProfileMenuEntry.MerchantSignUp -> PpListRow(
+                        "Daftar Sebagai Merchant", subtitle = "Jual kelas, bootcamp, dan produk digital", icon = Lucide.Store,
+                        tone = BadgeTone.Blue, showChevron = false, onClick = { onChoose(entry) },
                     )
                 }
             }

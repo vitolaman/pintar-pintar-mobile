@@ -30,7 +30,9 @@ import com.getmobilestack.kmp.pintar.app.MerchantClassRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProductsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
+import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
+import com.getmobilestack.kmp.pintar.app.rootOf
 import com.getmobilestack.kmp.pintar.designsystem.PpButton
 import com.getmobilestack.kmp.pintar.designsystem.PpButtonVariant
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
@@ -57,8 +59,10 @@ internal fun landingPageUrl(merchantId: String): String =
     WebConfig.url("merchant/${merchantId.encodeURLPathPart()}/link?private=true")
 
 /**
- * The merchant's own store in Merchant mode, like the web's owner view: the public header, a copy-link button for the
- * landing page, and published classes and digital products without prices; a row opens its editor (PM, 2026-12-16).
+ * The merchant's own store, like the web's owner view: the public header, a copy-link button for the landing page, and
+ * published classes and digital products without prices; a row opens its editor (PM, 2026-12-16). As on the web, the
+ * profile menu opens it without changing mode (owner, 2026-12-17); Merchant mode also links it from Lainnya and the
+ * Dashboard.
  */
 @Composable
 fun MerchantProfileScreen(route: MerchantProfileRoute) {
@@ -79,7 +83,15 @@ fun MerchantProfileScreen(route: MerchantProfileRoute) {
     val products = rememberPaged(token, "published-digital") { page ->
         repos.catalog.digitalProducts(token, page, publishedOnly = true).let { it.data to it.meta.totalPages }
     }
-    val openProductsTab = { app.nav.switchTab(MerchantProductsRoute) }
+    // The Produk tab exists only in Merchant mode, and the page may be open in learner mode.
+    val openProductsTab = {
+        if (app.session.switchWorkspace(Workspace.Merchant)) {
+            app.nav.resetTo(rootOf(Workspace.Merchant))
+            app.nav.switchTab(MerchantProductsRoute)
+        } else {
+            app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
+        }
+    }
 
     MerchantStorePage(store) {
         item(key = "body") {
