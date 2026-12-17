@@ -38,7 +38,6 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Inbox
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogOut
@@ -51,7 +50,6 @@ import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.UserRound
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.HelpRoute
-import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -60,9 +58,7 @@ import com.getmobilestack.kmp.pintar.app.MentorClassesRoute
 import com.getmobilestack.kmp.pintar.app.MentorDiscussionRoute
 import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
-import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.rootOf
 import com.getmobilestack.kmp.pintar.dashboard.ApiMentorWorkspaceRepository
 import com.getmobilestack.kmp.pintar.dashboard.MentorClass
 import com.getmobilestack.kmp.pintar.dashboard.MentorDashboard
@@ -478,19 +474,7 @@ fun MentorAccountScreen() {
                         PpDivider()
                         PpListRow("Bursa Karir", subtitle = "Lowongan mentor dari merchant", icon = Lucide.Briefcase, tone = BadgeTone.Purple, onClick = { app.nav.open(JobsRoute) })
                     }
-                    GroupLabel("Ruang Kerja")
-                    PpGroup {
-                        PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, komunitas, dan karir", icon = Lucide.GraduationCap, onClick = {
-                            app.session.switchWorkspace(Workspace.Learner)
-                            app.nav.resetTo(PortalRoute)
-                        })
-                        if (profile?.isMerchant == true) {
-                            PpDivider()
-                            PpListRow("Mode Merchant", subtitle = "Kelas, produk, penjualan, dan saldo", icon = Lucide.Store, onClick = {
-                                if (app.session.switchWorkspace(Workspace.Merchant)) app.nav.resetTo(rootOf(Workspace.Merchant))
-                            })
-                        }
-                    }
+                    // Switching mode lives in the account menu that the Akun tab opens (owner, 2026-12-17).
                     GroupLabel("Lainnya")
                     PpGroup {
                         PpListRow("Pengaturan", icon = Lucide.Settings, onClick = { app.nav.open(SettingsRoute) })
