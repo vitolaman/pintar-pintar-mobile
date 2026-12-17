@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -77,6 +78,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.learning.Assignment
@@ -148,7 +150,8 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
             uploadedAsset = null
         }
     }
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(list, loading = { Column { PpTopBar("Tugas", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(160.dp), PpShapes.card) } }) { items ->
             val a = items.firstOrNull { it.id == assignmentId }
             if (a == null) {
@@ -157,7 +160,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
             }
             val submitted = a.submission?.status in setOf("submitted", "graded")
             val locked = submitted && a.isPastDue
-            LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                 item { PpTopBar(a.title, onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -298,7 +301,8 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
     val answers = remember { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Assignment?>(null) }
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(quiz, loading = { Column { PpTopBar("Quiz", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) } }) { q ->
             if (q == null) {
                 NotOwnedState(
@@ -312,7 +316,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
             val submission = result?.submission ?: q.submission
             val done = submission?.status in setOf("submitted", "graded")
             val answered = q.questions.count { !answers[it.id].isNullOrBlank() }
-            LazyColumn(contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { PpTopBar(q.title, onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -409,11 +413,12 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
     val meeting = rememberLoad(meetingId, token) { app.graph.classWorkspace.meeting(token, meetingId) }
     var feedback by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(meeting, loading = { Column { PpTopBar("Sesi Live", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { data ->
             val m = data.meeting
             val attended = data.myAttendance
-            LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
                 item { PpTopBar("Sesi Live", onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -485,7 +490,8 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     val scope = rememberCoroutineScope()
     val product = rememberLoad(productId, token) { unlessNotOwned { app.graph.learning.getProduct(token, productId) } }
     var busy by remember { mutableStateOf(false) }
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
             if (p == null) {
                 NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Kembali") {
@@ -493,7 +499,7 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
                 }
                 return@LoadContent
             }
-            LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
                 item { PpTopBar("Produk Saya", onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
