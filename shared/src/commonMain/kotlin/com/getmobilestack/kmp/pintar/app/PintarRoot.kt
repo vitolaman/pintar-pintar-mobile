@@ -82,6 +82,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTheme
 import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
 import com.getmobilestack.kmp.pintar.feature.account.destinationOf
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuAvailable
 import com.getmobilestack.kmp.pintar.feature.account.profileMenuEntries
 import com.getmobilestack.kmp.pintar.feature.auth.authGraph
 import com.getmobilestack.kmp.pintar.feature.community.communityGraph
@@ -505,8 +506,8 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 var profileMenuOpen by remember { mutableStateOf(false) }
                 val signedIn = currentSession != null
                 val profileMenu = remember(signedIn, currentProfile) { profileMenuEntries(currentProfile.takeIf { signedIn }) }
-                val profileMenuAvailable = workspace == Workspace.Learner && profileMenu.size > 1
-                val showProfileMenu = profileMenuOpen && current != null && profileMenuAvailable
+                val menuAvailable = profileMenuAvailable(workspace, profileMenu)
+                val showProfileMenu = profileMenuOpen && current != null && menuAvailable
                 LaunchedEffect(showProfileMenu) { if (!showProfileMenu) profileMenuOpen = false }
                 ProfileMenuOverlay(
                     visible = showProfileMenu,
@@ -538,7 +539,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                         selectedKey = current?.item?.key ?: tabs.first().item.key,
                         onSelect = { selected ->
                             val tab = tabs.first { it.item.key == selected.key }
-                            if (tab.route == AccountRoute && profileMenuAvailable) {
+                            if (tab.route == AccountRoute && menuAvailable) {
                                 profileMenuOpen = !profileMenuOpen
                             } else {
                                 profileMenuOpen = false

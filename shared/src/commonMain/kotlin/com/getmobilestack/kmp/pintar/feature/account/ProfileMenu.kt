@@ -79,6 +79,13 @@ fun profileMenuEntries(profile: AccountProfile?): List<ProfileMenuEntry> = build
 }
 
 /**
+ * Whether a tap on the Akun tab opens the menu: only in learner mode, where the tab lives (Merchant and Mentor modes
+ * keep "Kembali ke Mode Siswa", owner 2026-12-16), and only when [entries] offer more than the Akun page.
+ */
+fun profileMenuAvailable(workspace: Workspace, entries: List<ProfileMenuEntry>): Boolean =
+    workspace == Workspace.Learner && entries.size > 1
+
+/**
  * The profile menu, opening upward from the Akun tab. Draw it before the floating nav bar in the same box, so the
  * bar stays on top and a second tap on Akun reaches the tab and closes the menu.
  */

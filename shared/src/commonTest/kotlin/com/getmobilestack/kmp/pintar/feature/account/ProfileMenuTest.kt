@@ -7,6 +7,8 @@ import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ProfileMenuTest {
     private val learner = AccountProfile(id = "user-1", name = "Ani", email = "a@example.com")
@@ -44,6 +46,15 @@ class ProfileMenuTest {
             listOf(ProfileMenuEntry.Account, ProfileMenuEntry.Merchant("merchant-9"), ProfileMenuEntry.Mentor),
             profileMenuEntries(learner.copy(isMerchant = true, merchantId = "merchant-9", isMentor = true)),
         )
+    }
+
+    @Test fun `the menu opens only in learner mode and only with a role to switch to`() {
+        val all = profileMenuEntries(learner.copy(isMerchant = true, merchantId = "merchant-9", isMentor = true))
+        assertTrue(profileMenuAvailable(Workspace.Learner, all))
+        assertFalse(profileMenuAvailable(Workspace.Merchant, all))
+        assertFalse(profileMenuAvailable(Workspace.Mentor, all))
+        assertFalse(profileMenuAvailable(Workspace.Learner, profileMenuEntries(learner)))
+        assertFalse(profileMenuAvailable(Workspace.Learner, profileMenuEntries(null)))
     }
 
     @Test fun `profil akun stays in learner mode on the Akun tab`() {
