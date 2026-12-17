@@ -37,17 +37,17 @@ import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
 import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.PpTabs
+import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.pintar.designsystem.systemConfirmsCopy
 import com.getmobilestack.kmp.pintar.feature.discover.AboutStore
 import com.getmobilestack.kmp.pintar.feature.discover.MerchantStorePage
+import com.getmobilestack.kmp.pintar.feature.discover.StoreCoverOverlap
 import com.getmobilestack.kmp.pintar.feature.discover.StoreHeader
 import com.getmobilestack.kmp.pintar.feature.discover.StoreSkeleton
 import io.ktor.http.encodeURLPathPart
 
 private val ProfileTabs = listOf("Tentang", "Kelas & Bootcamp", "Produk Digital")
-
-/** How far the header overlaps the cover, as on the public merchant page. */
-private val CoverOverlap = 44.dp
 
 /**
  * The landing page link the web copies for the merchant (`app/merchant/[merchantId]/page.tsx`, "Salin Link"). The app
@@ -65,7 +65,7 @@ fun MerchantProfileScreen(route: MerchantProfileRoute) {
     val app = LocalApp.current
     val token = app.session.token
     if (token == null) {
-        PpScreen { SignInRequired() }
+        PpScreen { Column { PpTopBar(onBack = app.nav::back); SignInRequired() } }
         return
     }
     val repos = rememberMerchantRepos()
@@ -90,7 +90,7 @@ fun MerchantProfileScreen(route: MerchantProfileRoute) {
                         "Salin Link Landing Page",
                         {
                             clipboard.setText(AnnotatedString(landingPageUrl(route.merchantId)))
-                            app.message("Link landing page disalin")
+                            if (!systemConfirmsCopy) app.message("Link landing page disalin")
                         },
                         Modifier.padding(horizontal = 16.dp),
                         variant = PpButtonVariant.Soft,
@@ -141,6 +141,6 @@ private fun <T> LazyListScope.publishedItems(
 /** Pulls the header up over the cover without leaving the empty space below it that `offset` would. */
 private fun Modifier.overlapCover(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
-    val shift = CoverOverlap.roundToPx()
+    val shift = StoreCoverOverlap.roundToPx()
     layout(placeable.width, (placeable.height - shift).coerceAtLeast(0)) { placeable.place(0, -shift) }
 }

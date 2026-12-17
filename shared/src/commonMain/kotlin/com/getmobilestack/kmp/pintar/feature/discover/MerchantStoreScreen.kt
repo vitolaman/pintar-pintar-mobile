@@ -65,6 +65,9 @@ import com.getmobilestack.kmp.resources.Res
 import com.getmobilestack.kmp.resources.merchant_banner_default
 import org.jetbrains.compose.resources.painterResource
 
+/** How far the content below a merchant's cover overlaps it. */
+internal val StoreCoverOverlap = 44.dp
+
 /** Public merchant profile (about, stats, skills; no unowned product catalog in companion mode). */
 @Composable
 fun MerchantStoreScreen(route: MerchantStoreRoute) {
@@ -73,7 +76,7 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
     MerchantStorePage(store) {
         item(key = "body") {
             LoadContent(store, loading = { StoreSkeleton() }) { data ->
-                Column(Modifier.offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.offset(y = -StoreCoverOverlap), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     StoreHeader(data)
                     AboutStore(data)
                 }
@@ -84,7 +87,7 @@ fun MerchantStoreScreen(route: MerchantStoreRoute) {
 
 /**
  * Cover with parallax, scrolling content and the top bar, shared by the public merchant page and the merchant's own
- * profile page. Content below the cover overlaps it by 44 dp.
+ * profile page. Content below the cover overlaps it by [StoreCoverOverlap].
  */
 @Composable
 internal fun MerchantStorePage(store: Loaded<MerchantStorefront>, content: LazyListScope.() -> Unit) {
@@ -173,7 +176,7 @@ internal fun AboutStore(store: MerchantStorefront) {
 
 @Composable
 internal fun StoreSkeleton() {
-    Column(Modifier.padding(16.dp).offset(y = (-44).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(16.dp).offset(y = -StoreCoverOverlap), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PpSkeleton(Modifier.size(92.dp), CircleShape)
         PpSkeleton(Modifier.size(220.dp, 28.dp))
         PpSkeleton(Modifier.size(160.dp, 16.dp))
