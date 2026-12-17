@@ -117,12 +117,11 @@ private fun <T> ProductList(
     }
 }
 
-/*
- * Product rows in Merchant mode show no price: prices appear only in editors (PM, 2026-12-16), so a reviewer
- * browsing a merchant account does not see a priced catalog.
+/**
+ * A class row without a price: in Merchant mode prices appear only in editors (PM, 2026-12-16), so a reviewer browsing
+ * a merchant account does not see a priced catalog. [showStatus] is off where every row is published (the merchant
+ * profile page).
  */
-
-/** A class row; [showStatus] is off where every row is published (the merchant profile page). */
 @Composable
 internal fun MerchantClassRow(item: MerchantClass, modifier: Modifier, showStatus: Boolean = true, onClick: () -> Unit) {
     val (label, tone) = classStatus(item.status)
@@ -140,7 +139,7 @@ internal fun MerchantClassRow(item: MerchantClass, modifier: Modifier, showStatu
     }
 }
 
-/** A digital product row; [showStatus] as for [MerchantClassRow]. */
+/** A digital product row, without a price and with [showStatus] as for [MerchantClassRow]. */
 @Composable
 internal fun MerchantDigitalRow(item: MerchantDigitalProduct, modifier: Modifier, showStatus: Boolean = true, onClick: () -> Unit) {
     PpCard(modifier.fillMaxWidth(), onClick = onClick, onClickLabel = "Ubah ${item.title} di website", padding = PaddingValues(10.dp)) {
