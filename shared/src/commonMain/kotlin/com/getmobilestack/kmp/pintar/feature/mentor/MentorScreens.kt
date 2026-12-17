@@ -104,7 +104,9 @@ import com.getmobilestack.kmp.pintar.feature.account.signOut
 fun MentorHomeScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
-    val dashboard = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorDashboard(it) } ?: error("Belum masuk") }
+    // Mentor loads read the token without opening sign-in: mentor mode is only open while signed in, and a load that
+    // re-runs as the account signs out (during the exit animation) must not put sign-in over the portal.
+    val dashboard = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorDashboard(it) } ?: error("Belum masuk") }
     PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
@@ -255,7 +257,7 @@ fun MentorClassesScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<MentorClass?>(null) }
-    val classes = rememberLoad(app.session.token) { app.requireToken()?.let { repository.classes(it) } ?: emptyList() }
+    val classes = rememberLoad(app.session.token) { app.session.token?.let { repository.classes(it) } ?: emptyList() }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
@@ -350,7 +352,7 @@ fun MentorApplicationsScreen() {
     val app = LocalApp.current
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val applications = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.jobApplications.applications(it, 1).data.applications } ?: emptyList() }
+    val applications = rememberLoad(app.session.token) { app.session.token?.let { app.graph.jobApplications.applications(it, 1).data.applications } ?: emptyList() }
     val filters = listOf<Pair<String, (String) -> Boolean>>(
         "Semua" to { _ -> true },
         "Review" to { s -> s == "review" },
@@ -441,7 +443,7 @@ private fun StepIndicator(status: String) {
 fun MentorAccountScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
-    val mentor = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorProfile(it) } }
+    val mentor = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorProfile(it) } }
     PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
