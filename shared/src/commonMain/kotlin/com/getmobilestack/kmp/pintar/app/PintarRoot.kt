@@ -60,11 +60,11 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleUserRound
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.MessagesSquare
 import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.ReceiptText
@@ -388,23 +388,23 @@ private val learnerTabs = listOf(
     Tab(NavItem("portal", Lucide.LayoutGrid, "Portal Saya"), PortalRoute, PortalRoute::class),
     Tab(NavItem("community", Lucide.Users, "Komunitas"), CommunityRoute, CommunityRoute::class),
     Tab(NavItem("career", Lucide.Briefcase, "Karir"), JobsRoute, JobsRoute::class),
-    Tab(NavItem("account", Lucide.CircleUserRound, "Akun"), AccountRoute, AccountRoute::class),
+    Tab(NavItem("account", Lucide.Menu, "Menu"), AccountRoute, AccountRoute::class),
 )
 private val merchantTabs = listOf(
     Tab(NavItem("m-dashboard", Lucide.LayoutDashboard, "Dashboard"), MerchantDashboardRoute, MerchantDashboardRoute::class),
     Tab(NavItem("m-sales", Lucide.ReceiptText, "Penjualan"), MerchantSalesRoute, MerchantSalesRoute::class),
     Tab(NavItem("m-products", Lucide.Package, "Produk"), MerchantProductsRoute, MerchantProductsRoute::class),
     Tab(NavItem("m-balance", Lucide.Wallet, "Saldo"), MerchantBalanceRoute, MerchantBalanceRoute::class),
-    // The last tab of every mode opens the account menu, so it shows the same account icon everywhere (Rexi,
+    // The last tab of every mode opens the account menu, so it shows the same menu icon everywhere (Rexi,
     // 2026-12-17); its Lainnya page is "Menu Merchant" in that menu.
-    Tab(NavItem("m-more", Lucide.CircleUserRound, "Akun"), MerchantMoreRoute, MerchantMoreRoute::class),
+    Tab(NavItem("m-more", Lucide.Menu, "Menu"), MerchantMoreRoute, MerchantMoreRoute::class),
 )
 private val mentorTabs = listOf(
     Tab(NavItem("t-home", Lucide.House, "Beranda"), MentorHomeRoute, MentorHomeRoute::class),
     Tab(NavItem("t-classes", Lucide.BookOpen, "Kelas"), MentorClassesRoute, MentorClassesRoute::class),
     Tab(NavItem("t-discussion", Lucide.MessagesSquare, "Diskusi"), MentorDiscussionRoute, MentorDiscussionRoute::class),
     Tab(NavItem("t-applications", Lucide.Briefcase, "Lamaran"), MentorApplicationsRoute, MentorApplicationsRoute::class),
-    Tab(NavItem("t-account", Lucide.CircleUserRound, "Akun"), MentorAccountRoute, MentorAccountRoute::class),
+    Tab(NavItem("t-account", Lucide.Menu, "Menu"), MentorAccountRoute, MentorAccountRoute::class),
 )
 
 private fun tabsFor(workspace: Workspace) = when (workspace) {
