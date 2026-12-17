@@ -476,7 +476,7 @@ fun MentorAccountScreen() {
                     }
                     GroupLabel("Ruang Kerja")
                     PpGroup {
-                        PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, katalog, dan komunitas", icon = Lucide.GraduationCap, onClick = {
+                        PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, komunitas, dan karir", icon = Lucide.GraduationCap, onClick = {
                             app.session.switchWorkspace(Workspace.Learner)
                             app.nav.resetTo(PortalRoute)
                         })
