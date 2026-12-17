@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -89,6 +90,7 @@ import com.getmobilestack.kmp.pintar.designsystem.formatRelative
 import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
@@ -174,9 +176,10 @@ fun CommunityScreen() {
         else app.graph.community.groups(token, page, appliedQuery, joined).let { it.data to it.meta.totalPages }
     }
     val feed = rememberLoad(token, app.moderationRevision) { app.graph.community.threads(token, null, 1).data }
+    val listState = rememberLazyListState()
 
-    PpScreen {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "bar") {
                 PpTopBar("Komunitas", actions = { PpIconButton(Lucide.Plus, "Buat grup", { if (app.requireToken() != null) creating = true }) })
             }
@@ -326,12 +329,13 @@ fun GroupScreen(groupId: String) {
     var confirmLeave by remember { mutableStateOf(false) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     val currentUserId = session?.user?.id
+    val listState = rememberLazyListState()
 
-    PpScreen {
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(group, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { g ->
             val member = g.membership in setOf("member", "owner")
             val canRead = member || g.access == "public"
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "head") {
                     Column {
                         PpTopBar(
@@ -537,9 +541,10 @@ fun ThreadScreen(threadId: String) {
     val currentUserId = session?.user?.id
     val isGroupMember = groupInfo == null || groupInfo.membership in setOf("member", "owner")
     val isGroupOwner = groupInfo?.membership == "owner"
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(thread, loading = { Column { PpTopBar("Diskusi", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { t ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { PpTopBar(t.group?.name ?: "Diskusi", onBack = app.nav::back) }
                 item {
                     ThreadCard(

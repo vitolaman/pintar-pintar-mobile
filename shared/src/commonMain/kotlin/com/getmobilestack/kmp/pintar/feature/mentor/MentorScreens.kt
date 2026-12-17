@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -93,6 +94,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.formatDecimal
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.feature.account.GroupLabel
@@ -258,8 +260,9 @@ fun MentorClassesScreen() {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<MentorClass?>(null) }
     val classes = rememberLoad(app.session.token) { app.requireToken()?.let { repository.classes(it) } ?: emptyList() }
-    PpScreen {
-        LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "top") {
                 PpTopBar("Kelas yang Kamu Ajar")
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -358,8 +361,9 @@ fun MentorApplicationsScreen() {
         "Wawancara" to { s -> s == "interview" },
         "Hasil" to { s -> s == "accepted" || s == "rejected" },
     )
-    PpScreen {
-        LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "top") {
                 PpTopBar("Progres Lamaran", actions = { PpIconButton(Lucide.Briefcase, "Bursa Karir", { app.nav.open(JobsRoute) }) })
                 PpChipRow { filters.forEachIndexed { i, (label, _) -> PpChip(label, filter == i, { filter = i }) } }

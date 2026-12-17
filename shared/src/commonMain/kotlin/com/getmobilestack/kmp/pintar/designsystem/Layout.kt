@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,7 +78,8 @@ private val LocalHeroTracker = androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * Screen container. Status bar icons are light while a blue [PpHero] is under them and follow the theme otherwise;
- * once the hero scrolls away a scrim backs the status bar. Pass explicit values for screens with custom covers.
+ * once the hero scrolls away a scrim backs the status bar. Pass explicit values for screens with custom covers, and
+ * [rememberListScrolled] as [statusBarScrim] for screens whose [PpTopBar] scrolls inside a list.
  */
 @Composable
 fun PpScreen(
@@ -100,6 +102,18 @@ fun PpScreen(
             }
         }
     }
+}
+
+/**
+ * Whether [list] has left its top. A [PpTopBar] inside the list then no longer covers the status bar, so its screen
+ * needs the scrim. Derived from the list state, so it also holds for a scroll position restored after navigation.
+ */
+@Composable
+fun rememberListScrolled(list: LazyListState): Boolean {
+    val scrolled by androidx.compose.runtime.remember(list) {
+        androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
+    }
+    return scrolled
 }
 
 /** When the current screen was first shown; entrances revealed later by scrolling skip the stagger delay. */
