@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.upload
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.timeout
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -142,7 +143,7 @@ class MultipartUploader(
     private suspend fun sendPart(url: String, chunk: ByteArray): String {
         require(runCatching { Url(url).protocol.name == "https" }.getOrDefault(false)) { "Invalid upload URL" }
         val response = try {
-            withTimeoutOrNull(PART_TIMEOUT_MILLIS) { client.put(url) { setBody(chunk) } }
+            withTimeoutOrNull(PART_TIMEOUT_MILLIS) { client.put(url) { timeout { socketTimeoutMillis = PART_IDLE_MILLIS }; setBody(chunk) } }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: IOException) {
@@ -208,6 +209,12 @@ class MultipartUploader(
         /** Links are signed for an hour; new ones well before that leave room for a part still being sent. */
         const val LINK_REFRESH_MILLIS = 45 * 60 * 1000L
         const val PART_TIMEOUT_MILLIS = 5 * 60 * 1000L
+
+        /**
+         * How long a part may go without network progress. Android's client gives up after 10 seconds by default, which
+         * a slow connection passes while the last bytes of a part are still leaving the phone.
+         */
+        const val PART_IDLE_MILLIS = 60_000L
 
         /** Waits between the 6 tries of a part, about a minute in all, enough to ride out a short drop. */
         val RETRY_DELAYS_MILLIS = listOf(2_000L, 4_000L, 8_000L, 16_000L, 30_000L)

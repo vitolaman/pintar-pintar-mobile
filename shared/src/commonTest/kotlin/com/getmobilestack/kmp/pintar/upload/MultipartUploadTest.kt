@@ -4,11 +4,13 @@ import com.getmobilestack.kmp.pintar.account.AccountApiException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
+import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -176,5 +178,23 @@ class MultipartUploadTest {
         }
         assertEquals(1, storage.presigns)
         assertEquals(emptyList(), storage.sleeps)
+    }
+
+    @OptIn(InternalAPI::class)
+    @Test fun `a part may wait a minute for a slow connection`() = runBlocking {
+        val idleLimits = mutableListOf<Long?>()
+        val client = HttpClient(MockEngine { request ->
+            when {
+                request.url.host == "storage.example.com" -> {
+                    idleLimits += request.getCapabilityOrNull(HttpTimeoutCapability)?.socketTimeoutMillis
+                    respond("", HttpStatusCode.OK, headersOf(HttpHeaders.ETag, "etag"))
+                }
+                request.url.encodedPath.endsWith("initiate") -> respond("""{"uploadId":"u","key":"k"}""")
+                request.url.encodedPath.endsWith("presigned-urls") -> respond(urls.second)
+                else -> respond("""{"asset_id":"asset"}""")
+            }
+        })
+        client.use { MultipartUploader(it, "https://example.com").upload("t", "tugas.pdf", ByteArray(3)) }
+        assertEquals(listOf<Long?>(60_000L), idleLimits)
     }
 }
