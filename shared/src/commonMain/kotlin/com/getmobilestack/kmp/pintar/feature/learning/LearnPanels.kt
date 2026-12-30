@@ -80,6 +80,7 @@ import com.getmobilestack.kmp.pintar.certificate.TemplateCertificate
 import com.getmobilestack.kmp.pintar.learning.DiscussionThread
 import com.getmobilestack.kmp.pintar.learning.LearningClass
 import com.getmobilestack.kmp.pintar.learning.certificateView
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import com.getmobilestack.kmp.resources.Res
 import com.getmobilestack.kmp.resources.logo_pintar
 import kotlinx.coroutines.launch
@@ -358,7 +359,7 @@ private fun ClassThreadCard(
                         }
                     }
                 }
-                PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…", trailing = {
+                PpTextField(reply, { reply = it.take(TextLimits.REPLY) }, placeholder = "Tulis balasan…", trailing = {
                     PpIconButton(Lucide.Send, "Kirim balasan", {
                         if (reply.isBlank() || busy) return@PpIconButton
                         busy = true

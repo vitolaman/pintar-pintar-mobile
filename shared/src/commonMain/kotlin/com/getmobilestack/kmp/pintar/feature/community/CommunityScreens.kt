@@ -92,6 +92,7 @@ import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -469,7 +470,7 @@ private fun NewThreadSheet(group: CommunityGroup, onDismiss: () -> Unit, onPoste
     var content by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     PpSheet(onDismiss = { if (!busy) onDismiss() }, title = "Tulis untuk ${group.name}") {
-        PpTextField(content, { content = it.take(5000) }, placeholder = "Bagikan pertanyaan, info, atau pengalamanmu", singleLine = false, minLines = 5, hint = "${content.length}/5000")
+        PpTextField(content, { content = it.take(TextLimits.TEACHING_TEXT) }, placeholder = "Bagikan pertanyaan, info, atau pengalamanmu", singleLine = false, minLines = 5, hint = "${content.length}/${TextLimits.TEACHING_TEXT}")
         PpButton("Kirim", {
             val token = app.session.token ?: return@PpButton
             busy = true
@@ -649,7 +650,7 @@ fun ThreadScreen(threadId: String) {
                         )
                     }
                     else -> {
-                        Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…") }
+                        Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(TextLimits.REPLY) }, placeholder = "Tulis balasan…") }
                         PpIconButton(Lucide.Send, "Kirim balasan", {
                             if (reply.isBlank() || busy) return@PpIconButton
                             busy = true

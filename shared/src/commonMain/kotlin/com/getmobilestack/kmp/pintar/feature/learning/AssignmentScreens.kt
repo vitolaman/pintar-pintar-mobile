@@ -86,6 +86,7 @@ import com.getmobilestack.kmp.pintar.learning.Question
 import com.getmobilestack.kmp.pintar.learning.QuizAnswer
 import com.getmobilestack.kmp.pintar.learning.assignmentFileError
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -397,7 +398,7 @@ private fun QuestionCard(index: Int, question: Question, answer: String, enabled
                     }
                 }
             } else {
-                PpTextField(answer, { onAnswer(it.take(10000)) }, placeholder = "Tulis jawabanmu", singleLine = false, minLines = 4, enabled = enabled)
+                PpTextField(answer, { onAnswer(it.take(TextLimits.TEACHING_TEXT)) }, placeholder = "Tulis jawabanmu", singleLine = false, minLines = 4, enabled = enabled)
             }
         }
     }
@@ -461,7 +462,7 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                                 } else if (!m.hasStarted) {
                                     Text("Absensi dibuka saat sesi dimulai.", style = Pp.type.sm, color = Pp.colors.text2)
                                 } else {
-                                    PpTextField(feedback, { feedback = it.take(1000) }, label = "Masukan untuk sesi (opsional)", placeholder = "Apa yang kamu pelajari hari ini?", singleLine = false, minLines = 3)
+                                    PpTextField(feedback, { feedback = it.take(TextLimits.SHORT_FORM_TEXT) }, label = "Masukan untuk sesi (opsional)", placeholder = "Apa yang kamu pelajari hari ini?", singleLine = false, minLines = 3)
                                     PpButton("Catat Kehadiran", {
                                         busy = true
                                         scope.launch {
