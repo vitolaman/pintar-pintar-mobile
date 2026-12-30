@@ -358,7 +358,7 @@ private fun ClassThreadCard(
                         }
                     }
                 }
-                PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…", trailing = {
+                PpTextField(reply, { reply = it.take(10000) }, placeholder = "Tulis balasan…", trailing = {
                     PpIconButton(Lucide.Send, "Kirim balasan", {
                         if (reply.isBlank() || busy) return@PpIconButton
                         busy = true

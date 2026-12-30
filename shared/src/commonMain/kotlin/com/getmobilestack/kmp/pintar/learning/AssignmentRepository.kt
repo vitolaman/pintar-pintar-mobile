@@ -69,7 +69,7 @@ class ApiAssignmentRepository(private val client: HttpClient, private val baseUr
     ).data
 
     override suspend fun submitQuiz(token: String, assignmentId: String, answers: List<QuizAnswer>): Assignment {
-        require(assignmentId.isNotBlank() && answers.isNotEmpty() && answers.all { it.questionId.isNotBlank() && it.answer.isNotBlank() && it.answer.length <= 10000 } && answers.map { it.questionId }.distinct().size == answers.size)
+        require(assignmentId.isNotBlank() && answers.isNotEmpty() && answers.all { it.questionId.isNotBlank() && it.answer.isNotBlank() && it.answer.length <= 20000 } && answers.map { it.questionId }.distinct().size == answers.size)
         return json.decodeFromString<AssignmentResponse>(client.post(api("learning/assignments/${assignmentId.encodeURLPathPart()}/submit-quiz")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(QuizAnswers(answers)))
         }.checkedBody()).data

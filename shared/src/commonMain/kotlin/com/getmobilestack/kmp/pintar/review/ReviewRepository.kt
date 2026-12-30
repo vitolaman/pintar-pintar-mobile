@@ -51,7 +51,7 @@ class ApiReviewRepository(private val client: HttpClient, private val baseUrl: S
     }
 
     override suspend fun createReview(reference: ProductReference, token: String, rating: Int, comment: String) {
-        require(rating in 1..5 && comment.length <= 2000)
+        require(rating in 1..5 && comment.length <= 5000)
         val request = if (reference.kind == ProductKind.DIGITAL) CreateReviewRequest(productId = reference.id, rating = rating, comment = comment.trim().ifBlank { null }) else CreateReviewRequest(classId = reference.id, rating = rating, comment = comment.trim().ifBlank { null })
         client.post("${baseUrl.trimEnd('/')}/api/v1/reviews") {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(request))
@@ -65,7 +65,7 @@ class ApiReviewRepository(private val client: HttpClient, private val baseUrl: S
     }
 
     override suspend fun reply(reviewId: String, token: String, comment: String) {
-        require(comment.isNotBlank() && comment.length <= 2000)
+        require(comment.isNotBlank() && comment.length <= 5000)
         client.post("${baseUrl.trimEnd('/')}/api/v1/reviews/${reviewId.encodeURLPathPart()}/replies") {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(ReplyRequest(comment.trim())))
         }.checked()

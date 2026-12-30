@@ -104,7 +104,7 @@ class ApiClassWorkspaceRepository(
     }
 
     override suspend fun createThread(token: String, classId: String, title: String, content: String) {
-        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 160 && content.isNotBlank() && content.length <= 5000)
+        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 160 && content.isNotBlank() && content.length <= 20000)
         client.post(url("discussions/threads")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json)
             setBody(json.encodeToString(ThreadRequest(classId, title.trim(), content.trim())))
@@ -112,7 +112,7 @@ class ApiClassWorkspaceRepository(
     }
 
     override suspend fun addComment(token: String, threadId: String, content: String) {
-        require(threadId.isNotBlank() && content.isNotBlank() && content.length <= 2000)
+        require(threadId.isNotBlank() && content.isNotBlank() && content.length <= 10000)
         client.post(url("discussions/comments")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json)
             setBody(json.encodeToString(CommentRequest(threadId, content.trim())))
