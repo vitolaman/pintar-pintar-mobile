@@ -76,8 +76,9 @@ import kotlinx.serialization.Serializable
 @Serializable private data class MerchantClassResponse(val data: MerchantClass)
 
 interface MerchantCatalogRepository {
-    suspend fun classes(token: String, page: Int): MerchantClassPage
-    suspend fun digitalProducts(token: String, page: Int): MerchantDigitalProductPage
+    /** [publishedOnly]: only what visitors can see (`status=published`), as on the merchant profile page. */
+    suspend fun classes(token: String, page: Int, publishedOnly: Boolean = false): MerchantClassPage
+    suspend fun digitalProducts(token: String, page: Int, publishedOnly: Boolean = false): MerchantDigitalProductPage
     suspend fun classDetail(token: String, id: String): MerchantClass
     suspend fun meetings(token: String, classId: String, page: Int): ClassMeetingPage
     suspend fun students(token: String, classId: String, page: Int): ClassStudentPage
@@ -85,16 +86,26 @@ interface MerchantCatalogRepository {
 }
 
 class ApiMerchantCatalogRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL) : MerchantCatalogRepository {
+    // Both lists take the same value (backend ClassStatus and productStatuses).
+    private companion object { const val PUBLISHED = "published" }
+
     private fun url(path: String) = merchantUrl(baseUrl, path)
     private fun id(value: String): String { require(value.isNotBlank()); return value.encodeURLPathPart() }
 
-    private suspend fun page(token: String, path: String, page: Int): String {
+    private suspend fun page(token: String, path: String, page: Int, status: String? = null): String {
         require(page > 0)
-        return client.get(url(path)) { header(HttpHeaders.Authorization, "Bearer $token"); parameter("page", page); parameter("limit", 20) }.merchantBody()
+        return client.get(url(path)) {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            parameter("page", page)
+            parameter("limit", 20)
+            status?.let { parameter("status", it) }
+        }.merchantBody()
     }
 
-    override suspend fun classes(token: String, page: Int): MerchantClassPage = merchantJson.decodeFromString(page(token, "merchant/classes", page))
-    override suspend fun digitalProducts(token: String, page: Int): MerchantDigitalProductPage = merchantJson.decodeFromString(page(token, "merchant/digital-products", page))
+    override suspend fun classes(token: String, page: Int, publishedOnly: Boolean): MerchantClassPage =
+        merchantJson.decodeFromString(page(token, "merchant/classes", page, PUBLISHED.takeIf { publishedOnly }))
+    override suspend fun digitalProducts(token: String, page: Int, publishedOnly: Boolean): MerchantDigitalProductPage =
+        merchantJson.decodeFromString(page(token, "merchant/digital-products", page, PUBLISHED.takeIf { publishedOnly }))
     override suspend fun classDetail(token: String, id: String): MerchantClass = merchantJson.decodeFromString<MerchantClassResponse>(
         client.get(url("classes/${id(id)}")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody(),
     ).data

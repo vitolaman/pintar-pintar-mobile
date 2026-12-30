@@ -2,6 +2,7 @@ package com.getmobilestack.kmp.pintar.learning
 
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import com.getmobilestack.kmp.pintar.upload.MultipartUploader
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -56,8 +57,8 @@ fun assignmentFileError(name: String, size: Long): String? = when {
     else -> null
 }
 
-class ApiAssignmentRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : AssignmentRepository {
-    private val uploader = MultipartUploader(client, baseUrl, json)
+class ApiAssignmentRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true },
+    private val uploader: MultipartUploader = MultipartUploader(client, baseUrl, json)) : AssignmentRepository {
     private fun api(path: String) = "${baseUrl.trimEnd('/')}/api/v1/$path"
 
     override suspend fun list(token: String, classId: String): List<Assignment> = json.decodeFromString<AssignmentListResponse>(
@@ -69,7 +70,7 @@ class ApiAssignmentRepository(private val client: HttpClient, private val baseUr
     ).data
 
     override suspend fun submitQuiz(token: String, assignmentId: String, answers: List<QuizAnswer>): Assignment {
-        require(assignmentId.isNotBlank() && answers.isNotEmpty() && answers.all { it.questionId.isNotBlank() && it.answer.isNotBlank() && it.answer.length <= 10000 } && answers.map { it.questionId }.distinct().size == answers.size)
+        require(assignmentId.isNotBlank() && answers.isNotEmpty() && answers.all { it.questionId.isNotBlank() && it.answer.isNotBlank() && it.answer.length <= TextLimits.TEACHING_TEXT } && answers.map { it.questionId }.distinct().size == answers.size)
         return json.decodeFromString<AssignmentResponse>(client.post(api("learning/assignments/${assignmentId.encodeURLPathPart()}/submit-quiz")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(QuizAnswers(answers)))
         }.checkedBody()).data

@@ -33,11 +33,12 @@ import com.getmobilestack.kmp.pintar.feature.account.GroupLabel
 import com.getmobilestack.kmp.pintar.feature.account.StatusBanner
 import com.getmobilestack.kmp.pintar.feature.account.rememberSubmit
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.TextLimits
 
 @Composable
 fun MentorProfileScreen() {
     val app = LocalApp.current
-    val loaded = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorProfile(it) } ?: error("Belum masuk") }
+    val loaded = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorProfile(it) } ?: error("Belum masuk") }
     LoadContent(loaded, loading = {
         PpScreen {
             Column {
@@ -88,7 +89,7 @@ private fun MentorProfileForm(profile: MentorProfile, onSaved: (MentorProfile) -
         StatusBanner(submit.error)
         GroupLabel("Profil Publik")
         PpTextField(headline, { headline = it.take(160) }, label = "Headline", placeholder = "Contoh: Praktisi AutoCAD dan BIM")
-        PpTextField(bio, { bio = it.take(2000) }, label = "Bio", placeholder = "Ceritakan pengalaman mengajar kamu", singleLine = false, minLines = 4, hint = "${bio.length}/2000")
+        PpTextField(bio, { bio = it.take(TextLimits.PROFILE_TEXT) }, label = "Bio", placeholder = "Ceritakan pengalaman mengajar kamu", singleLine = false, minLines = 4, hint = "${bio.length}/${TextLimits.PROFILE_TEXT}")
         PpTextField(skills, { skills = it.take(400) }, label = "Keahlian", placeholder = "AutoCAD, Revit, SAP2000", hint = "Pisahkan dengan koma.", error = skillsError)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PpTextField(experience, { experience = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), label = "Pengalaman (tahun)", placeholder = "0", keyboardType = KeyboardType.Number)

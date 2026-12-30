@@ -68,6 +68,12 @@ object DeepLinkMapper {
             }
         }
 
+        // The web shares `/absensi/{classId}`, while notifications carry `/absensi/{meetingId}` as a relative path. The app
+        // only has the meeting page, so shared links open the web's attendance page.
+        if (parsed.originalUrl != null && segments.firstOrNull().equals("absensi", ignoreCase = true)) {
+            return DeepLinkTarget.OpenInBrowser(parsed.originalUrl)
+        }
+
         val matched = matchCompanionRoute(segments, parsed.query)
         if (matched != null) return matched
 
@@ -114,7 +120,10 @@ object DeepLinkMapper {
             )
 
             "profile" -> {
-                if (query["tab"]?.equals("sertifikat", ignoreCase = true) == true) {
+                if (second != null) {
+                    // Certificate QR codes and shared profiles: `/profile/{userId}`, public like on the web.
+                    DeepLinkTarget.InApp(route = PublicProfileRoute(second), workspace = Workspace.Learner, requiresAuth = false)
+                } else if (query["tab"]?.equals("sertifikat", ignoreCase = true) == true) {
                     DeepLinkTarget.InApp(
                         route = CertificatesRoute,
                         workspace = Workspace.Learner,

@@ -1,6 +1,9 @@
 package com.getmobilestack.kmp.pintar.learning
 
 import com.getmobilestack.kmp.pintar.account.AccountApiException
+import com.getmobilestack.kmp.pintar.upload.CONNECTION_LOST_MESSAGE
+import com.getmobilestack.kmp.pintar.upload.MultipartUploader
+import com.getmobilestack.kmp.pintar.upload.UploadException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -9,12 +12,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 class AssignmentRepositoryTest {
     @Test fun `validates file type and size`() {
@@ -100,8 +104,12 @@ class AssignmentRepositoryTest {
             }
         })
         try {
-            assertFailsWith<IllegalStateException> { ApiAssignmentRepository(client, "https://example.com").uploadFile("t", "x.zip", byteArrayOf(1)) }
-            assertEquals(listOf("/api/v1/upload/initiate", "/api/v1/upload/presigned-urls", "/part"), paths)
+            val noWait = MultipartUploader(client, "https://example.com", sleep = {})
+            val error = assertFailsWith<UploadException> { ApiAssignmentRepository(client, "https://example.com", uploader = noWait).uploadFile("t", "x.zip", byteArrayOf(1)) }
+            assertEquals(CONNECTION_LOST_MESSAGE, error.message)
+            // Six tries of the part, each after fresh links, and never a submission.
+            assertEquals(6, paths.count { it == "/part" })
+            assertTrue(paths.none { "submission" in it || "submit" in it })
         } finally { client.close() }
     }
 

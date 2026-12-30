@@ -37,6 +37,7 @@ import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.allPages
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.ApiMentorWorkspaceRepository
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -67,6 +68,7 @@ import com.getmobilestack.kmp.pintar.feature.community.ModerationSheets
 import com.getmobilestack.kmp.pintar.feature.community.ModerationTarget
 import com.getmobilestack.kmp.pintar.feature.community.ReportTarget
 import com.getmobilestack.kmp.pintar.learning.DiscussionThread
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import kotlinx.serialization.Serializable
 
 /** Discussion of one class, opened from the class list. */
@@ -77,7 +79,7 @@ import kotlinx.serialization.Serializable
 fun MentorDiscussionScreen() {
     val app = LocalApp.current
     val repository = remember(app) { ApiMentorWorkspaceRepository(app.graph.client) }
-    val classes = rememberLoad(app.session.token) { app.requireToken()?.let { repository.classes(it) } ?: emptyList() }
+    val classes = rememberLoad(app.session.token) { app.session.token?.let { repository.classes(it) } ?: emptyList() }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     PpScreen {
         Column {
@@ -111,7 +113,11 @@ private fun ClassThreads(classId: String, classTitle: String, bottomPadding: and
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
     val currentUserId = session?.user?.id
-    val threads = rememberLoad(classId, app.session.token, app.moderationRevision) { app.requireToken()?.let { app.graph.classWorkspace.threads(it, classId, 1).data } ?: emptyList() }
+    val threads = rememberLoad(classId, app.session.token, app.moderationRevision) {
+        app.session.token?.let { token ->
+            allPages({ it.id }) { page -> app.graph.classWorkspace.threads(token, classId, page).let { it.data to it.meta.totalPages } }
+        } ?: emptyList()
+    }
     var open by remember(classId) { mutableStateOf<DiscussionThread?>(null) }
     var compose by remember { mutableStateOf(false) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
@@ -228,7 +234,7 @@ private fun ThreadSheet(
         }
         StatusBanner(submit.error)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PpTextField(reply, { reply = it.take(2000) }, Modifier.weight(1f), placeholder = "Tulis balasan", singleLine = false, minLines = 1, enabled = !submit.busy)
+            PpTextField(reply, { reply = it.take(TextLimits.REPLY) }, Modifier.weight(1f), placeholder = "Tulis balasan", singleLine = false, minLines = 1, enabled = !submit.busy)
             PpIconButton(Lucide.Send, "Kirim balasan", {
                 val token = app.requireToken() ?: return@PpIconButton
                 if (reply.isBlank()) return@PpIconButton
@@ -255,7 +261,7 @@ private fun AnnouncementSheet(classId: String, onDismiss: () -> Unit, onPosted: 
         PpText("Pengumuman tampil di diskusi kelas untuk semua siswa.", Pp.type.sm, Pp.colors.text2)
         StatusBanner(submit.error)
         PpTextField(title, { title = it.take(160) }, label = "Judul", placeholder = "Contoh: Jadwal sesi minggu depan", enabled = !submit.busy)
-        PpTextField(content, { content = it.take(5000) }, label = "Isi", placeholder = "Tulis pengumuman", singleLine = false, minLines = 4, enabled = !submit.busy)
+        PpTextField(content, { content = it.take(TextLimits.TEACHING_TEXT) }, label = "Isi", placeholder = "Tulis pengumuman", singleLine = false, minLines = 4, enabled = !submit.busy)
         PpButton("Kirim Pengumuman", {
             val token = app.requireToken() ?: return@PpButton
             submit.launch {

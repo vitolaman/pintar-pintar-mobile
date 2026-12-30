@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.ThreadRoute
+import com.getmobilestack.kmp.pintar.app.appendPage
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.community.CommunityGroup
@@ -89,7 +91,9 @@ import com.getmobilestack.kmp.pintar.designsystem.formatRelative
 import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -102,7 +106,7 @@ import kotlinx.coroutines.launch
 /* ---------------- Paging ---------------- */
 
 /** Accumulating pages for "Muat lebih banyak" lists. */
-internal class Paged<T>(private val scope: CoroutineScope, private val load: suspend (page: Int) -> Pair<List<T>, Int>) {
+internal class Paged<T>(private val scope: CoroutineScope, private val itemId: (T) -> String, private val load: suspend (page: Int) -> Pair<List<T>, Int>) {
     val items = mutableStateListOf<T>()
     var page by mutableIntStateOf(0)
         private set
@@ -120,7 +124,7 @@ internal class Paged<T>(private val scope: CoroutineScope, private val load: sus
         loading = true
         job = scope.launch {
             runCatching { load(page + 1) }
-                .onSuccess { (list, total) -> items.addAll(list); page += 1; totalPages = maxOf(total, 1); error = null }
+                .onSuccess { (list, total) -> val rows = appendPage(items.toList(), list, itemId); items.addAll(rows.drop(items.size)); page += 1; totalPages = maxOf(total, 1); error = null }
                 .onFailure { if (it is CancellationException) throw it; error = userMessage(it) }
             loading = false
         }
@@ -134,10 +138,10 @@ internal class Paged<T>(private val scope: CoroutineScope, private val load: sus
 }
 
 @Composable
-internal fun <T> rememberPaged(vararg keys: Any?, load: suspend (page: Int) -> Pair<List<T>, Int>): Paged<T> {
+internal fun <T> rememberPaged(vararg keys: Any?, itemId: (T) -> String, load: suspend (page: Int) -> Pair<List<T>, Int>): Paged<T> {
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(load)
-    val paged = remember(*keys) { Paged(scope) { page -> current(page) } }
+    val paged = remember(*keys) { Paged(scope, itemId) { page -> current(page) } }
     LaunchedEffect(paged) { paged.reload() }
     return paged
 }
@@ -169,14 +173,15 @@ fun CommunityScreen() {
     LaunchedEffect(query) { delay(400); appliedQuery = query.trim() }
     val joined = tab == 0
     val currentUserId = session?.user?.id
-    val groups = rememberPaged(token, joined, appliedQuery, app.moderationRevision) { page ->
+    val groups = rememberPaged(token, joined, appliedQuery, app.moderationRevision, itemId = { it.id }) { page ->
         if (joined && token == null) emptyList<CommunityGroup>() to 1
         else app.graph.community.groups(token, page, appliedQuery, joined).let { it.data to it.meta.totalPages }
     }
     val feed = rememberLoad(token, app.moderationRevision) { app.graph.community.threads(token, null, 1).data }
+    val listState = rememberLazyListState()
 
-    PpScreen {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "bar") {
                 PpTopBar("Komunitas", actions = { PpIconButton(Lucide.Plus, "Buat grup", { if (app.requireToken() != null) creating = true }) })
             }
@@ -319,19 +324,20 @@ fun GroupScreen(groupId: String) {
     val token = session?.token
     val scope = rememberCoroutineScope()
     val group = rememberLoad(groupId, token, app.moderationRevision) { app.graph.community.group(token, groupId) }
-    val threads = rememberPaged(groupId, token, app.moderationRevision) { page -> app.graph.community.threads(token, groupId, page).let { it.data to it.meta.totalPages } }
+    val threads = rememberPaged(groupId, token, app.moderationRevision, itemId = { it.id }) { page -> app.graph.community.threads(token, groupId, page).let { it.data to it.meta.totalPages } }
     var busy by remember { mutableStateOf(false) }
     var composing by remember { mutableStateOf(false) }
     var showRequests by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     val currentUserId = session?.user?.id
+    val listState = rememberLazyListState()
 
-    PpScreen {
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(group, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { g ->
             val member = g.membership in setOf("member", "owner")
             val canRead = member || g.access == "public"
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "head") {
                     Column {
                         PpTopBar(
@@ -465,7 +471,7 @@ private fun NewThreadSheet(group: CommunityGroup, onDismiss: () -> Unit, onPoste
     var content by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     PpSheet(onDismiss = { if (!busy) onDismiss() }, title = "Tulis untuk ${group.name}") {
-        PpTextField(content, { content = it.take(5000) }, placeholder = "Bagikan pertanyaan, info, atau pengalamanmu", singleLine = false, minLines = 5, hint = "${content.length}/5000")
+        PpTextField(content, { content = it.take(TextLimits.TEACHING_TEXT) }, placeholder = "Bagikan pertanyaan, info, atau pengalamanmu", singleLine = false, minLines = 5, hint = "${content.length}/${TextLimits.TEACHING_TEXT}")
         PpButton("Kirim", {
             val token = app.session.token ?: return@PpButton
             busy = true
@@ -537,9 +543,10 @@ fun ThreadScreen(threadId: String) {
     val currentUserId = session?.user?.id
     val isGroupMember = groupInfo == null || groupInfo.membership in setOf("member", "owner")
     val isGroupOwner = groupInfo?.membership == "owner"
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(thread, loading = { Column { PpTopBar("Diskusi", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { t ->
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { PpTopBar(t.group?.name ?: "Diskusi", onBack = app.nav::back) }
                 item {
                     ThreadCard(
@@ -644,7 +651,7 @@ fun ThreadScreen(threadId: String) {
                         )
                     }
                     else -> {
-                        Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(2000) }, placeholder = "Tulis balasan…") }
+                        Box(Modifier.weight(1f)) { PpTextField(reply, { reply = it.take(TextLimits.REPLY) }, placeholder = "Tulis balasan…") }
                         PpIconButton(Lucide.Send, "Kirim balasan", {
                             if (reply.isBlank() || busy) return@PpIconButton
                             busy = true

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -93,6 +94,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.ppShadow
 import com.getmobilestack.kmp.pintar.designsystem.pressable
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.jobs.ApplyJob
@@ -122,16 +124,17 @@ fun JobsScreen() {
     var applied by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(query) { delay(400); applied = query.trim() }
     var board by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    val available = rememberPaged(applied, token) { page ->
+    val available = rememberPaged(applied, token, itemId = { it.id }) { page ->
         app.graph.jobs.search(applied, page, token).let { board = it.data.activeJobs to it.data.recruitingMerchants; it.data.jobs to it.meta.totalPages }
     }
-    val saved = rememberPaged(token, tab) { page ->
+    val saved = rememberPaged(token, tab, itemId = { it.id }) { page ->
         if (token == null || tab != 1) emptyList<Job>() to 1 else app.graph.jobs.saved(token, page).let { it.data to it.meta.totalPages }
     }
     val list = if (tab == 0) available else saved
+    val listState = rememberLazyListState()
 
-    PpScreen {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (isTab) FloatingNavSpace + 16.dp else 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = if (isTab) FloatingNavSpace + 16.dp else 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "bar") {
                 PpTopBar("Bursa Karir", onBack = if (isTab) null else app.nav::back, actions = {
                     PpIconButton(Lucide.ClipboardList, "Lamaran saya", { if (app.requireToken() != null) app.nav.open(ApplicationsRoute) })
@@ -243,10 +246,11 @@ fun JobScreen(jobId: String) {
     val scope = rememberCoroutineScope()
     val job = rememberLoad(jobId, token) { app.graph.jobs.detail(jobId, token) }
     var applying by remember { mutableStateOf(false) }
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LoadContent(job, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(260.dp), PpShapes.card) } }) { j ->
             var saved by remember(j.id, j.isSaved) { mutableStateOf(j.isSaved) }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                 item {
                     PpTopBar(onBack = app.nav::back, actions = {
                         PpIconButton(if (saved) Lucide.BookmarkCheck else Lucide.Bookmark, if (saved) "Hapus dari tersimpan" else "Simpan lowongan", {
@@ -399,13 +403,14 @@ fun ApplicationsScreen() {
     val workspace by app.session.workspace.collectAsState()
     val isTab = workspace == Workspace.Learner
     val token = session?.token
-    PpScreen {
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         if (token == null) {
             Column { PpTopBar("Progress Lamaran", onBack = app.nav::back); PpEmptyState(Lucide.ClipboardList, "Masuk untuk melihat lamaran", actionLabel = "Masuk", onAction = { app.requireToken() }) }
             return@PpScreen
         }
-        val list = rememberPaged(token) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val list = rememberPaged(token, itemId = { it.id }) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { PpTopBar("Progress Lamaran", onBack = app.nav::back) }
             if (list.items.isNotEmpty()) {
                 item {
