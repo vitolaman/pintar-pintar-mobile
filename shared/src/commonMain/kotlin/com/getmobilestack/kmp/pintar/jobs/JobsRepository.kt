@@ -57,13 +57,13 @@ class ApiJobsRepository(private val client: HttpClient, private val baseUrl: Str
             query.trim().takeIf { it.isNotEmpty() }?.let { parameter("search", it.take(100)) }
             token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
         }
-        check(response.status.isSuccess()) { "Jobs request failed (${response.status.value})" }
+        if (!response.status.isSuccess()) throw AccountApiException(response.status.value, "Jobs request failed")
         return json.decodeFromString(response.bodyAsText())
     }
 
     override suspend fun detail(id: String, token: String?): Job {
         val response = client.get("${baseUrl.trimEnd('/')}/api/v1/job-postings/${id.encodeURLPathPart()}") { token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
-        check(response.status.isSuccess()) { "Job request failed (${response.status.value})" }
+        if (!response.status.isSuccess()) throw AccountApiException(response.status.value, "Job request failed")
         return json.decodeFromString<JobResponse>(response.bodyAsText()).data
     }
 

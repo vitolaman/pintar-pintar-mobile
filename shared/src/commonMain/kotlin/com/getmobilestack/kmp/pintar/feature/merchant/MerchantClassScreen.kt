@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.feature.merchant
 
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import com.getmobilestack.kmp.pintar.text.UserText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -250,7 +251,7 @@ private fun MateriContent(classId: String) {
         MateriSheet.AddChapter -> TwoFieldSheet(
             title = "Tambah BAB", firstLabel = "Judul BAB", firstPlaceholder = "Contoh: Bab 1 Pengenalan", secondLabel = "Deskripsi (opsional)", secondPlaceholder = "Ringkasan isi BAB",
             busy = busy, onDismiss = { if (!busy) sheet = null },
-            validate = { title, desc -> when { title.isBlank() -> "Judul wajib diisi."; title.length > 255 -> "Judul maksimal 255 karakter."; desc.length > 10000 -> "Deskripsi terlalu panjang."; else -> null } },
+            validate = { title, desc -> when { title.isBlank() -> "Judul wajib diisi."; title.length > 255 -> "Judul maksimal 255 karakter."; desc.length > TextLimits.LONG_CONTENT -> "Deskripsi terlalu panjang."; else -> null } },
         ) { title, desc -> run("BAB ditambahkan") { app.graph.merchantManagement.addChapter(it, classId, title, desc) } }
         is MateriSheet.AddVideo -> TwoFieldSheet(
             title = "Tambah Video", subtitle = s.chapter.title, firstLabel = "Judul video", firstPlaceholder = "Contoh: Pengenalan", secondLabel = "Link YouTube", secondPlaceholder = "https://youtube.com/watch?v=…",
@@ -320,7 +321,7 @@ private fun MeetingContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
     val uri = LocalUriHandler.current
-    val meetings = rememberPaged(classId, "meetings") { page -> repos.catalog.meetings(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val meetings = rememberPaged(classId, "meetings", itemId = { it.id }) { page -> repos.catalog.meetings(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     PagedColumn(meetings, Lucide.CalendarDays, "Belum ada sesi", "Jadwalkan sesi live melalui website.") { index, m ->
         PpCard(Modifier.fillMaxWidth().staggerIn(index)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -345,7 +346,7 @@ private fun MeetingContent(classId: String) {
 private fun StudentsContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
-    val students = rememberPaged(classId, "students") { page -> repos.catalog.students(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val students = rememberPaged(classId, "students", itemId = { it.id }) { page -> repos.catalog.students(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     PagedColumn(students, Lucide.Users, "Belum ada siswa", "Siswa yang membeli kelas ini akan tampil di sini.") { index, s ->
         PpCard(Modifier.fillMaxWidth().staggerIn(index), padding = PaddingValues(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -366,7 +367,7 @@ private fun AssignmentsContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
     val uri = LocalUriHandler.current
-    val assignments = rememberPaged(classId, "assignments") { page -> repos.catalog.assignments(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val assignments = rememberPaged(classId, "assignments", itemId = { it.id }) { page -> repos.catalog.assignments(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     Column {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
             PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {

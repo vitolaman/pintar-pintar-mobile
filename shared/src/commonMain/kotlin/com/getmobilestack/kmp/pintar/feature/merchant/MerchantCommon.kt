@@ -44,6 +44,7 @@ import com.composables.icons.lucide.TrendingUp
 import com.getmobilestack.kmp.pintar.app.AppScope
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.WebConfig
+import com.getmobilestack.kmp.pintar.app.appendPage
 import com.getmobilestack.kmp.pintar.app.userMessage
 import com.getmobilestack.kmp.pintar.dashboard.ApiMerchantCatalogRepository
 import com.getmobilestack.kmp.pintar.dashboard.ApiMerchantInsightsRepository
@@ -100,7 +101,7 @@ class Paged<T>(
 }
 
 @Composable
-fun <T> rememberPaged(vararg keys: Any?, fetch: suspend (page: Int) -> Pair<List<T>, Int>): Paged<T> {
+fun <T> rememberPaged(vararg keys: Any?, itemId: (T) -> String, fetch: suspend (page: Int) -> Pair<List<T>, Int>): Paged<T> {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     var items by remember(*keys) { mutableStateOf<List<T>>(emptyList()) }
@@ -117,7 +118,7 @@ fun <T> rememberPaged(vararg keys: Any?, fetch: suspend (page: Int) -> Pair<List
         scope.launch {
             try {
                 val (data, pages) = fetch(next)
-                items = if (replace) data else items + data
+                items = appendPage(if (replace) emptyList() else items, data, itemId)
                 page = next
                 total = pages
             } catch (cancel: CancellationException) {

@@ -6,12 +6,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
-import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -64,6 +64,44 @@ const val WithdrawalFee = 5_000L
     val wallet: MerchantWallet? = null,
 )
 
+/**
+ * A sent withdrawal code (`POST merchant/withdrawals/verification` and `.../resend`). [email] is masked by the backend;
+ * a code is valid for 10 minutes, a new one can be asked from [resendAvailableAt], at most 5 codes in all.
+ */
+@Serializable data class WithdrawalCode(
+    @SerialName("verification_id") val verificationId: String,
+    val email: String = "",
+    @SerialName("expires_at") val expiresAt: String = "",
+    @SerialName("resend_available_at") val resendAvailableAt: String = "",
+    @SerialName("resends_left") val resendsLeft: Int = 0,
+)
+
+/** A withdrawal code the backend refused, with `details.reason` and an Indonesian [message] for the merchant. */
+class WithdrawalCodeException(
+    val statusCode: Int,
+    val reason: String,
+    val remainingAttempts: Int? = null,
+    message: String,
+) : Exception(message) {
+    /** The code can no longer be used: the merchant starts again from the amount (the web does the same). */
+    val needsNewRequest: Boolean get() = reason in setOf("code_locked", "code_used", "code_replaced", "code_resend_limit")
+}
+
+/** The withdrawal code is six digits, sent as a string. */
+fun isWithdrawalCode(code: String): Boolean = code.length == 6 && code.all { it in '0'..'9' }
+
+/** The web's wording for each `details.reason` of a refused withdrawal code; null for any other reason. */
+fun withdrawalCodeMessage(reason: String, remainingAttempts: Int?): String? = when (reason) {
+    "code_wrong" -> if (remainingAttempts != null) "Kode verifikasi salah. Sisa $remainingAttempts kali percobaan." else "Kode verifikasi salah."
+    "code_locked" -> "Terlalu banyak kode yang salah. Ajukan penarikan lagi untuk mendapat kode baru."
+    "code_expired" -> "Kode verifikasi sudah kedaluwarsa. Kirim ulang kode lalu coba lagi."
+    "code_used" -> "Kode ini sudah dipakai. Periksa riwayat saldo kamu."
+    "code_replaced" -> "Ada kode yang lebih baru. Pakai kode dari email terakhir."
+    "code_resend_limit" -> "Batas kirim ulang kode tercapai. Ajukan penarikan lagi."
+    "code_resend_too_soon" -> "Tunggu sebentar sebelum meminta kode baru."
+    else -> null
+}
+
 /** `GET merchant/profile`: the store as its owner sees it. */
 @Serializable data class MerchantStore(
     val id: String,
@@ -73,25 +111,27 @@ const val WithdrawalFee = 5_000L
     @SerialName("storage_level") val storageLevel: String = "basic",
     val level: MerchantLevel = MerchantLevel(),
     @SerialName("is_pro") val isPro: Boolean = false,
-    /** Who pays the platform fee on new checkouts: `merchant` (deducted from income) or `buyer` (added to the total). */
-    @SerialName("platform_fee_paid_by") val platformFeePaidBy: String? = null,
 )
 
 @Serializable private data class WalletResponse(val data: MerchantWallet)
 @Serializable private data class PayoutAccountsResponse(val data: List<PayoutAccount>)
 @Serializable private data class WithdrawalResponse(val data: WithdrawalResult)
 @Serializable private data class StoreResponse(val data: MerchantStore)
-@Serializable private data class FeePayerUpdate(@SerialName("platform_fee_paid_by") val platformFeePaidBy: String)
-@Serializable private data class WithdrawalRequest(val amount: Long, @SerialName("payout_account_id") val payoutAccountId: String? = null)
+@Serializable private data class WithdrawalCodeResponse(val data: WithdrawalCode)
+@Serializable private data class WithdrawalCodeRequest(val amount: Long, @SerialName("payout_account_id") val payoutAccountId: String? = null)
+@Serializable private data class WithdrawalConfirmation(@SerialName("verification_id") val verificationId: String, val code: String)
 
 interface MerchantWalletRepository {
     suspend fun store(token: String): MerchantStore
-    /** Saves who pays the platform fee and returns the store as saved. */
-    suspend fun setPlatformFeePayer(token: String, payer: String): MerchantStore
     suspend fun wallet(token: String): MerchantWallet
     suspend fun history(token: String, page: Int, type: String = "all"): BalanceEntryPage
     suspend fun payoutAccounts(token: String): List<PayoutAccount>
-    suspend fun withdraw(token: String, amount: Long, payoutAccountId: String?): WithdrawalResult
+    /** "Tarik Saldo" step 1: checks the amount and account and emails a 6-digit code; nothing is reserved yet. */
+    suspend fun requestWithdrawalCode(token: String, amount: Long, payoutAccountId: String?): WithdrawalCode
+    /** A new code for the same withdrawal; the previous code stops working. */
+    suspend fun resendWithdrawalCode(token: String, verificationId: String): WithdrawalCode
+    /** "Tarik Saldo" step 2: the emailed code creates the withdrawal. */
+    suspend fun confirmWithdrawal(token: String, verificationId: String, code: String): WithdrawalResult
 }
 
 class ApiMerchantWalletRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL) : MerchantWalletRepository {
@@ -100,16 +140,6 @@ class ApiMerchantWalletRepository(private val client: HttpClient, private val ba
     override suspend fun store(token: String): MerchantStore = merchantJson.decodeFromString<StoreResponse>(
         client.get(url("merchant/profile")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody(),
     ).data
-
-    override suspend fun setPlatformFeePayer(token: String, payer: String): MerchantStore {
-        require(payer == "merchant" || payer == "buyer")
-        client.patch(url("merchant/profile")) {
-            header(HttpHeaders.Authorization, "Bearer $token")
-            contentType(ContentType.Application.Json)
-            setBody(merchantJson.encodeToString(FeePayerUpdate.serializer(), FeePayerUpdate(payer)))
-        }.merchantBody("Pengaturan fee platform belum dapat disimpan.")
-        return store(token)
-    }
 
     override suspend fun wallet(token: String): MerchantWallet = merchantJson.decodeFromString<WalletResponse>(
         client.get(url("merchant/wallet")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody("Saldo belum dapat dimuat."),
@@ -131,15 +161,36 @@ class ApiMerchantWalletRepository(private val client: HttpClient, private val ba
         client.get(url("merchant/payout-accounts")) { header(HttpHeaders.Authorization, "Bearer $token") }.merchantBody(),
     ).data
 
-    override suspend fun withdraw(token: String, amount: Long, payoutAccountId: String?): WithdrawalResult {
+    override suspend fun requestWithdrawalCode(token: String, amount: Long, payoutAccountId: String?): WithdrawalCode {
         require(amount >= MinimumWithdrawal) { "Penarikan minimal Rp 100.000." }
         require(payoutAccountId == null || payoutAccountId.isNotBlank())
+        return merchantJson.decodeFromString<WithdrawalCodeResponse>(
+            client.post(url("merchant/withdrawals/verification")) {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                contentType(ContentType.Application.Json)
+                setBody(merchantJson.encodeToString(WithdrawalCodeRequest.serializer(), WithdrawalCodeRequest(amount, payoutAccountId)))
+            }.withdrawalBody("Kode verifikasi belum dapat dikirim."),
+        ).data
+    }
+
+    override suspend fun resendWithdrawalCode(token: String, verificationId: String): WithdrawalCode {
+        require(verificationId.isNotBlank())
+        return merchantJson.decodeFromString<WithdrawalCodeResponse>(
+            client.post(url("merchant/withdrawals/verification/${verificationId.encodeURLPathPart()}/resend")) {
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }.withdrawalBody("Kode verifikasi belum dapat dikirim ulang."),
+        ).data
+    }
+
+    override suspend fun confirmWithdrawal(token: String, verificationId: String, code: String): WithdrawalResult {
+        require(verificationId.isNotBlank())
+        require(isWithdrawalCode(code)) { "Masukkan 6 angka kode verifikasi." }
         return merchantJson.decodeFromString<WithdrawalResponse>(
             client.post(url("merchant/withdrawals")) {
                 header(HttpHeaders.Authorization, "Bearer $token")
                 contentType(ContentType.Application.Json)
-                setBody(merchantJson.encodeToString(WithdrawalRequest.serializer(), WithdrawalRequest(amount, payoutAccountId)))
-            }.merchantBody("Penarikan belum dapat diproses."),
+                setBody(merchantJson.encodeToString(WithdrawalConfirmation.serializer(), WithdrawalConfirmation(verificationId, code)))
+            }.withdrawalBody("Penarikan belum dapat diproses."),
         ).data
     }
 }

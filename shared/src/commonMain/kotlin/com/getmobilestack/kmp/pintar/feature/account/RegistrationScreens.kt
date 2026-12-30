@@ -65,6 +65,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.jobs.cvFileError
 import com.getmobilestack.kmp.pintar.jobs.mentorCertificateFileError
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -144,7 +145,7 @@ fun MerchantRegisterScreen() {
                     StepHeader(1, 2, "Informasi Toko")
                     Text("Data ini tampil di halaman toko publik kamu.", style = Pp.type.sm, color = Pp.colors.text2)
                     PpTextField(name, { name = it.take(160) }, label = "Nama Toko", placeholder = "Contoh: Studio Sipil Nusantara", leadingIcon = Lucide.Store)
-                    PpTextField(description, { description = it.take(2000) }, label = "Deskripsi Toko", placeholder = "Ceritakan apa yang kamu ajarkan atau jual", singleLine = false, minLines = 4, hint = "${description.length}/2000")
+                    PpTextField(description, { description = it.take(TextLimits.SHORT_FORM_TEXT) }, label = "Deskripsi Toko", placeholder = "Ceritakan apa yang kamu ajarkan atau jual", singleLine = false, minLines = 4, hint = "${description.length}/${TextLimits.SHORT_FORM_TEXT}")
                     PpTextField(city, { city = it.take(120) }, label = "Kota Operasional", placeholder = "Contoh: Surabaya", leadingIcon = Lucide.MapPin)
                     PpTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(32) }, label = "WhatsApp Bisnis", placeholder = "08xx", leadingIcon = Lucide.Phone, keyboardType = KeyboardType.Phone, hint = "Ditampilkan sebagai kontak toko.")
                 } else {
@@ -252,7 +253,7 @@ fun MentorRegisterScreen() {
         GroupLabel("Profil")
         PpTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(32) }, label = "WhatsApp", placeholder = "08xx", leadingIcon = Lucide.Phone, keyboardType = KeyboardType.Phone)
         PpTextField(headline, { headline = it.take(160) }, label = "Headline (opsional)", placeholder = "Contoh: Praktisi AutoCAD dan BIM")
-        PpTextField(bio, { bio = it.take(2000) }, label = "Bio (opsional)", placeholder = "Ceritakan pengalaman mengajar kamu", singleLine = false, minLines = 3)
+        PpTextField(bio, { bio = it.take(TextLimits.PROFILE_TEXT) }, label = "Bio (opsional)", placeholder = "Ceritakan pengalaman mengajar kamu", singleLine = false, minLines = 3)
         PpTextField(skills, { skills = it.take(200) }, label = "Keahlian", placeholder = "AutoCAD, Revit, SAP2000", hint = "Pisahkan dengan koma.", error = skillsError)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PpTextField(experience, { experience = it.filter(Char::isDigit).take(2) }, Modifier.weight(1f), label = "Pengalaman (tahun)", placeholder = "0", keyboardType = KeyboardType.Number)

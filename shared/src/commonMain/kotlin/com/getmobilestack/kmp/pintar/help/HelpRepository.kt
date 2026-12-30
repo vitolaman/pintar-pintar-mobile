@@ -31,7 +31,7 @@ interface HelpRepository {
 class ApiHelpRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : HelpRepository {
     override suspend fun faqs(): List<FaqCategory> {
         val response = client.get("${baseUrl.trimEnd('/')}/api/v1/faqs")
-        check(response.status.isSuccess()) { "FAQ request failed (${response.status.value})" }
+        if (!response.status.isSuccess()) throw AccountApiException(response.status.value, "FAQ request failed")
         return json.decodeFromString<FaqResponse>(response.bodyAsText()).data.categories
     }
     override suspend fun sendFeedback(token: String, type: String, message: String) {
