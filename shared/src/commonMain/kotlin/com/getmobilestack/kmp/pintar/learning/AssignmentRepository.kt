@@ -56,8 +56,8 @@ fun assignmentFileError(name: String, size: Long): String? = when {
     else -> null
 }
 
-class ApiAssignmentRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : AssignmentRepository {
-    private val uploader = MultipartUploader(client, baseUrl, json)
+class ApiAssignmentRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true },
+    private val uploader: MultipartUploader = MultipartUploader(client, baseUrl, json)) : AssignmentRepository {
     private fun api(path: String) = "${baseUrl.trimEnd('/')}/api/v1/$path"
 
     override suspend fun list(token: String, classId: String): List<Assignment> = json.decodeFromString<AssignmentListResponse>(
