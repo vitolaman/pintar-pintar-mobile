@@ -67,6 +67,7 @@ import com.getmobilestack.kmp.pintar.feature.community.ModerationSheets
 import com.getmobilestack.kmp.pintar.feature.community.ModerationTarget
 import com.getmobilestack.kmp.pintar.feature.community.ReportTarget
 import com.getmobilestack.kmp.pintar.learning.DiscussionThread
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import kotlinx.serialization.Serializable
 
 /** Discussion of one class, opened from the class list. */
@@ -228,7 +229,7 @@ private fun ThreadSheet(
         }
         StatusBanner(submit.error)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PpTextField(reply, { reply = it.take(10000) }, Modifier.weight(1f), placeholder = "Tulis balasan", singleLine = false, minLines = 1, enabled = !submit.busy)
+            PpTextField(reply, { reply = it.take(TextLimits.REPLY) }, Modifier.weight(1f), placeholder = "Tulis balasan", singleLine = false, minLines = 1, enabled = !submit.busy)
             PpIconButton(Lucide.Send, "Kirim balasan", {
                 val token = app.requireToken() ?: return@PpIconButton
                 if (reply.isBlank()) return@PpIconButton
@@ -255,7 +256,7 @@ private fun AnnouncementSheet(classId: String, onDismiss: () -> Unit, onPosted: 
         PpText("Pengumuman tampil di diskusi kelas untuk semua siswa.", Pp.type.sm, Pp.colors.text2)
         StatusBanner(submit.error)
         PpTextField(title, { title = it.take(160) }, label = "Judul", placeholder = "Contoh: Jadwal sesi minggu depan", enabled = !submit.busy)
-        PpTextField(content, { content = it.take(20000) }, label = "Isi", placeholder = "Tulis pengumuman", singleLine = false, minLines = 4, enabled = !submit.busy)
+        PpTextField(content, { content = it.take(TextLimits.TEACHING_TEXT) }, label = "Isi", placeholder = "Tulis pengumuman", singleLine = false, minLines = 4, enabled = !submit.busy)
         PpButton("Kirim Pengumuman", {
             val token = app.requireToken() ?: return@PpButton
             submit.launch {

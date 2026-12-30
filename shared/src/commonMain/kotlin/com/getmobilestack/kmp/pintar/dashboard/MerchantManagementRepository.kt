@@ -2,6 +2,7 @@ package com.getmobilestack.kmp.pintar.dashboard
 
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.get
@@ -53,7 +54,7 @@ interface MerchantManagementRepository {
 class ApiMerchantManagementRepository(private val client: HttpClient, private val baseUrl: String = ApiConfig.BASE_URL, private val json: Json = Json { ignoreUnknownKeys = true }) : MerchantManagementRepository {
     private fun api(path: String) = "${baseUrl.trimEnd('/')}/api/v1/$path"
     override suspend fun register(token: String, registration: MerchantRegistration) {
-        require(registration.storeName.isNotBlank() && registration.storeName.length <= 160 && registration.description.isNotBlank() && registration.description.length <= 50000 && registration.termsAccepted && registration.businessType in setOf("individual", "institution", "company") && registration.city.isNotBlank() && registration.city.length <= 120 && registration.phone.isNotBlank() && registration.phone.length <= 32 && registration.productTypes.isNotEmpty() && registration.productTypes.all { it in setOf("kelas", "bootcamp", "digital") })
+        require(registration.storeName.isNotBlank() && registration.storeName.length <= 160 && registration.description.isNotBlank() && registration.description.length <= TextLimits.SHORT_FORM_TEXT && registration.termsAccepted && registration.businessType in setOf("individual", "institution", "company") && registration.city.isNotBlank() && registration.city.length <= 120 && registration.phone.isNotBlank() && registration.phone.length <= 32 && registration.productTypes.isNotEmpty() && registration.productTypes.all { it in setOf("kelas", "bootcamp", "digital") })
         require(registration.category == null || registration.category in setOf("Teknik & Arsitektur", "Pemrograman & IT", "Desain & Kreatif", "Bisnis & Manajemen"))
         val response = client.post(api("merchant/register")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(registration)) }
         checked(response.status.value, response.status.isSuccess(), response.bodyAsText())
@@ -71,7 +72,7 @@ class ApiMerchantManagementRepository(private val client: HttpClient, private va
         return json.decodeFromString<ChaptersResponse>(checked(response.status.value, response.status.isSuccess(), response.bodyAsText())).data
     }
     override suspend fun addChapter(token: String, classId: String, title: String, description: String) {
-        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 255 && description.length <= 10000)
+        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 255 && description.length <= TextLimits.LONG_CONTENT)
         val response = client.post(api("classes/${classId.encodeURLPathPart()}/chapters")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(ChapterRequest(title.trim(), description.trim().ifBlank { null }))) }
         checked(response.status.value, response.status.isSuccess(), response.bodyAsText())
     }
@@ -91,7 +92,7 @@ class ApiMerchantManagementRepository(private val client: HttpClient, private va
         checked(response.status.value, response.status.isSuccess(), response.bodyAsText())
     }
     private suspend fun save(token: String, id: String?, draft: ClassDraft): ClassDetails {
-        require(draft.title.isNotBlank() && draft.title.length <= 255 && (draft.description?.length ?: 0) <= 10000 && draft.type in setOf("kelas", "bootcamp") && draft.status in setOf("draft", "published", "archived") && draft.originalPrice >= 0 && (draft.discountPrice == null || draft.discountPrice in 0.0..draft.originalPrice))
+        require(draft.title.isNotBlank() && draft.title.length <= 255 && (draft.description?.length ?: 0) <= TextLimits.LONG_CONTENT && draft.type in setOf("kelas", "bootcamp") && draft.status in setOf("draft", "published", "archived") && draft.originalPrice >= 0 && (draft.discountPrice == null || draft.discountPrice in 0.0..draft.originalPrice))
         require(id != null || !draft.skillCategory.isNullOrBlank()) { "skill_category is required to create a class" }
         // Every field is sent so that edits back to a default value (draft, price 0) or clearing a text are not dropped;
         // skill_category is omitted when unset because the backend rejects null for it.
