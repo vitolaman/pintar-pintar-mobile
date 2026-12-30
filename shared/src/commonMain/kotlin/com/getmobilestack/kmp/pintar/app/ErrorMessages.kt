@@ -4,6 +4,7 @@ import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.account.GOOGLE_ACCOUNT_LINKED_ELSEWHERE
 import com.getmobilestack.kmp.pintar.account.GOOGLE_TOKEN_REJECTED
 import com.getmobilestack.kmp.pintar.account.ReplacementSessionException
+import com.getmobilestack.kmp.pintar.dashboard.WithdrawalCodeException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -132,6 +133,7 @@ fun userMessage(error: Throwable, fallback: String = GENERIC_MESSAGE): String = 
     // App code throws these with Indonesian copy (form checks, "Belum masuk"); library ones fall back.
     is IllegalArgumentException, is IllegalStateException -> error.message?.let(::businessReason) ?: fallback
     is ReplacementSessionException -> error.message ?: fallback
+    is WithdrawalCodeException -> error.message ?: fallback
     else -> fallback
 }
 

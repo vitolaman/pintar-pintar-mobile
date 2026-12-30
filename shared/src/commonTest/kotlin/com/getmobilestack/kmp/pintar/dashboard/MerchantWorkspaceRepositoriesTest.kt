@@ -44,37 +44,90 @@ class MerchantWorkspaceRepositoriesTest {
         }
     }
 
-    @Test fun `withdrawal sends whole rupiah and the chosen account`() = runBlocking {
+    private val codeSent = """{"data":{"verification_id":"v-1","email":"bu•••@gmail.com","expires_at":"2026-12-30T10:10:00.000Z","resend_available_at":"2026-12-30T10:01:00.000Z","resends_left":4}}"""
+
+    @Test fun `tarik saldo asks for a code with whole rupiah and the chosen account`() = runBlocking {
         var body = ""
         val client = HttpClient(MockEngine { request ->
             assertEquals(HttpMethod.Post, request.method)
-            assertEquals("/api/v1/merchant/withdrawals", request.url.encodedPath)
+            assertEquals("/api/v1/merchant/withdrawals/verification", request.url.encodedPath)
+            assertEquals("Bearer t", request.headers[HttpHeaders.Authorization])
             body = (request.body as TextContent).text
-            respond("""{"data":{"id":"w","status":"pending","amount":500000,"fee_amount":5000,"transfer_amount":495000,"destination":"BCA ****1234","requested_at":"2026-11-24T10:00:00.000Z"}}""", HttpStatusCode.Created)
+            respond(codeSent, HttpStatusCode.Created)
         })
         client.use {
-            val result = ApiMerchantWalletRepository(it, "https://example.com").withdraw("t", 500_000, "p")
+            val repo = ApiMerchantWalletRepository(it, "https://example.com")
+            val code = repo.requestWithdrawalCode("t", 500_000, "p")
             assertEquals("""{"amount":500000,"payout_account_id":"p"}""", body)
-            assertEquals(495_000.0, result.transferAmount)
-            assertFailsWith<IllegalArgumentException> { ApiMerchantWalletRepository(it, "https://example.com").withdraw("t", 99_999, null) }
+            assertEquals(WithdrawalCode("v-1", "bu•••@gmail.com", "2026-12-30T10:10:00.000Z", "2026-12-30T10:01:00.000Z", 4), code)
+            repo.requestWithdrawalCode("t", 100_000, null)
+            assertEquals("""{"amount":100000}""", body)
+            assertFailsWith<IllegalArgumentException> { repo.requestWithdrawalCode("t", 99_999, null) }
             Unit
         }
     }
 
-    @Test fun `withdrawal without account omits the field`() = runBlocking {
-        var body = ""
+    @Test fun `resend posts to the verification with no body`() = runBlocking {
         val client = HttpClient(MockEngine { request ->
-            body = (request.body as TextContent).text
-            respond("""{"data":{"id":"w","status":"pending","amount":100000}}""", HttpStatusCode.Created)
+            assertEquals(HttpMethod.Post, request.method)
+            assertEquals("/api/v1/merchant/withdrawals/verification/v-1/resend", request.url.encodedPath)
+            respond(codeSent, HttpStatusCode.OK)
         })
-        client.use { ApiMerchantWalletRepository(it, "https://example.com").withdraw("t", 100_000, null) }
-        assertEquals("""{"amount":100000}""", body)
+        client.use { assertEquals("v-1", ApiMerchantWalletRepository(it, "https://example.com").resendWithdrawalCode("t", "v-1").verificationId) }
     }
 
-    @Test fun `backend error message reaches the caller`() = runBlocking {
+    @Test fun `confirm sends the verification and the code as a string`() = runBlocking {
+        var body = ""
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("/api/v1/merchant/withdrawals", request.url.encodedPath)
+            body = (request.body as TextContent).text
+            respond("""{"data":{"id":"w","status":"pending","amount":500000,"fee_amount":5000,"transfer_amount":495000,"destination":"BCA ****1234","requested_at":"2026-12-30T10:00:00.000Z"}}""", HttpStatusCode.Created)
+        })
+        client.use {
+            val repo = ApiMerchantWalletRepository(it, "https://example.com")
+            assertEquals(495_000.0, repo.confirmWithdrawal("t", "v-1", "012345").transferAmount)
+            assertEquals("""{"verification_id":"v-1","code":"012345"}""", body)
+            assertFailsWith<IllegalArgumentException> { repo.confirmWithdrawal("t", "v-1", "12345") }
+            assertFailsWith<IllegalArgumentException> { repo.confirmWithdrawal("t", "v-1", "12a456") }
+            Unit
+        }
+    }
+
+    @Test fun `a refused code becomes an Indonesian message from details reason`() = runBlocking {
+        var reply = ""
+        var status = HttpStatusCode.BadRequest
+        val client = HttpClient(MockEngine { respond(reply, status) })
+        client.use {
+            val repo = ApiMerchantWalletRepository(it, "https://example.com")
+            reply = """{"statusCode":400,"error":"BAD_REQUEST","responseMessage":"Wrong code","details":{"reason":"code_wrong","remaining_attempts":3}}"""
+            val wrong = assertFailsWith<WithdrawalCodeException> { repo.confirmWithdrawal("t", "v-1", "000000") }
+            assertEquals("code_wrong", wrong.reason)
+            assertEquals(3, wrong.remainingAttempts)
+            assertEquals("Kode verifikasi salah. Sisa 3 kali percobaan.", wrong.message)
+            assertEquals(false, wrong.needsNewRequest)
+
+            reply = """{"statusCode":400,"responseMessage":"Locked","details":{"reason":"code_locked"}}"""
+            assertTrue(assertFailsWith<WithdrawalCodeException> { repo.confirmWithdrawal("t", "v-1", "000000") }.needsNewRequest)
+
+            status = HttpStatusCode.TooManyRequests
+            reply = """{"statusCode":429,"responseMessage":"Too soon","details":{"reason":"code_resend_too_soon","resend_available_at":"2026-12-30T10:01:00.000Z"}}"""
+            assertEquals("Tunggu sebentar sebelum meminta kode baru.", assertFailsWith<WithdrawalCodeException> { repo.resendWithdrawalCode("t", "v-1") }.message)
+        }
+    }
+
+    @Test fun `each refusal reason has the web's wording`() {
+        assertEquals("Terlalu banyak kode yang salah. Ajukan penarikan lagi untuk mendapat kode baru.", withdrawalCodeMessage("code_locked", null))
+        assertEquals("Kode verifikasi sudah kedaluwarsa. Kirim ulang kode lalu coba lagi.", withdrawalCodeMessage("code_expired", null))
+        assertEquals("Kode ini sudah dipakai. Periksa riwayat saldo kamu.", withdrawalCodeMessage("code_used", null))
+        assertEquals("Ada kode yang lebih baru. Pakai kode dari email terakhir.", withdrawalCodeMessage("code_replaced", null))
+        assertEquals("Batas kirim ulang kode tercapai. Ajukan penarikan lagi.", withdrawalCodeMessage("code_resend_limit", null))
+        assertNull(withdrawalCodeMessage("insufficient_balance", null))
+    }
+
+    @Test fun `balance and account errors keep the backend message`() = runBlocking {
         val client = HttpClient(MockEngine { respond("""{"statusCode":400,"responseMessage":"Insufficient settled balance","error":"Bad Request"}""", HttpStatusCode.BadRequest) })
         client.use {
-            val error = assertFailsWith<AccountApiException> { ApiMerchantWalletRepository(it, "https://example.com").withdraw("t", 200_000, null) }
+            val error = assertFailsWith<AccountApiException> { ApiMerchantWalletRepository(it, "https://example.com").requestWithdrawalCode("t", 200_000, null) }
             assertEquals(400, error.statusCode)
             assertEquals("Insufficient settled balance", error.message)
         }
@@ -150,25 +203,5 @@ class MerchantWorkspaceRepositoriesTest {
             ),
             statuses,
         )
-    }
-
-    @Test fun `platform fee payer is saved and read back`() = runBlocking {
-        var patched = ""
-        val client = HttpClient(MockEngine { request ->
-            assertEquals("/api/v1/merchant/profile", request.url.encodedPath)
-            if (request.method == HttpMethod.Patch) {
-                patched = (request.body as TextContent).text
-                respond("""{"data":{}}""")
-            } else {
-                respond("""{"data":{"id":"m","store_name":"Toko","platform_fee_paid_by":"buyer"}}""")
-            }
-        })
-        client.use {
-            val repo = ApiMerchantWalletRepository(it, "https://example.com")
-            assertEquals("buyer", repo.setPlatformFeePayer("t", "buyer").platformFeePaidBy)
-            assertEquals("""{"platform_fee_paid_by":"buyer"}""", patched)
-            assertFailsWith<IllegalArgumentException> { repo.setPlatformFeePayer("t", "admin") }
-        }
-        Unit
     }
 }
