@@ -103,4 +103,78 @@ class MultipartUploadTest {
         assertNull(uploadSizeMessage(listOf("Bad Request")))
         assertEquals("application/octet-stream", uploadContentType("gambar.dwg"))
     }
+
+    /* ---------------- Retries and fresh links (web, 2026-12-29) ---------------- */
+
+    private class Storage(val answers: MutableList<HttpStatusCode>) {
+        var presigns = 0
+        val sleeps = mutableListOf<Long>()
+        var clock = 0L
+    }
+
+    private fun retrying(storage: Storage, parts: Int = 1, onPart: () -> Unit = {}): Pair<HttpClient, MultipartUploader> {
+        val client = HttpClient(MockEngine { request ->
+            if (request.url.host == "storage.example.com") {
+                onPart()
+                val status = if (storage.answers.isEmpty()) HttpStatusCode.OK else storage.answers.removeAt(0)
+                respond("", status, if (status == HttpStatusCode.OK) headersOf(HttpHeaders.ETag, "etag") else headersOf())
+            } else {
+                when (request.url.encodedPath.removePrefix("/api/v1/upload/")) {
+                    "initiate" -> respond("""{"uploadId":"u","key":"k"}""", HttpStatusCode.OK)
+                    "presigned-urls" -> {
+                        storage.presigns++
+                        respond((1..parts).joinToString(",", "[", "]") { """{"partNumber":$it,"url":"https://storage.example.com/p$it"}""" }, HttpStatusCode.OK)
+                    }
+                    else -> respond("""{"asset_id":"asset"}""", HttpStatusCode.OK)
+                }
+            }
+        })
+        return client to MultipartUploader(client, "https://example.com", now = { storage.clock }, sleep = { storage.sleeps += it })
+    }
+
+    @Test fun `a refused part is retried after a wait with fresh links`() = runBlocking {
+        val storage = Storage(mutableListOf(HttpStatusCode.Forbidden))
+        val (client, upload) = retrying(storage)
+        client.use { assertEquals("asset", upload.upload("t", "tugas.pdf", ByteArray(3))) }
+        assertEquals(listOf(2_000L), storage.sleeps)
+        assertEquals(2, storage.presigns)
+    }
+
+    @Test fun `links are fetched again once they are 45 minutes old`() = runBlocking {
+        val storage = Storage(mutableListOf())
+        val (client, upload) = retrying(storage, parts = 2) { storage.clock += 46 * 60 * 1000L }
+        client.use { assertEquals("asset", upload.upload("t", "video.mp4", ByteArray(MultipartUploader.PART_BYTES + 1))) }
+        assertEquals(2, storage.presigns)
+        assertEquals(emptyList(), storage.sleeps)
+    }
+
+    @Test fun `a part that keeps failing gives up after six tries`() = runBlocking {
+        val storage = Storage(MutableList(6) { HttpStatusCode.InternalServerError })
+        val (client, upload) = retrying(storage)
+        client.use {
+            val error = assertFailsWith<UploadException> { upload.upload("t", "tugas.pdf", ByteArray(3)) }
+            assertEquals(CONNECTION_LOST_MESSAGE, error.message)
+        }
+        assertEquals(listOf(2_000L, 4_000L, 8_000L, 16_000L, 30_000L), storage.sleeps)
+    }
+
+    @Test fun `a missing ETag is not retried`() = runBlocking {
+        val storage = Storage(mutableListOf())
+        val client = HttpClient(MockEngine { request ->
+            when {
+                request.url.host == "storage.example.com" -> respond("", HttpStatusCode.OK, headersOf())
+                request.url.encodedPath.endsWith("initiate") -> respond("""{"uploadId":"u","key":"k"}""", HttpStatusCode.OK)
+                else -> {
+                    storage.presigns++
+                    respond("""[{"partNumber":1,"url":"https://storage.example.com/p1"}]""", HttpStatusCode.OK)
+                }
+            }
+        })
+        client.use {
+            val upload = MultipartUploader(it, "https://example.com", now = { 0L }, sleep = { ms -> storage.sleeps += ms })
+            assertEquals(MISSING_ETAG_MESSAGE, assertFailsWith<UploadException> { upload.upload("t", "tugas.pdf", ByteArray(3)) }.message)
+        }
+        assertEquals(1, storage.presigns)
+        assertEquals(emptyList(), storage.sleeps)
+    }
 }
