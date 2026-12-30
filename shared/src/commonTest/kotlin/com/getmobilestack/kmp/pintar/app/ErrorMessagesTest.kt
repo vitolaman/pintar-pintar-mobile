@@ -92,4 +92,11 @@ class ErrorMessagesTest {
         assertNull(missingRole(api(404, "Mentor not found"), Workspace.Learner))
         assertNull(missingRole(api(404, "Class not found"), Workspace.Merchant))
     }
+
+    @Test fun `kotlin's own check texts and cancellations are never shown`() {
+        assertEquals(GENERIC_MESSAGE, userMessage(IllegalArgumentException("Failed requirement.")))
+        assertEquals(GENERIC_MESSAGE, userMessage(IllegalStateException("Check failed.")))
+        assertEquals(GENERIC_MESSAGE, userMessage(kotlin.coroutines.cancellation.CancellationException("The coroutine scope left the composition")))
+        assertEquals("Belum masuk", userMessage(IllegalStateException("Belum masuk")))
+    }
 }

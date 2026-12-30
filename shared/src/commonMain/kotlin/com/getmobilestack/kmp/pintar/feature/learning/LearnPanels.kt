@@ -48,6 +48,7 @@ import com.composables.icons.lucide.ShieldCheck
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.QuizRoute
+import com.getmobilestack.kmp.pintar.app.allPages
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -247,7 +248,9 @@ internal fun DiscussionPanel(classId: String, token: String) {
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
     val currentUserId = session?.user?.id
-    val threads = rememberLoad(classId, token, app.moderationRevision) { app.graph.classWorkspace.threads(token, classId, 1).data }
+    val threads = rememberLoad(classId, token, app.moderationRevision) {
+        allPages({ it.id }) { page -> app.graph.classWorkspace.threads(token, classId, page).let { it.data to it.meta.totalPages } }
+    }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LoadContent(threads, loading = { PanelSkeleton() }) { list ->

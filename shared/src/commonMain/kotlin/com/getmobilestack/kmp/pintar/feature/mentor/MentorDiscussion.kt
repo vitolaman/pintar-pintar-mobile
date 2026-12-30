@@ -37,6 +37,7 @@ import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.allPages
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.ApiMentorWorkspaceRepository
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -112,7 +113,11 @@ private fun ClassThreads(classId: String, classTitle: String, bottomPadding: and
     val app = LocalApp.current
     val session by app.session.session.collectAsState()
     val currentUserId = session?.user?.id
-    val threads = rememberLoad(classId, app.session.token, app.moderationRevision) { app.requireToken()?.let { app.graph.classWorkspace.threads(it, classId, 1).data } ?: emptyList() }
+    val threads = rememberLoad(classId, app.session.token, app.moderationRevision) {
+        app.requireToken()?.let { token ->
+            allPages({ it.id }) { page -> app.graph.classWorkspace.threads(token, classId, page).let { it.data to it.meta.totalPages } }
+        } ?: emptyList()
+    }
     var open by remember(classId) { mutableStateOf<DiscussionThread?>(null) }
     var compose by remember { mutableStateOf(false) }
     var moderationMenu by remember { mutableStateOf<ModerationTarget?>(null) }

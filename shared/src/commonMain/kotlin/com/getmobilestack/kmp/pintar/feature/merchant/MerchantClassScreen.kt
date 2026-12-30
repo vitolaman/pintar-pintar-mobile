@@ -321,7 +321,7 @@ private fun MeetingContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
     val uri = LocalUriHandler.current
-    val meetings = rememberPaged(classId, "meetings") { page -> repos.catalog.meetings(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val meetings = rememberPaged(classId, "meetings", itemId = { it.id }) { page -> repos.catalog.meetings(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     PagedColumn(meetings, Lucide.CalendarDays, "Belum ada sesi", "Jadwalkan sesi live melalui website.") { index, m ->
         PpCard(Modifier.fillMaxWidth().staggerIn(index)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -346,7 +346,7 @@ private fun MeetingContent(classId: String) {
 private fun StudentsContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
-    val students = rememberPaged(classId, "students") { page -> repos.catalog.students(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val students = rememberPaged(classId, "students", itemId = { it.id }) { page -> repos.catalog.students(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     PagedColumn(students, Lucide.Users, "Belum ada siswa", "Siswa yang membeli kelas ini akan tampil di sini.") { index, s ->
         PpCard(Modifier.fillMaxWidth().staggerIn(index), padding = PaddingValues(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +367,7 @@ private fun AssignmentsContent(classId: String) {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
     val uri = LocalUriHandler.current
-    val assignments = rememberPaged(classId, "assignments") { page -> repos.catalog.assignments(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
+    val assignments = rememberPaged(classId, "assignments", itemId = { it.id }) { page -> repos.catalog.assignments(app.session.token ?: error("signed out"), classId, page).let { it.data to it.meta.totalPages } }
     Column {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
             PpCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {

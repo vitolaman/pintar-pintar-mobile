@@ -94,7 +94,7 @@ fun MerchantBalanceScreen() {
     val wallet = rememberLoad(token, refresh) { repos.wallet.wallet(token ?: error("signed out")) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
     val type = listOf("all", "income", "withdraw")[filter]
-    val history = rememberPaged(token, type, refresh) { page ->
+    val history = rememberPaged(token, type, refresh, itemId = { it.type + it.id }) { page ->
         repos.wallet.history(token ?: error("signed out"), page, type).let { it.data to it.meta.totalPages }
     }
     var visible by rememberSaveable { mutableStateOf(false) }

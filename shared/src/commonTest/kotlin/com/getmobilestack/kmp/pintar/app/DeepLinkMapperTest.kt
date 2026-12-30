@@ -166,4 +166,26 @@ class DeepLinkMapperTest {
         assertEquals(DeepLinkTarget.Ignored, DeepLinkMapper.resolve("   "))
         assertEquals(DeepLinkTarget.Ignored, DeepLinkMapper.resolve("javascript:alert(1)"))
     }
+
+    @Test
+    fun `a certificate QR opens that person's public profile`() {
+        assertEquals(
+            DeepLinkTarget.InApp(PublicProfileRoute("user-7"), Workspace.Learner, requiresAuth = false),
+            DeepLinkMapper.resolve("https://pintarpintar.id/profile/user-7"),
+        )
+        assertEquals(
+            DeepLinkTarget.InApp(AccountRoute, Workspace.Learner, requiresAuth = true, isRootTab = true),
+            DeepLinkMapper.resolve("https://pintarpintar.id/profile"),
+        )
+    }
+
+    @Test
+    fun `a shared attendance link names a class and opens on the web`() {
+        val shared = "https://dev.pintarpintar.id/absensi/class-1"
+        assertEquals(DeepLinkTarget.OpenInBrowser(shared), DeepLinkMapper.resolve(shared))
+        assertEquals(
+            DeepLinkTarget.InApp(MeetingRoute("meet-1"), Workspace.Learner, requiresAuth = true),
+            DeepLinkMapper.resolve("/absensi/meet-1"),
+        )
+    }
 }

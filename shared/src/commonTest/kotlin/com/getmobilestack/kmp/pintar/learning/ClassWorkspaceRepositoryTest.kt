@@ -34,7 +34,7 @@ class ClassWorkspaceRepositoryTest {
         val client = HttpClient(MockEngine { request ->
             assertEquals("Bearer secret", request.headers[HttpHeaders.Authorization])
             when (request.url.encodedPath) {
-                "/api/v1/discussions/threads" -> assertEquals("""{"class_id":"c","title":"Title","content":"Question"}""", (request.body as TextContent).text)
+                "/api/v1/discussions/threads" -> assertEquals("""{"class_id":"c","title":"Title","content":"Question","badge":"Pengumuman"}""", (request.body as TextContent).text)
                 "/api/v1/discussions/comments" -> assertEquals("""{"thread_id":"t","content":"Reply"}""", (request.body as TextContent).text)
                 else -> error("Unexpected request")
             }

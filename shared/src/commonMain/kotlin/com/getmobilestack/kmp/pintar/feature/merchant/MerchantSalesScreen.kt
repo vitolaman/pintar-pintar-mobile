@@ -62,7 +62,7 @@ fun MerchantSalesScreen() {
         delay(400)
         appliedQuery = query.trim()
     }
-    val sales = rememberPaged(token, appliedQuery, status) { page ->
+    val sales = rememberPaged(token, appliedQuery, status, itemId = { it.id }) { page ->
         repos.insights.sales(token ?: error("signed out"), page, appliedQuery, status).let { it.data to it.meta.totalPages }
     }
     val uri = LocalUriHandler.current

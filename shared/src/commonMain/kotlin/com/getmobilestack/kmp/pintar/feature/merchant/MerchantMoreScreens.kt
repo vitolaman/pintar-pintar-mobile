@@ -163,7 +163,7 @@ fun MerchantCustomersScreen() {
     val app = LocalApp.current
     val repos = rememberMerchantRepos()
     val token = app.session.token
-    val customers = rememberPaged(token, "customers") { page -> repos.insights.customers(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
+    val customers = rememberPaged(token, "customers", itemId = { it.id }) { page -> repos.insights.customers(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
     PpScreen {
         Column {
             PpTopBar("Pelanggan", onBack = app.nav::back)

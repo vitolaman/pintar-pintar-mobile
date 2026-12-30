@@ -61,6 +61,7 @@ import com.getmobilestack.kmp.pintar.app.MentorDiscussionRoute
 import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.Workspace
+import com.getmobilestack.kmp.pintar.app.allPages
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.app.rootOf
 import com.getmobilestack.kmp.pintar.dashboard.ApiMentorWorkspaceRepository
@@ -354,7 +355,11 @@ fun MentorApplicationsScreen() {
     val app = LocalApp.current
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val applications = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.jobApplications.applications(it, 1).data.applications } ?: emptyList() }
+    val applications = rememberLoad(app.session.token) {
+        app.requireToken()?.let { token ->
+            allPages({ it.id }) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
+        } ?: emptyList()
+    }
     val filters = listOf<Pair<String, (String) -> Boolean>>(
         "Semua" to { _ -> true },
         "Review" to { s -> s == "review" },
