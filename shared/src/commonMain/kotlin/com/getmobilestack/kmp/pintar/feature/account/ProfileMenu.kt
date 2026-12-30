@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -257,7 +258,7 @@ private fun AccountList(
             subtitle = user.email.takeIf { it.isNotBlank() },
             leading = { PpAvatar(name, size = 38.dp, imageUrl = account.avatarUrl) },
             trailing = if (switching) {
-                { CircularProgressIndicator(Modifier.size(18.dp), color = Pp.colors.primary, strokeWidth = 2.dp) }
+                { CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = "Mengganti akun" }, color = Pp.colors.primary, strokeWidth = 2.dp) }
             } else {
                 null
             },

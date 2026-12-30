@@ -13,6 +13,7 @@ import com.getmobilestack.kmp.pintar.account.ProfileUpdate
 import com.getmobilestack.kmp.pintar.account.SavedAccount
 import com.getmobilestack.kmp.pintar.account.SavedAccountStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -249,6 +250,60 @@ class SessionControllerTest {
         session.onUnauthorized("t-rina")
         assertTrue(expired.saved.isEmpty())
         assertTrue(session.accounts.value.isEmpty())
+        scope.cancel()
+    }
+
+    @Test fun `a switch that finishes after keluar or expiry signs nobody in`() = runBlocking {
+        for (leave in listOf<(SessionController) -> Unit>({ it.signOut() }, { it.onUnauthorized("t-rina") })) {
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            val answer = CompletableDeferred<Unit>()
+            val profiles = TokenProfiles(mapOf("t-rina" to merchant, "t-budi" to budiProfile))
+            val slow = object : AccountRepository by profiles {
+                override suspend fun getProfile(token: String): AccountProfile {
+                    if (token == "t-budi") answer.await()
+                    return profiles.getProfile(token)
+                }
+            }
+            val store = MemoryStore(rina)
+            val accounts = MemoryAccounts(listOf(SavedAccount(rina), SavedAccount(budi)))
+            val session = SessionController(store, accounts, MemoryPreferences(), slow, scope)
+            var result: AccountSwitch? = null
+            scope.launch { result = session.switchTo("u2") }
+            leave(session)
+            answer.complete(Unit)
+            assertEquals(AccountSwitch.Superseded, result)
+            assertNull(session.token)
+            assertNull(store.saved)
+            assertTrue(accounts.saved.isEmpty())
+            scope.cancel()
+        }
+    }
+
+    @Test fun `a phone that cannot store the account list still signs in`() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val broken = object : SavedAccountStore {
+            override fun load() = emptyList<SavedAccount>()
+            override fun save(accounts: List<SavedAccount>) = error("keystore unavailable")
+            override fun clear() = Unit
+        }
+        val session = SessionController(MemoryStore(rina), broken, MemoryPreferences(), TokenProfiles(mapOf("t-rina" to merchant)), scope)
+        assertEquals(merchant, session.profile.value)
+        assertEquals(listOf("u1"), session.accounts.value.map { it.id })
+        scope.cancel()
+    }
+
+    @Test fun `keluar forgets the saved accounts even when the session cannot be deleted`() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val stuck = object : SessionStore {
+            override fun load() = rina
+            override fun save(session: AccountSession) = Unit
+            override fun clear() = error("keystore unavailable")
+        }
+        val accounts = MemoryAccounts(listOf(SavedAccount(rina), SavedAccount(budi)))
+        val session = SessionController(stuck, accounts, MemoryPreferences(), TokenProfiles(mapOf("t-rina" to merchant)), scope)
+        assertFailsWith<IllegalStateException> { session.signOut() }
+        assertTrue(accounts.saved.isEmpty())
+        assertNull(session.token)
         scope.cancel()
     }
 }

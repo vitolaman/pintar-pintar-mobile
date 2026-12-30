@@ -37,8 +37,11 @@ sealed interface AccountSwitch {
     /** The saved session was rejected (or is gone); the account was removed from this device. */
     data object Expired : AccountSwitch
 
-    /** The session could not be checked; the current account stays. */
+    /** The session could not be checked or stored; the current account stays. */
     data object Failed : AccountSwitch
+
+    /** The person signed out, signed in or was signed out while the check ran, so the switch no longer applies. */
+    data object Superseded : AccountSwitch
 }
 
 /**
@@ -132,18 +135,26 @@ class SessionController(
      */
     suspend fun switchTo(id: String): AccountSwitch {
         val saved = _accounts.value.firstOrNull { it.id == id } ?: return AccountSwitch.Expired
+        val startedFrom = token
         val profile = try {
             account.getProfile(saved.session.token)
         } catch (e: CancellationException) {
             throw e
         } catch (e: AccountApiException) {
+            if (token != startedFrom) return AccountSwitch.Superseded
             if (e.statusCode != 401 && e.statusCode != 403) return AccountSwitch.Failed
             saveAccounts(_accounts.value.filterNot { it.id == id })
             return AccountSwitch.Expired
         } catch (_: Exception) {
             return AccountSwitch.Failed
         }
-        replaceSession(saved.session.copy(user = AccountUser(profile.id, profile.name, profile.email)))
+        // A slow check must not sign someone back in after Keluar or an expired session.
+        if (token != startedFrom || _accounts.value.none { it.id == id }) return AccountSwitch.Superseded
+        try {
+            replaceSession(saved.session.copy(user = AccountUser(profile.id, profile.name, profile.email)))
+        } catch (_: IllegalStateException) {
+            return AccountSwitch.Failed
+        }
         _profile.value = profile
         rememberCurrentAccount(profile)
         _workspace.value = Workspace.Learner
@@ -156,15 +167,23 @@ class SessionController(
         saveAccounts(rememberAccount(_accounts.value, SavedAccount(current, profile.avatarUrl)))
     }
 
+    /**
+     * The list only makes switching quicker, so a phone that cannot write it keeps the accounts for this run instead of
+     * failing the sign-in or profile load around it. The next profile load writes the list again.
+     */
     private fun saveAccounts(accounts: List<SavedAccount>) {
-        savedAccounts.save(accounts)
         _accounts.value = accounts
+        try {
+            savedAccounts.save(accounts)
+        } catch (_: IllegalStateException) {
+            println("Pintar: saved accounts could not be stored on this device")
+        }
     }
 
     /** Keluar and expiry forget every saved account, as the web does, so nobody else can switch into one. */
     private fun forgetAccounts() {
-        savedAccounts.clear()
         _accounts.value = emptyList()
+        savedAccounts.clear()
     }
 
     // A profile that could not be loaded does not hold up the sign-in, so it counts as onboarded.
@@ -185,9 +204,9 @@ class SessionController(
 
     /** Signs out on request: forgets the session, every saved account and the chosen workspace. */
     fun signOut() {
-        clearSession()
-        forgetAccounts()
         preferences.set(KEY_WORKSPACE, null)
+        // Both are attempted, so one failed delete never leaves the other's tokens behind.
+        try { clearSession() } finally { forgetAccounts() }
     }
 
     /**
@@ -199,16 +218,15 @@ class SessionController(
         val current = _session.value ?: return
         if (token != null && token != current.token) return
         if (!_session.compareAndSet(current, null)) return
-        clearSession()
-        forgetAccounts()
+        try { clearSession() } finally { forgetAccounts() }
         _expired.tryEmit(Unit)
     }
 
     private fun clearSession() {
-        store.clear()
         _session.value = null
         _profile.value = null
         _workspace.value = Workspace.Learner
+        store.clear()
     }
 
     /** A stored session whose user part was unreadable keeps only the token; the profile fills it back in. */

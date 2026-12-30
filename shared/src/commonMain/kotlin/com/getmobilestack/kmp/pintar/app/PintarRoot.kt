@@ -98,6 +98,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -284,6 +285,7 @@ class AppScope(
     fun signOut(showNotice: Boolean = true) {
         if (signingOut) return
         signingOut = true
+        switching?.cancel()
         val authToken = session.token
         scope.launch {
             try {
@@ -291,14 +293,23 @@ class AppScope(
                     pushTokens.unregisterBeforeSignOut(authToken, AppExternalBridge.pushTokens.value)
                 }
             } finally {
-                session.signOut()
+                val erased = try {
+                    session.signOut()
+                    true
+                } catch (_: IllegalStateException) {
+                    false
+                }
                 scope.launch { runCatching { GoogleSignIn.forgetAccount() } }
                 unreadNotifications = 0
                 pendingDeepLink = null
                 pendingNotificationId = null
                 nav.resetTo(PortalRoute)
+                nav.forgetTabs()
                 signingOut = false
-                if (showNotice) message("Kamu sudah keluar")
+                when {
+                    !erased -> alert("Data masuk belum terhapus dari HP ini. Buka ulang aplikasi, lalu keluar sekali lagi.")
+                    showNotice -> message("Kamu sudah keluar")
+                }
             }
         }
     }
@@ -306,6 +317,7 @@ class AppScope(
     /** The saved account being checked for a switch, shown with a spinner in the menu. */
     var switchingAccountId by mutableStateOf<String?>(null)
         private set
+    private var switching: Job? = null
 
     /**
      * Switches to a saved account ("Ganti akun"). The device's push registration follows the new token through
@@ -314,7 +326,7 @@ class AppScope(
     fun switchAccount(id: String) {
         if (switchingAccountId != null || signingOut) return
         switchingAccountId = id
-        scope.launch {
+        switching = scope.launch {
             try {
                 when (val result = session.switchTo(id)) {
                     is AccountSwitch.Switched -> {
@@ -322,6 +334,7 @@ class AppScope(
                         pendingDeepLink = null
                         pendingNotificationId = null
                         nav.resetTo(PortalRoute)
+                        nav.forgetTabs()
                         message("Sekarang masuk sebagai ${result.name}")
                     }
                     AccountSwitch.Expired -> {
@@ -329,6 +342,7 @@ class AppScope(
                         nav.open(LoginRoute)
                     }
                     AccountSwitch.Failed -> alert("Gagal mengganti akun. Coba lagi.")
+                    AccountSwitch.Superseded -> Unit
                 }
             } finally {
                 switchingAccountId = null
@@ -336,8 +350,16 @@ class AppScope(
         }
     }
 
-    /** "Tambah akun": sign-in over the current account, which stays saved. */
-    fun addAccount() = nav.open(LoginRoute)
+    /**
+     * "Tambah akun": sign-in over the current account, which stays saved. It starts from a fresh portal, so the new
+     * account never lands on the previous one's screen, search or revealed balance.
+     */
+    fun addAccount() {
+        session.switchWorkspace(Workspace.Learner)
+        nav.resetTo(PortalRoute)
+        nav.forgetTabs()
+        nav.open(LoginRoute)
+    }
 
     /** Token for calls that need sign-in; opens the login screen and returns null when signed out. */
     fun requireToken(): String? = session.token ?: run { nav.open(LoginRoute); null }
@@ -370,6 +392,11 @@ class Navigator(val controller: NavHostController) {
         popUpTo(root) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+
+    /** Drops the state each tab saved (search, filters, a revealed balance), so the next account starts clean. */
+    fun forgetTabs() {
+        (learnerTabs + merchantTabs + mentorTabs).forEach { controller.clearBackStack(it.route) }
     }
 
     /** Clears the stack and shows a workspace's first tab (after sign-in or a workspace switch). */
