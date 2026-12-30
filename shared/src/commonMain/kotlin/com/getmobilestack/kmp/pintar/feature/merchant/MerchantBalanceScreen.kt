@@ -19,8 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,11 +46,17 @@ import com.composables.icons.lucide.Wallet
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
+import com.getmobilestack.kmp.pintar.app.currentEpochMillis
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.MerchantWallet
 import com.getmobilestack.kmp.pintar.dashboard.MinimumWithdrawal
 import com.getmobilestack.kmp.pintar.dashboard.PayoutAccount
+import com.getmobilestack.kmp.pintar.dashboard.PendingWithdrawal
+import com.getmobilestack.kmp.pintar.dashboard.PendingWithdrawalStore
+import com.getmobilestack.kmp.pintar.dashboard.WithdrawalCode
+import com.getmobilestack.kmp.pintar.dashboard.WithdrawalCodeException
 import com.getmobilestack.kmp.pintar.dashboard.WithdrawalFee
+import com.getmobilestack.kmp.pintar.dashboard.isWithdrawalCode
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -73,6 +81,8 @@ import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -204,8 +214,9 @@ private fun TotalCard(label: String, amount: Double, visible: Boolean, icon: and
 }
 
 /**
- * "Tarik Saldo" sheet: primary payout account, amount with quick chips, live validation against the
- * withdrawable balance and the backend minimum, and the fee/transfer breakdown before confirming.
+ * "Tarik Saldo" sheet, as on the web: the payout account and amount, then one "Tarik Saldo" press emails a 6-digit code
+ * and opens the code step. The backend creates the withdrawal only when the code is confirmed (2026-12-30). A code that
+ * was already sent is kept, so reopening the sheet returns to the code step.
  */
 @Composable
 fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> Unit) {
@@ -216,6 +227,13 @@ fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> U
     var amountText by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var selectedAccount by remember { mutableStateOf<PayoutAccount?>(null) }
+    val userId = app.session.session.value?.user?.id.orEmpty()
+    val store = remember { PendingWithdrawalStore(app.session.preferences) }
+    var pending by remember { mutableStateOf(store.load(userId, currentEpochMillis())) }
+    fun keep(next: PendingWithdrawal?) {
+        pending = next
+        if (next == null) store.clear() else store.save(next)
+    }
     val available = wallet.settledBalance.toLong()
     val amount = amountText.filter(Char::isDigit).take(12).toLongOrNull() ?: 0L
     val error = when {
@@ -224,7 +242,19 @@ fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> U
         amount > available -> "Melebihi Saldo Tersedia (${formatRupiah(available.toDouble())})."
         else -> null
     }
-    PpSheet(onDismiss, title = "Tarik Saldo") {
+    PpSheet(onDismiss, title = "Tarik Saldo", dismissible = !busy) {
+        val waiting = pending
+        if (waiting != null) {
+            WithdrawalCodeStep(
+                waiting,
+                busy = busy,
+                onBusy = { busy = it },
+                onResent = { keep(waiting.copy(code = it, sentAtMillis = currentEpochMillis())) },
+                onChangeRequest = { keep(null) },
+                onDone = { keep(null); onDone() },
+            )
+            return@PpSheet
+        }
         Text("Saldo Tersedia ${formatRupiah(available.toDouble())}", style = Pp.type.sm, color = Pp.colors.text2)
         LoadContent(accounts, loading = { PpSkeleton(Modifier.fillMaxWidth().height(64.dp), RoundedCornerShape(16.dp)) }) { list ->
             val account = selectedAccount ?: list.firstOrNull { it.isPrimary } ?: list.firstOrNull()
@@ -268,16 +298,24 @@ fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> U
                             }
                         }
                     }
+                    // One press sends the code and opens the code step; there is no separate "send code" button.
                     PpButton(
-                        "Ajukan Penarikan",
+                        "Tarik Saldo",
                         onClick = {
+                            if (busy) return@PpButton
                             val token = app.requireToken() ?: return@PpButton
                             busy = true
                             scope.launch {
-                                runCatching { repos.wallet.withdraw(token, amount, account.id) }
-                                    .onSuccess { app.message("Penarikan ${formatRupiah(it.amount)} diajukan"); onDone() }
-                                    .onFailure { app.failure(it) }
-                                busy = false
+                                try {
+                                    val sent = repos.wallet.requestWithdrawalCode(token, amount, account.id)
+                                    keep(PendingWithdrawal(userId, sent, amount, "${account.bankName} ${account.maskedNumber}", currentEpochMillis()))
+                                } catch (cancel: CancellationException) {
+                                    throw cancel
+                                } catch (error: Exception) {
+                                    app.failure(error)
+                                } finally {
+                                    busy = false
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -288,6 +326,115 @@ fun WithdrawSheet(wallet: MerchantWallet, onDismiss: () -> Unit, onDone: () -> U
             }
         }
     }
+}
+
+/**
+ * The code step: the masked email, a 6-digit input, "Kirim ulang kode" after the backend's 60-second wait (disabled when
+ * no resend is left), and a way back to change the amount or account. A code that can no longer be used sends the
+ * merchant back to the amount, as on the web; a used one means the withdrawal exists, so the balance reloads instead.
+ */
+@Composable
+private fun WithdrawalCodeStep(
+    pending: PendingWithdrawal,
+    busy: Boolean,
+    onBusy: (Boolean) -> Unit,
+    onResent: (WithdrawalCode) -> Unit,
+    onChangeRequest: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val app = LocalApp.current
+    val repos = rememberMerchantRepos()
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var codeError by remember { mutableStateOf<String?>(null) }
+    var confirming by remember { mutableStateOf(false) }
+    var waitSeconds by remember(pending.sentAtMillis) { mutableLongStateOf(pending.resendWaitSeconds(currentEpochMillis())) }
+    LaunchedEffect(pending.sentAtMillis) {
+        while (waitSeconds > 0) {
+            delay(1_000)
+            waitSeconds = pending.resendWaitSeconds(currentEpochMillis())
+        }
+    }
+
+    fun refused(error: Exception) {
+        val refusal = error as? WithdrawalCodeException
+        when {
+            refusal == null -> app.failure(error)
+            // An earlier confirm went through although its answer was lost.
+            refusal.reason == "code_used" -> { app.message(refusal.message.orEmpty()); onDone() }
+            refusal.needsNewRequest -> { app.alert(refusal.message.orEmpty()); onChangeRequest() }
+            else -> codeError = refusal.message
+        }
+    }
+
+    fun send(confirm: Boolean, call: suspend (token: String) -> Unit) {
+        if (busy) return
+        val token = app.requireToken() ?: return
+        onBusy(true)
+        confirming = confirm
+        scope.launch {
+            try {
+                call(token)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                refused(error)
+            } finally {
+                onBusy(false)
+            }
+        }
+    }
+
+    Text("Satu langkah lagi: masukkan kode verifikasi yang kami kirim ke email kamu.", style = Pp.type.sm, color = Pp.colors.text)
+    Text(pending.code.email, style = Pp.type.bodyStrong, color = Pp.colors.text)
+    Text(
+        "${formatRupiah(pending.amount.toDouble())} ke ${pending.accountLabel}",
+        style = Pp.type.xs,
+        color = Pp.colors.text2,
+    )
+    PpTextField(
+        value = code,
+        onValueChange = { code = it.filter(Char::isDigit).take(6); codeError = null },
+        label = "Kode verifikasi",
+        placeholder = "6 angka",
+        keyboardType = KeyboardType.NumberPassword,
+        error = codeError,
+        hint = "Berlaku 10 menit, jangan bagikan kepada siapa pun.",
+    )
+    PpButton(
+        "Konfirmasi Penarikan",
+        onClick = {
+            send(confirm = true) { token ->
+                repos.wallet.confirmWithdrawal(token, pending.code.verificationId, code)
+                app.message("Penarikan berhasil diajukan. Status penarikan juga dikirim ke email kamu.")
+                onDone()
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = isWithdrawalCode(code) && !(busy && !confirming),
+        loading = busy && confirming,
+    )
+    PpButton(
+        when {
+            pending.code.resendsLeft <= 0 -> "Batas kirim ulang tercapai"
+            waitSeconds > 0 -> "Kirim ulang kode ($waitSeconds detik)"
+            else -> "Kirim ulang kode"
+        },
+        onClick = {
+            send(confirm = false) { token ->
+                val sent = repos.wallet.resendWithdrawalCode(token, pending.code.verificationId)
+                code = ""
+                codeError = null
+                onResent(sent)
+                app.message("Kode baru dikirim ke ${sent.email}")
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        variant = PpButtonVariant.Soft,
+        enabled = waitSeconds == 0L && pending.code.resendsLeft > 0 && !(busy && confirming),
+        loading = busy && !confirming,
+    )
+    PpButton("Ubah nominal atau rekening", onChangeRequest, Modifier.fillMaxWidth(), variant = PpButtonVariant.Ghost, enabled = !busy)
 }
 
 @Composable
