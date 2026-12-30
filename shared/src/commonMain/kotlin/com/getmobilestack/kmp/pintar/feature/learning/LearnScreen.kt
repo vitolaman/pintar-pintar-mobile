@@ -198,19 +198,17 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         }
     }
 
-    val currentPlayback = if (!isBootcamp) activePlayback else null
-
     Column(Modifier.fillMaxSize()) {
         PpTopBar(
             if (isBootcamp) "Bootcamp" else "Belajar",
             onBack = app.nav::back,
             actions = {
-                if (currentPlayback != null) {
+                if (activePlayback != null) {
                     PpIconButton(Lucide.X, "Tutup pemutar video", { selectedVideoId = null; activePlayback = null })
                 }
             },
         )
-        if (currentPlayback != null) {
+        activePlayback?.let { playing ->
             // Pin the active player outside LazyColumn so scrolling through chapters or discussions never disposes playback.
             Box(
                 Modifier
@@ -221,11 +219,11 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                     .ppShadow(PpShapes.card, Pp.colors)
                     .clip(RoundedCornerShape(24.dp)),
             ) {
-                LearningVideoPlayer(currentPlayback, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
+                LearningVideoPlayer(playing, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 40.dp)) {
-            if (isBootcamp || currentPlayback == null) {
+            if (isBootcamp || activePlayback == null) {
                 item(key = "media") {
                     if (isBootcamp) {
                         BootcampHeader(course.meetings) { meeting -> app.nav.open(MeetingRoute(meeting.id)) }

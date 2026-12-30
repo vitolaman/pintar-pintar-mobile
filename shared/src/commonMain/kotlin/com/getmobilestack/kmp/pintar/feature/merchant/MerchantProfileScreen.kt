@@ -77,10 +77,10 @@ fun MerchantProfileScreen(route: MerchantProfileRoute) {
     val clipboard = LocalClipboardManager.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val store = rememberLoad(route.merchantId) { app.graph.merchants.storefront(route.merchantId) }
-    val classes = rememberPaged(token, "published-classes") { page ->
+    val classes = rememberPaged(token, "published-classes", itemId = { it.id }) { page ->
         repos.catalog.classes(token, page, publishedOnly = true).let { it.data to it.meta.totalPages }
     }
-    val products = rememberPaged(token, "published-digital") { page ->
+    val products = rememberPaged(token, "published-digital", itemId = { it.id }) { page ->
         repos.catalog.digitalProducts(token, page, publishedOnly = true).let { it.data to it.meta.totalPages }
     }
     // The Produk tab exists only in Merchant mode, and the page may be open in learner mode.

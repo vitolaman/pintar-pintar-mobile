@@ -46,7 +46,7 @@ class ApiReviewRepository(private val client: HttpClient, private val baseUrl: S
         require(page > 0 && limit in 1..100)
         val family = if (reference.kind == ProductKind.DIGITAL) "digital-products" else "classes"
         val response = client.get("${baseUrl.trimEnd('/')}/api/v1/reviews/$family/${reference.id.encodeURLPathPart()}") { parameter("page", page); parameter("limit", limit); token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
-        check(response.status.isSuccess()) { "Review request failed (${response.status.value})" }
+        if (!response.status.isSuccess()) throw AccountApiException(response.status.value, "Review request failed")
         return json.decodeFromString(response.bodyAsText())
     }
 

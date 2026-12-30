@@ -124,10 +124,10 @@ fun JobsScreen() {
     var applied by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(query) { delay(400); applied = query.trim() }
     var board by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    val available = rememberPaged(applied, token) { page ->
+    val available = rememberPaged(applied, token, itemId = { it.id }) { page ->
         app.graph.jobs.search(applied, page, token).let { board = it.data.activeJobs to it.data.recruitingMerchants; it.data.jobs to it.meta.totalPages }
     }
-    val saved = rememberPaged(token, tab) { page ->
+    val saved = rememberPaged(token, tab, itemId = { it.id }) { page ->
         if (token == null || tab != 1) emptyList<Job>() to 1 else app.graph.jobs.saved(token, page).let { it.data to it.meta.totalPages }
     }
     val list = if (tab == 0) available else saved
@@ -409,7 +409,7 @@ fun ApplicationsScreen() {
             Column { PpTopBar("Progress Lamaran", onBack = app.nav::back); PpEmptyState(Lucide.ClipboardList, "Masuk untuk melihat lamaran", actionLabel = "Masuk", onAction = { app.requireToken() }) }
             return@PpScreen
         }
-        val list = rememberPaged(token) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
+        val list = rememberPaged(token, itemId = { it.id }) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { PpTopBar("Progress Lamaran", onBack = app.nav::back) }
             if (list.items.isNotEmpty()) {

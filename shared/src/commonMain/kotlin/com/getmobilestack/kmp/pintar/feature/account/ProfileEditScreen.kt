@@ -51,7 +51,7 @@ fun ProfileEditScreen() {
     val profile by app.session.profile.collectAsState()
     val current = profile
     if (current == null) {
-        PpScreen { Column { PpTopBar("Edit Profil", onBack = app.nav::back); PpEmptyState(Lucide.UserRound, "Profil belum termuat", subtitle = "Pastikan kamu sudah masuk lalu coba lagi.") } }
+        PpScreen { Column { PpTopBar("Edit Profil", onBack = app.nav::back); PpEmptyState(Lucide.UserRound, "Profil belum termuat", subtitle = "Pastikan kamu sudah masuk lalu coba lagi.", actionLabel = "Coba Lagi", onAction = { if (app.requireToken() != null) app.session.refreshProfile() }) } }
         return
     }
     var name by rememberSaveable { mutableStateOf(current.name) }

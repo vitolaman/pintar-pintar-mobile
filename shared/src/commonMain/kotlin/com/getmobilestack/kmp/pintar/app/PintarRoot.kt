@@ -101,6 +101,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.reflect.KClass
 
 /** Everything a screen needs: repositories, session, navigation and snackbar messages. */
@@ -121,7 +122,11 @@ class AppScope(
     fun alert(text: String) = show(SnackbarMessage(text, isError = true))
 
     /** Shows the Indonesian sentence for a failed action ([userMessage]). */
-    fun failure(error: Throwable, fallback: String = GENERIC_MESSAGE) = alert(userMessage(error, fallback))
+    fun failure(error: Throwable, fallback: String = GENERIC_MESSAGE) {
+        // Leaving a screen cancels its running action. That is not a failure, and the request may have succeeded.
+        if (error is CancellationException) return
+        alert(userMessage(error, fallback))
+    }
 
     private fun show(visuals: SnackbarMessage) {
         scope.launch {
@@ -257,9 +262,9 @@ class AppScope(
             return true
         }
 
-        if (session.workspace.value != Workspace.Learner) {
-            session.switchWorkspace(Workspace.Learner)
-        }
+        // Also when already in the learner area: on a cold start the saved Merchant or Mentor mode is restored once the
+        // profile loads, which would replace the page this link just opened.
+        session.switchWorkspace(Workspace.Learner)
         if (nav.root != PortalRoute) {
             nav.resetTo(PortalRoute)
             if (target.route != PortalRoute) {
@@ -491,6 +496,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 LaunchedEffect(app) {
                     AppExternalBridge.refreshSignals.collect {
                         if (session.isSignedIn) {
+                            if (session.profile.value == null) session.refreshProfile()
                             app.refreshUnreadNotifications()
                             PlatformPush.refreshToken()
                             // An unchanged token emits nothing, so a registration that failed earlier is retried here.

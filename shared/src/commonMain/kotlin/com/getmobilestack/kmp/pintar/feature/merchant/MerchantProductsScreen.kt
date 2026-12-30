@@ -58,8 +58,8 @@ fun MerchantProductsScreen() {
     val token = app.session.token
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val uri = LocalUriHandler.current
-    val classes = rememberPaged(token, "classes") { page -> repos.catalog.classes(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
-    val products = rememberPaged(token, "digital") { page -> repos.catalog.digitalProducts(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
+    val classes = rememberPaged(token, "classes", itemId = { it.id }) { page -> repos.catalog.classes(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
+    val products = rememberPaged(token, "digital", itemId = { it.id }) { page -> repos.catalog.digitalProducts(token ?: error("signed out"), page).let { it.data to it.meta.totalPages } }
 
     PpScreen {
         if (token == null) { SignInRequired(); return@PpScreen }
