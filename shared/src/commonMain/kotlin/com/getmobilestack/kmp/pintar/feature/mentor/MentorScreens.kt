@@ -38,7 +38,6 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ExternalLink
-import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Inbox
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogOut
@@ -51,7 +50,6 @@ import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.UserRound
 import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.HelpRoute
-import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -60,10 +58,8 @@ import com.getmobilestack.kmp.pintar.app.MentorClassesRoute
 import com.getmobilestack.kmp.pintar.app.MentorDiscussionRoute
 import com.getmobilestack.kmp.pintar.app.MentorProfileRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
-import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.allPages
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.rootOf
 import com.getmobilestack.kmp.pintar.dashboard.ApiMentorWorkspaceRepository
 import com.getmobilestack.kmp.pintar.dashboard.MentorClass
 import com.getmobilestack.kmp.pintar.dashboard.MentorDashboard
@@ -109,7 +105,9 @@ import com.getmobilestack.kmp.pintar.feature.account.signOut
 fun MentorHomeScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
-    val dashboard = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorDashboard(it) } ?: error("Belum masuk") }
+    // Mentor loads read the token without opening sign-in: mentor mode is only open while signed in, and a load that
+    // re-runs as the account signs out (during the exit animation) must not put sign-in over the portal.
+    val dashboard = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorDashboard(it) } ?: error("Belum masuk") }
     PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
@@ -260,7 +258,7 @@ fun MentorClassesScreen() {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<MentorClass?>(null) }
-    val classes = rememberLoad(app.session.token) { app.requireToken()?.let { repository.classes(it) } ?: emptyList() }
+    val classes = rememberLoad(app.session.token) { app.session.token?.let { repository.classes(it) } ?: emptyList() }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
@@ -356,7 +354,7 @@ fun MentorApplicationsScreen() {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     var filter by rememberSaveable { mutableIntStateOf(0) }
     val applications = rememberLoad(app.session.token) {
-        app.requireToken()?.let { token ->
+        app.session.token?.let { token ->
             allPages({ it.id }) { page -> app.graph.jobApplications.applications(token, page).let { it.data.applications to it.meta.totalPages } }
         } ?: emptyList()
     }
@@ -450,7 +448,7 @@ private fun StepIndicator(status: String) {
 fun MentorAccountScreen() {
     val app = LocalApp.current
     val profile by app.session.profile.collectAsState()
-    val mentor = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorProfile(it) } }
+    val mentor = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorProfile(it) } }
     PpScreen {
         LazyColumn(contentPadding = PaddingValues(bottom = FloatingNavSpace + 16.dp)) {
             item(key = "hero") {
@@ -483,19 +481,7 @@ fun MentorAccountScreen() {
                         PpDivider()
                         PpListRow("Bursa Karir", subtitle = "Lowongan mentor dari merchant", icon = Lucide.Briefcase, tone = BadgeTone.Purple, onClick = { app.nav.open(JobsRoute) })
                     }
-                    GroupLabel("Ruang Kerja")
-                    PpGroup {
-                        PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, komunitas, dan karir", icon = Lucide.GraduationCap, onClick = {
-                            app.session.switchWorkspace(Workspace.Learner)
-                            app.nav.resetTo(PortalRoute)
-                        })
-                        if (profile?.isMerchant == true) {
-                            PpDivider()
-                            PpListRow("Mode Merchant", subtitle = "Kelas, produk, penjualan, dan saldo", icon = Lucide.Store, onClick = {
-                                if (app.session.switchWorkspace(Workspace.Merchant)) app.nav.resetTo(rootOf(Workspace.Merchant))
-                            })
-                        }
-                    }
+                    // Switching mode lives in the account menu that the Akun tab opens (owner, 2026-12-17).
                     GroupLabel("Lainnya")
                     PpGroup {
                         PpListRow("Pengaturan", icon = Lucide.Settings, onClick = { app.nav.open(SettingsRoute) })

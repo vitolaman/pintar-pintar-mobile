@@ -79,7 +79,7 @@ import kotlinx.serialization.Serializable
 fun MentorDiscussionScreen() {
     val app = LocalApp.current
     val repository = remember(app) { ApiMentorWorkspaceRepository(app.graph.client) }
-    val classes = rememberLoad(app.session.token) { app.requireToken()?.let { repository.classes(it) } ?: emptyList() }
+    val classes = rememberLoad(app.session.token) { app.session.token?.let { repository.classes(it) } ?: emptyList() }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     PpScreen {
         Column {
@@ -114,7 +114,7 @@ private fun ClassThreads(classId: String, classTitle: String, bottomPadding: and
     val session by app.session.session.collectAsState()
     val currentUserId = session?.user?.id
     val threads = rememberLoad(classId, app.session.token, app.moderationRevision) {
-        app.requireToken()?.let { token ->
+        app.session.token?.let { token ->
             allPages({ it.id }) { page -> app.graph.classWorkspace.threads(token, classId, page).let { it.data to it.meta.totalPages } }
         } ?: emptyList()
     }

@@ -2,6 +2,8 @@ package com.getmobilestack.kmp.pintar.notifications
 
 import com.getmobilestack.kmp.pintar.app.PreferenceStore
 import kotlin.random.Random
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Coordinates registering the device push token after sign-in / token refresh and
@@ -17,6 +19,10 @@ class PushTokenController(
     private var lastAuthToken: String? = null
     private var lastSyncedPushToken: String? = null
 
+    // One request at a time, in order: a slow sync for the previous account must not land after the current one's and
+    // hand the device back to it.
+    private val order = Mutex()
+
     /** Stable, non-PII installation identifier stored in non-secret app preferences. */
     fun deviceId(): String {
         val existing = preferences.get(KEY_DEVICE_ID)?.trim()?.takeIf(String::isNotEmpty)
@@ -30,7 +36,9 @@ class PushTokenController(
      * Upserts the push token for [authToken]. Re-registers whenever the signed-in JWT or
      * the push token changes so switching accounts on a shared device transfers ownership.
      */
-    suspend fun sync(authToken: String, pushToken: String): Boolean {
+    suspend fun sync(authToken: String, pushToken: String): Boolean = order.withLock { register(authToken, pushToken) }
+
+    private suspend fun register(authToken: String, pushToken: String): Boolean {
         val cleanAuth = authToken.trim()
         val cleanPush = pushToken.trim()
         if (cleanAuth.isEmpty() || cleanPush.isEmpty()) return false
@@ -55,7 +63,10 @@ class PushTokenController(
      * Unregisters the active push token using [authToken] BEFORE the JWT is cleared locally.
      * Network/API failures are swallowed so sign-out never blocks.
      */
-    suspend fun unregisterBeforeSignOut(authToken: String?, activePushToken: String?) {
+    suspend fun unregisterBeforeSignOut(authToken: String?, activePushToken: String?) =
+        order.withLock { unregister(authToken, activePushToken) }
+
+    private suspend fun unregister(authToken: String?, activePushToken: String?) {
         val cleanAuth = authToken?.trim()?.takeIf(String::isNotEmpty)
         val tokenToRemove = activePushToken?.trim()?.takeIf(String::isNotEmpty)
             ?: lastSyncedPushToken

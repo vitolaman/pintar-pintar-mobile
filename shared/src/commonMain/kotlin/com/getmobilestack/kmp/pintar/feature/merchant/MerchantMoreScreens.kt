@@ -23,11 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.ChartColumn
-import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Crown
@@ -39,13 +37,10 @@ import com.composables.icons.lucide.Users
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
-import com.getmobilestack.kmp.pintar.app.MentorHomeRoute
 import com.getmobilestack.kmp.pintar.app.MerchantAnalyticsRoute
 import com.getmobilestack.kmp.pintar.app.MerchantCustomersRoute
 import com.getmobilestack.kmp.pintar.app.MerchantProfileRoute
-import com.getmobilestack.kmp.pintar.app.PortalRoute
 import com.getmobilestack.kmp.pintar.app.ProSubscriptionRoute
-import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
 import com.getmobilestack.kmp.pintar.dashboard.AnalyticsMetric
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
@@ -79,7 +74,7 @@ fun MerchantMoreScreen() {
     val store = rememberLoad(app.session.token) { app.session.token?.let { repos.wallet.store(it) } }
     PpScreen {
         Column {
-            PpTopBar("Lainnya")
+            PpTopBar("Menu Merchant")
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = FloatingNavSpace + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -119,18 +114,8 @@ fun MerchantMoreScreen() {
                     PpDivider()
                     WebsiteRow("Lowongan Mentor", "Buka lowongan dan kelola pelamar", "merchant/job-posting", Lucide.Briefcase, BadgeTone.Blue)
                 }
+                // Switching mode lives in the account menu that this tab opens (owner, 2026-12-17).
                 PpGroup {
-                    PpListRow("Kembali ke Mode Siswa", subtitle = "Portal belajar, komunitas, dan karir", icon = Lucide.GraduationCap, tone = BadgeTone.Blue, onClick = {
-                        app.session.switchWorkspace(Workspace.Learner)
-                        app.nav.resetTo(PortalRoute)
-                    })
-                    if (profile?.isMentor == true) {
-                        PpDivider()
-                        PpListRow("Mode Mentor", subtitle = "Kelas yang kamu ajar", icon = Lucide.ArrowLeftRight, tone = BadgeTone.Purple, onClick = {
-                            if (app.session.switchWorkspace(Workspace.Mentor)) app.nav.resetTo(MentorHomeRoute)
-                        })
-                    }
-                    PpDivider()
                     PpListRow("Keluar", icon = Lucide.LogOut, tone = BadgeTone.Red, showChevron = false, onClick = {
                         app.signOut()
                     })

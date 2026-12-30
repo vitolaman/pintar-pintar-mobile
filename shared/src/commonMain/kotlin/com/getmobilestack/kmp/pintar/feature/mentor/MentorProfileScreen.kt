@@ -38,7 +38,7 @@ import com.getmobilestack.kmp.pintar.text.TextLimits
 @Composable
 fun MentorProfileScreen() {
     val app = LocalApp.current
-    val loaded = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.dashboard.mentorProfile(it) } ?: error("Belum masuk") }
+    val loaded = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorProfile(it) } ?: error("Belum masuk") }
     LoadContent(loaded, loading = {
         PpScreen {
             Column {
