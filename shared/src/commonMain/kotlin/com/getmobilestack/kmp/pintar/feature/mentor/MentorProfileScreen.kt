@@ -18,6 +18,7 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Linkedin
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Phone
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.rememberLoad
@@ -27,7 +28,6 @@ import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
 import com.getmobilestack.kmp.pintar.designsystem.PpSkeleton
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
-import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import com.getmobilestack.kmp.pintar.feature.account.FormScreen
 import com.getmobilestack.kmp.pintar.feature.account.GroupLabel
 import com.getmobilestack.kmp.pintar.feature.account.StatusBanner
@@ -39,13 +39,8 @@ import com.getmobilestack.kmp.pintar.text.TextLimits
 fun MentorProfileScreen() {
     val app = LocalApp.current
     val loaded = rememberLoad(app.session.token) { app.session.token?.let { app.graph.dashboard.mentorProfile(it) } ?: error("Belum masuk") }
-    LoadContent(loaded, loading = {
-        PpScreen {
-            Column {
-                PpTopBar("Profil Mentor", onBack = app.nav::back)
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { PpSkeleton(Modifier.fillMaxWidth().height(52.dp)) } }
-            }
-        }
+    LoadContent(loaded, frame = { body -> PpScreen { BackFrame("Profil Mentor", body) } }, loading = {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(6) { PpSkeleton(Modifier.fillMaxWidth().height(52.dp)) } }
     }) { profile -> MentorProfileForm(profile) { loaded.update { _ -> it } } }
 }
 
