@@ -61,6 +61,7 @@ import com.composables.icons.lucide.Tag
 import com.composables.icons.lucide.Video
 import com.composables.icons.lucide.Wallet
 import com.getmobilestack.kmp.pintar.app.ApplicationsRoute
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.JobRoute
 import com.getmobilestack.kmp.pintar.app.JobsRoute
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -248,7 +249,7 @@ fun JobScreen(jobId: String) {
     var applying by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(job, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(260.dp), PpShapes.card) } }) { j ->
+        LoadContent(job, frame = { BackFrame(body = it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(260.dp), PpShapes.card) }) { j ->
             var saved by remember(j.id, j.isSaved) { mutableStateOf(j.isSaved) }
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                 item {

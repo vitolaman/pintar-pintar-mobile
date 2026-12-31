@@ -52,6 +52,7 @@ import com.composables.icons.lucide.UserPlus
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.X
 import com.getmobilestack.kmp.pintar.account.avatarFileError
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.GroupRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LoadContent
@@ -334,7 +335,7 @@ fun GroupScreen(groupId: String) {
     val listState = rememberLazyListState()
 
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(group, loading = { Column { PpTopBar(onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { g ->
+        LoadContent(group, frame = { BackFrame(body = it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) }) { g ->
             val member = g.membership in setOf("member", "owner")
             val canRead = member || g.access == "public"
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -545,7 +546,7 @@ fun ThreadScreen(threadId: String) {
     val isGroupOwner = groupInfo?.membership == "owner"
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(thread, loading = { Column { PpTopBar("Diskusi", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { t ->
+        LoadContent(thread, frame = { BackFrame("Diskusi", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) }) { t ->
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { PpTopBar(t.group?.name ?: "Diskusi", onBack = app.nav::back) }
                 item {

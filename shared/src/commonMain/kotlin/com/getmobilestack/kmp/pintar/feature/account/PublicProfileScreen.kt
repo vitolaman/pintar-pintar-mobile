@@ -27,6 +27,7 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.UserX
 import com.getmobilestack.kmp.pintar.account.PublicProfile
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.MerchantStoreRoute
@@ -55,13 +56,8 @@ import com.getmobilestack.kmp.pintar.text.UserText
 fun PublicProfileScreen(route: PublicProfileRoute) {
     val app = LocalApp.current
     val loaded = rememberLoad(route.userId) { app.graph.profiles.publicProfile(route.userId) }
-    LoadContent(loaded, loading = {
-        PpScreen {
-            Column {
-                PpTopBar("Profil", onBack = app.nav::back)
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(5) { PpSkeleton(Modifier.fillMaxWidth().height(64.dp)) } }
-            }
-        }
+    LoadContent(loaded, frame = { body -> PpScreen { BackFrame("Profil", body) } }, loading = {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(5) { PpSkeleton(Modifier.fillMaxWidth().height(64.dp)) } }
     }) { profile ->
         if (profile == null) {
             PpScreen {

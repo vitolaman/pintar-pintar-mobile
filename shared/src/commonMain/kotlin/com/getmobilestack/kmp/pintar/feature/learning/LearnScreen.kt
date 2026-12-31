@@ -55,6 +55,7 @@ import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
 import com.composables.icons.lucide.X
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
@@ -110,7 +111,7 @@ fun LearnScreen(classId: String, kind: String) {
             return@PpScreen
         }
         val course = rememberLoad(token, classId) { unlessNotOwned { app.graph.learning.getClass(token, classId) } }
-        LoadContent(course, loading = { Column { PpTopBar(onBack = app.nav::back); LearnSkeleton() } }) { data ->
+        LoadContent(course, frame = { BackFrame(body = it) }, loading = { LearnSkeleton() }) { data ->
             if (data == null) {
                 val bootcamp = kind == "bootcamp"
                 NotOwnedState(

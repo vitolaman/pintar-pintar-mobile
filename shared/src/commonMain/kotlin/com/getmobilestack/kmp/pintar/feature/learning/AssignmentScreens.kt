@@ -1,6 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
 import androidx.compose.ui.text.style.TextDecoration
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -154,7 +155,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
     }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(list, loading = { Column { PpTopBar("Tugas", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(160.dp), PpShapes.card) } }) { items ->
+        LoadContent(list, frame = { BackFrame("Tugas", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(160.dp), PpShapes.card) }) { items ->
             val a = items.firstOrNull { it.id == assignmentId }
             if (a == null) {
                 Column { PpTopBar("Tugas", onBack = app.nav::back); PpEmptyState(Lucide.FileText, "Tugas tidak ditemukan") }
@@ -305,7 +306,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
     var result by remember { mutableStateOf<Assignment?>(null) }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(quiz, loading = { Column { PpTopBar("Quiz", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) } }) { q ->
+        LoadContent(quiz, frame = { BackFrame("Quiz", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) }) { q ->
             if (q == null) {
                 NotOwnedState(
                     "Quiz",
@@ -412,12 +413,22 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
     val app = LocalApp.current
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    val meeting = rememberLoad(meetingId, token) { app.graph.classWorkspace.meeting(token, meetingId) }
+    val meeting = rememberLoad(meetingId, token) { unlessNotOwned { app.graph.classWorkspace.meeting(token, meetingId) } }
     var feedback by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(meeting, loading = { Column { PpTopBar("Sesi Live", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { data ->
+        LoadContent(meeting, frame = { BackFrame("Sesi Live", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) }) { data ->
+            if (data == null) {
+                // Older notifications still open a session that was cancelled since.
+                NotOwnedState(
+                    "Sesi Live",
+                    "Sesi ini tidak tersedia.",
+                    "Sesi sudah dibatalkan atau kamu tidak terdaftar di bootcamp-nya.",
+                    "Kembali",
+                ) { app.nav.back() }
+                return@LoadContent
+            }
             val m = data.meeting
             val attended = data.myAttendance
             LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
@@ -494,7 +505,7 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     var busy by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     PpScreen(statusBarScrim = rememberListScrolled(listState)) {
-        LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
+        LoadContent(product, frame = { BackFrame("Produk Saya", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) }) { p ->
             if (p == null) {
                 NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Kembali") {
                     app.nav.back()
