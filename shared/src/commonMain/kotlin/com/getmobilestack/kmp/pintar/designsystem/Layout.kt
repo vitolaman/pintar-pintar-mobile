@@ -93,7 +93,7 @@ fun PpScreen(
     val tracker = androidx.compose.runtime.remember { HeroTracker() }
     val screenStart = androidx.compose.runtime.remember { kotlin.time.TimeSource.Monotonic.markNow() }
     val heroShown = tracker.present && tracker.visible
-    SystemBarsEffect(lightStatusIcons ?: (Pp.colors.isDark || heroShown))
+    SystemBarsEffect(LocalSplashShown.current || (lightStatusIcons ?: (Pp.colors.isDark || heroShown)))
     val scrim = statusBarScrim ?: (tracker.present && !tracker.visible)
     androidx.compose.runtime.CompositionLocalProvider(LocalHeroTracker provides tracker, LocalScreenStart provides screenStart) {
         Box(modifier.fillMaxSize().background(Pp.colors.bg)) {
