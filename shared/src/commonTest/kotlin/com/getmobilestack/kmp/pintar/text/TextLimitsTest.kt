@@ -1,6 +1,8 @@
 package com.getmobilestack.kmp.pintar.text
 
 import com.getmobilestack.kmp.pintar.community.ApiCommunityRepository
+import com.getmobilestack.kmp.pintar.dashboard.ApiMerchantManagementRepository
+import com.getmobilestack.kmp.pintar.dashboard.MerchantRegistration
 import com.getmobilestack.kmp.pintar.learning.ApiClassWorkspaceRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -23,6 +25,17 @@ class TextLimitsTest {
             assertFailsWith<IllegalArgumentException> { repo.reply("t", "thread", "a".repeat(10_001)) }
         }
         assertEquals(2, sent)
+    }
+
+    @Test fun `a store description at sign-up is sent up to the backend limit`() = runBlocking {
+        var sent = 0
+        HttpClient(MockEngine { sent++; respond("{}", HttpStatusCode.Created) }).use {
+            val repo = ApiMerchantManagementRepository(it, "https://example.com")
+            fun store(description: String) = MerchantRegistration("Toko", description, true, "individual", null, "Surabaya", "081234567890", listOf("kelas"))
+            repo.register("t", store("a".repeat(50_000)))
+            assertFailsWith<IllegalArgumentException> { repo.register("t", store("a".repeat(50_001))) }
+        }
+        assertEquals(1, sent)
     }
 
     @Test fun `session feedback stays at the 2000 the backend kept`() = runBlocking {
