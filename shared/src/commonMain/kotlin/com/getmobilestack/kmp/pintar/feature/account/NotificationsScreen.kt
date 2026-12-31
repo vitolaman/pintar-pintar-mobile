@@ -55,6 +55,7 @@ import com.composables.icons.lucide.Megaphone
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.UserCheck
 import com.composables.icons.lucide.Video
+import com.getmobilestack.kmp.pintar.app.DeepLinkMapper
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.NotificationsRoute
 import com.getmobilestack.kmp.pintar.app.currentEpochMillis
@@ -191,7 +192,7 @@ fun NotificationsScreen() {
             app.decrementUnreadNotifications()
             app.markNotificationRead(item.id)
         }
-        val targetPath = item.deepLinkPath?.takeIf(String::isNotBlank) ?: "/portal-saya"
+        val targetPath = DeepLinkMapper.notificationPath(item.type, item.deepLinkPath, item.refType, item.refId)
         app.handleExternalLink(targetPath) { url -> runCatching { uriHandler.openUri(url) } }
     }
 

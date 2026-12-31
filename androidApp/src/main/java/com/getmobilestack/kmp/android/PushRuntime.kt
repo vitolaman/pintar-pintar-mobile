@@ -20,6 +20,12 @@ object PushRuntime {
     private const val BANNERLESS_CHANNEL_ID = "pintar_updates"
     const val EXTRA_DEEP_LINK_PATH = "deep_link_path"
     const val EXTRA_NOTIFICATION_ID = "notification_id"
+    const val EXTRA_TYPE = "type"
+    const val EXTRA_REF_TYPE = "ref_type"
+    const val EXTRA_REF_ID = "ref_id"
+
+    /** The push data fields a tap needs. Firebase adds them to the intent itself when the app is in the background. */
+    val TAP_EXTRAS = listOf(EXTRA_TYPE, EXTRA_DEEP_LINK_PATH, EXTRA_REF_TYPE, EXTRA_REF_ID, EXTRA_NOTIFICATION_ID)
 
     fun isFirebaseReady(context: Context): Boolean =
         runCatching { FirebaseApp.getApps(context.applicationContext).isNotEmpty() }.getOrDefault(false)

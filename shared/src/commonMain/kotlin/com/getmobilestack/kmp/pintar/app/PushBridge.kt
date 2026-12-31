@@ -40,6 +40,11 @@ object AppExternalBridge {
         navigationChannel.trySend(ExternalNavigationEvent(trimmed, cleanId))
     }
 
+    /** A tapped push notification; the arguments are the fields of its data payload. */
+    fun emitNotification(type: String?, deepLinkPath: String?, refType: String?, refId: String?, notificationId: String?) {
+        emitNavigation(DeepLinkMapper.notificationPath(type, deepLinkPath, refType, refId), notificationId)
+    }
+
     fun updatePushToken(token: String?) {
         _pushTokens.value = token?.trim()?.takeIf(String::isNotEmpty)
     }
