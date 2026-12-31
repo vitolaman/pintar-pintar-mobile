@@ -411,7 +411,7 @@ private fun NotificationCard(
 private fun notificationVisual(type: String): Pair<ImageVector, BadgeTone> = when (type) {
     "certificate_issued" -> Lucide.Award to BadgeTone.Green
     "order_paid" -> Lucide.BookOpen to BadgeTone.Blue
-    "meeting_scheduled" -> Lucide.CalendarClock to BadgeTone.Blue
+    "meeting_created", "meeting_updated", "meeting_cancelled" -> Lucide.CalendarClock to BadgeTone.Blue
     "meeting_reminder", "meeting_mentor_reminder" -> Lucide.Video to BadgeTone.Blue
     "submission_graded" -> Lucide.ClipboardList to BadgeTone.Green
     "class_announcement" -> Lucide.Megaphone to BadgeTone.Blue
