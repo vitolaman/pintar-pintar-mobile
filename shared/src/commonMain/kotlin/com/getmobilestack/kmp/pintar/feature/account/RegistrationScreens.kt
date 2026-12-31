@@ -145,7 +145,7 @@ fun MerchantRegisterScreen() {
                     StepHeader(1, 2, "Informasi Toko")
                     Text("Data ini tampil di halaman toko publik kamu.", style = Pp.type.sm, color = Pp.colors.text2)
                     PpTextField(name, { name = it.take(160) }, label = "Nama Toko", placeholder = "Contoh: Studio Sipil Nusantara", leadingIcon = Lucide.Store)
-                    PpTextField(description, { description = it.take(TextLimits.SHORT_FORM_TEXT) }, label = "Deskripsi Toko", placeholder = "Ceritakan apa yang kamu ajarkan atau jual", singleLine = false, minLines = 4, hint = "${description.length}/${TextLimits.SHORT_FORM_TEXT}")
+                    PpTextField(description, { description = it.take(TextLimits.LONG_CONTENT) }, label = "Deskripsi Toko", placeholder = "Ceritakan apa yang kamu ajarkan atau jual", singleLine = false, minLines = 4, hint = "${description.length}/${TextLimits.LONG_CONTENT}")
                     PpTextField(city, { city = it.take(120) }, label = "Kota Operasional", placeholder = "Contoh: Surabaya", leadingIcon = Lucide.MapPin)
                     PpTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(32) }, label = "WhatsApp Bisnis", placeholder = "08xx", leadingIcon = Lucide.Phone, keyboardType = KeyboardType.Phone, hint = "Ditampilkan sebagai kontak toko.")
                 } else {

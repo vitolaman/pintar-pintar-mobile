@@ -44,8 +44,13 @@ final class PintarAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     ) {
         let userInfo = response.notification.request.content.userInfo
         if let deepLinkPath = userInfo["deep_link_path"] as? String {
-            let notificationId = userInfo["notification_id"] as? String
-            ComposeUIKt.handleNotificationTap(deepLinkPath: deepLinkPath, notificationId: notificationId)
+            ComposeUIKt.handleNotificationTap(
+                notificationType: userInfo["type"] as? String,
+                deepLinkPath: deepLinkPath,
+                refType: userInfo["ref_type"] as? String,
+                refId: userInfo["ref_id"] as? String,
+                notificationId: userInfo["notification_id"] as? String
+            )
         }
         completionHandler()
     }

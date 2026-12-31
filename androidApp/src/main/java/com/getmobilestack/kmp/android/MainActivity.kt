@@ -96,12 +96,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleExternalIntent(incoming: Intent?) {
         if (incoming == null) return
-        val deepLinkPath = incoming.getStringExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)?.trim()
-        val notificationId = incoming.getStringExtra(PushRuntime.EXTRA_NOTIFICATION_ID)?.trim()
-        if (!deepLinkPath.isNullOrEmpty()) {
-            incoming.removeExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)
-            incoming.removeExtra(PushRuntime.EXTRA_NOTIFICATION_ID)
-            AppExternalBridge.emitNavigation(deepLinkPath, notificationId)
+        val deepLinkPath = incoming.getStringExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)
+        if (!deepLinkPath.isNullOrBlank()) {
+            AppExternalBridge.emitNotification(
+                type = incoming.getStringExtra(PushRuntime.EXTRA_TYPE),
+                deepLinkPath = deepLinkPath,
+                refType = incoming.getStringExtra(PushRuntime.EXTRA_REF_TYPE),
+                refId = incoming.getStringExtra(PushRuntime.EXTRA_REF_ID),
+                notificationId = incoming.getStringExtra(PushRuntime.EXTRA_NOTIFICATION_ID),
+            )
+            PushRuntime.TAP_EXTRAS.forEach(incoming::removeExtra)
             return
         }
         if (incoming.action == Intent.ACTION_VIEW) {

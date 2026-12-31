@@ -18,8 +18,14 @@ fun handleIncomingUrl(url: String) {
     AppExternalBridge.emitNavigation(url)
 }
 
-fun handleNotificationTap(deepLinkPath: String, notificationId: String?) {
-    AppExternalBridge.emitNavigation(deepLinkPath, notificationId)
+fun handleNotificationTap(
+    notificationType: String?,
+    deepLinkPath: String,
+    refType: String?,
+    refId: String?,
+    notificationId: String?,
+) {
+    AppExternalBridge.emitNotification(notificationType, deepLinkPath, refType, refId, notificationId)
 }
 
 fun onPushTokenUpdated(token: String?) {

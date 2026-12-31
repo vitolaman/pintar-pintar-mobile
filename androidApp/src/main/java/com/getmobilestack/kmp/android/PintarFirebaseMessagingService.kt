@@ -40,8 +40,9 @@ class PintarFirebaseMessagingService : FirebaseMessagingService() {
 
         val tapIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            if (!deepLinkPath.isNullOrBlank()) putExtra(PushRuntime.EXTRA_DEEP_LINK_PATH, deepLinkPath)
-            if (!notificationId.isNullOrBlank()) putExtra(PushRuntime.EXTRA_NOTIFICATION_ID, notificationId)
+            PushRuntime.TAP_EXTRAS.forEach { key ->
+                message.data[key]?.takeIf(String::isNotBlank)?.let { putExtra(key, it) }
+            }
         }
 
         val requestCode = (notificationId ?: deepLinkPath ?: title).hashCode()
