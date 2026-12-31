@@ -1,7 +1,22 @@
 package com.getmobilestack.kmp.pintar.designsystem
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import platform.UIKit.UIApplication
+import platform.UIKit.UIStatusBarStyleDarkContent
+import platform.UIKit.UIStatusBarStyleLightContent
+import platform.UIKit.setStatusBarStyle
 
-/** iOS keeps the system default until iOS work resumes (owner decision 2026-11-24: Android first). */
+/**
+ * Sets the style for the whole app, which needs `UIViewControllerBasedStatusBarAppearance` off in Info.plist: the
+ * SwiftUI controller that hosts Compose does not ask it for a style.
+ */
 @Composable
-actual fun SystemBarsEffect(lightIcons: Boolean) = Unit
+actual fun SystemBarsEffect(lightIcons: Boolean) {
+    LaunchedEffect(lightIcons) {
+        UIApplication.sharedApplication.setStatusBarStyle(
+            if (lightIcons) UIStatusBarStyleLightContent else UIStatusBarStyleDarkContent,
+            animated = true,
+        )
+    }
+}

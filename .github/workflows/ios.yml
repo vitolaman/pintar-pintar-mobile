@@ -1,0 +1,93 @@
+name: iOS build
+
+# Builds the app for the iOS simulator, opens it and keeps a screenshot. It needs no Apple account or secrets.
+on:
+  push:
+    branches: ['ci/**']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      API_BASE_URL: https://api-dev.pintarpintar.id
+      BUNDLE_ID: id.pintarpintar.dev
+      # App Store Connect accepts only Xcode 26 or later.
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # Kotlin/Native links inside the Gradle process, which runs out of memory with the project's 2 GB.
+      - name: Give Gradle more memory
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' >> ~/.gradle/gradle.properties
+
+      - name: Start the simulator
+        run: |
+          id=$(xcrun simctl create pintar com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-2)
+          echo "SIMULATOR_ID=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b
+
+      # Signed to run locally ("-"): without any signature the simulator refuses Keychain access.
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p results
+          xcodebuild build \
+            -project iosApp/MobileStack.xcodeproj \
+            -scheme MobileStack \
+            -configuration Debug \
+            -destination "id=$SIMULATOR_ID" \
+            -derivedDataPath build/ios \
+            CODE_SIGN_IDENTITY=- \
+            | tee results/xcodebuild.log
+
+      - name: Open the app
+        run: |
+          xcrun simctl install "$SIMULATOR_ID" build/ios/Build/Products/Debug-iphonesimulator/MobileStack.app
+          pid=$(xcrun simctl launch "$SIMULATOR_ID" "$BUNDLE_ID" | awk '{print $2}')
+          sleep 25
+          xcrun simctl io "$SIMULATOR_ID" screenshot results/launch.png
+          if ! kill -0 "$pid"; then
+            echo "::error::The app closed within 25 seconds of opening"
+            exit 1
+          fi
+
+      - name: Collect crash reports
+        if: failure()
+        run: cp ~/Library/Logs/DiagnosticReports/MobileStack*.ips results/ 2>/dev/null || echo "No crash report"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulator
+          path: results
+          if-no-files-found: ignore
+          retention-days: 7
