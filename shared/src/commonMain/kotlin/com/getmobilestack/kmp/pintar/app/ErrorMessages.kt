@@ -4,9 +4,11 @@ import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.account.GOOGLE_ACCOUNT_LINKED_ELSEWHERE
 import com.getmobilestack.kmp.pintar.account.GOOGLE_TOKEN_REJECTED
 import com.getmobilestack.kmp.pintar.account.ReplacementSessionException
+import com.getmobilestack.kmp.pintar.dashboard.WithdrawalCodeException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
+import kotlin.coroutines.cancellation.CancellationException
 
 /*
  * Failures shown to people, matching the web's `lib/api/errors.ts`: one short Indonesian sentence per failure,
@@ -104,7 +106,7 @@ private val translations: List<Pair<Regex, (MatchResult) -> String>> = listOf(
 
 // Validation output (class-validator, field names, ids) is never shown; a friendly fallback replaces it.
 private val technical = Regex(
-    "\\b(must|should|uuid|Validation failed|Unknown|Invalid|Expected|Exception|null|undefined|object|property|signature|Cannot|Unable|Illegal)\\b|[a-z]+_[a-z]+|\\$\\{",
+    "\\b(must|should|uuid|Validation failed|Unknown|Invalid|Expected|Exception|null|undefined|object|property|signature|Cannot|Unable|Illegal|Failed requirement|Check failed)\\b|[a-z]+_[a-z]+|\\$\\{",
 )
 
 private fun translatedReason(message: String?): String? {
@@ -128,10 +130,12 @@ fun userMessage(error: Throwable, fallback: String = GENERIC_MESSAGE): String = 
         else -> statusMessages[status] ?: fallback
     }
     is HttpRequestTimeoutException, is IOException -> NETWORK_MESSAGE
+    is CancellationException -> fallback
     is SerializationException -> fallback
     // App code throws these with Indonesian copy (form checks, "Belum masuk"); library ones fall back.
     is IllegalArgumentException, is IllegalStateException -> error.message?.let(::businessReason) ?: fallback
     is ReplacementSessionException -> error.message ?: fallback
+    is WithdrawalCodeException -> error.message ?: fallback
     else -> fallback
 }
 

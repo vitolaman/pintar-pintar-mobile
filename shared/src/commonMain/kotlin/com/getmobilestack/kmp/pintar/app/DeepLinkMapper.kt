@@ -1,5 +1,7 @@
 package com.getmobilestack.kmp.pintar.app
 
+import io.ktor.http.encodeURLPathPart
+
 /**
  * Resolution target for an incoming App Link, Universal Link, or notification `deep_link_path`.
  */
@@ -48,6 +50,21 @@ object DeepLinkMapper {
         "/internal",
     )
 
+    // A cancelled session no longer has a page, so that notification keeps its class link.
+    private val meetingPageTypes = setOf("meeting_created", "meeting_updated", "meeting_reminder")
+
+    /**
+     * The path a notification opens. The backend links session notifications to the class, because the web has no meeting
+     * page, and names the meeting in `ref_id`. The app opens that meeting directly.
+     */
+    fun notificationPath(type: String?, deepLinkPath: String?, refType: String?, refId: String?): String {
+        val meetingId = refId?.trim()?.takeIf(String::isNotEmpty)
+        if (meetingId != null && refType == "meeting" && type in meetingPageTypes) {
+            return "/absensi/${meetingId.encodeURLPathPart()}"
+        }
+        return deepLinkPath?.trim()?.takeIf(String::isNotEmpty) ?: "/portal-saya"
+    }
+
     fun resolve(raw: String): DeepLinkTarget {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return DeepLinkTarget.Ignored
@@ -66,6 +83,13 @@ object DeepLinkMapper {
             } else {
                 DeepLinkTarget.Ignored
             }
+        }
+
+        // The web shares `/absensi/{classId}`, while `notificationPath` and notifications stored before 2026-12-31 carry
+        // `/absensi/{meetingId}` as a relative path. The app only has the meeting page, so shared links open the web's
+        // attendance page.
+        if (parsed.originalUrl != null && segments.firstOrNull().equals("absensi", ignoreCase = true)) {
+            return DeepLinkTarget.OpenInBrowser(parsed.originalUrl)
         }
 
         val matched = matchCompanionRoute(segments, parsed.query)
@@ -114,7 +138,10 @@ object DeepLinkMapper {
             )
 
             "profile" -> {
-                if (query["tab"]?.equals("sertifikat", ignoreCase = true) == true) {
+                if (second != null) {
+                    // Certificate QR codes and shared profiles: `/profile/{userId}`, public like on the web.
+                    DeepLinkTarget.InApp(route = PublicProfileRoute(second), workspace = Workspace.Learner, requiresAuth = false)
+                } else if (query["tab"]?.equals("sertifikat", ignoreCase = true) == true) {
                     DeepLinkTarget.InApp(
                         route = CertificatesRoute,
                         workspace = Workspace.Learner,

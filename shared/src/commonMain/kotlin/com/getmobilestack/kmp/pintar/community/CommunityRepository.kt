@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.community
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.catalog.CatalogMeta
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -112,11 +113,11 @@ class ApiCommunityRepository(private val client: HttpClient, private val baseUrl
     }
     override suspend fun thread(token: String?, id: String) = json.decodeFromString<ThreadResponse>(client.get(api("community-threads/${id(id)}")) { token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }.checked()).data
     override suspend fun createThread(token: String, groupId: String, content: String) {
-        require(groupId.isNotBlank() && content.isNotBlank() && content.length <= 5000)
+        require(groupId.isNotBlank() && content.isNotBlank() && content.length <= TextLimits.TEACHING_TEXT)
         client.post(api("community-threads")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(ThreadBody(groupId, content.trim()))) }.checked()
     }
     override suspend fun reply(token: String, threadId: String, content: String) {
-        require(content.isNotBlank() && content.length <= 5000)
+        require(content.isNotBlank() && content.length <= TextLimits.REPLY)
         client.post(api("community-threads/${id(threadId)}/replies")) { header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json); setBody(json.encodeToString(ReplyBody(content.trim()))) }.checked()
     }
     override suspend fun like(token: String, threadId: String, liked: Boolean) {

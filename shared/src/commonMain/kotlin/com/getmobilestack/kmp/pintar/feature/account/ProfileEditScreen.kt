@@ -41,6 +41,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
 import com.getmobilestack.kmp.pintar.designsystem.PpScreen
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -51,7 +52,7 @@ fun ProfileEditScreen() {
     val profile by app.session.profile.collectAsState()
     val current = profile
     if (current == null) {
-        PpScreen { Column { PpTopBar("Edit Profil", onBack = app.nav::back); PpEmptyState(Lucide.UserRound, "Profil belum termuat", subtitle = "Pastikan kamu sudah masuk lalu coba lagi.") } }
+        PpScreen { Column { PpTopBar("Edit Profil", onBack = app.nav::back); PpEmptyState(Lucide.UserRound, "Profil belum termuat", subtitle = "Pastikan kamu sudah masuk lalu coba lagi.", actionLabel = "Coba Lagi", onAction = { if (app.requireToken() != null) app.session.refreshProfile() }) } }
         return
     }
     var name by rememberSaveable { mutableStateOf(current.name) }
@@ -116,6 +117,6 @@ fun ProfileEditScreen() {
         PpTextField(current.email, {}, label = "Email", leadingIcon = Lucide.Mail, enabled = false, hint = "Email akun tidak bisa diubah.", trailing = { Icon(Lucide.Lock, null, tint = Pp.colors.text3, modifier = Modifier.size(16.dp)) })
         PpTextField(phone, { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(32) }, label = "Nomor Telepon", placeholder = "08xx", leadingIcon = Lucide.Phone, keyboardType = KeyboardType.Phone, enabled = !submit.busy)
         PpTextField(headline, { headline = it.take(160) }, label = "Headline", placeholder = "Contoh: Mahasiswa Teknik Sipil", enabled = !submit.busy)
-        PpTextField(bio, { bio = it.take(2000) }, label = "Bio", placeholder = "Ceritakan sedikit tentang kamu", singleLine = false, minLines = 4, enabled = !submit.busy, hint = "${bio.length}/2000")
+        PpTextField(bio, { bio = it.take(TextLimits.PROFILE_TEXT) }, label = "Bio", placeholder = "Ceritakan sedikit tentang kamu", singleLine = false, minLines = 4, enabled = !submit.busy, hint = "${bio.length}/${TextLimits.PROFILE_TEXT}")
     }
 }

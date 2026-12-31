@@ -21,21 +21,28 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +85,9 @@ private val LocalHeroTracker = androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * Screen container. Status bar icons are light while a blue [PpHero] is under them and follow the theme otherwise;
- * once the hero scrolls away a scrim backs the status bar. Pass explicit values for screens with custom covers.
+ * once the hero scrolls away a scrim backs the status bar. Pass explicit values for screens with custom covers, and
+ * [rememberListScrolled] as [statusBarScrim] for screens whose [PpTopBar] scrolls inside a list. The content ends above
+ * an open keyboard: the window draws edge to edge, so the system no longer resizes it.
  */
 @Composable
 fun PpScreen(
@@ -89,10 +99,10 @@ fun PpScreen(
     val tracker = androidx.compose.runtime.remember { HeroTracker() }
     val screenStart = androidx.compose.runtime.remember { kotlin.time.TimeSource.Monotonic.markNow() }
     val heroShown = tracker.present && tracker.visible
-    SystemBarsEffect(lightStatusIcons ?: (Pp.colors.isDark || heroShown))
+    SystemBarsEffect(LocalSplashShown.current || (lightStatusIcons ?: (Pp.colors.isDark || heroShown)))
     val scrim = statusBarScrim ?: (tracker.present && !tracker.visible)
     androidx.compose.runtime.CompositionLocalProvider(LocalHeroTracker provides tracker, LocalScreenStart provides screenStart) {
-        Box(modifier.fillMaxSize().background(Pp.colors.bg)) {
+        Box(modifier.fillMaxSize().background(Pp.colors.bg).imePadding()) {
             content()
             // Backs the status bar once scrolled content would otherwise run under the clock and icons.
             androidx.compose.animation.AnimatedVisibility(scrim, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
@@ -100,6 +110,18 @@ fun PpScreen(
             }
         }
     }
+}
+
+/**
+ * Whether [list] has left its top. A [PpTopBar] inside the list then no longer covers the status bar, so its screen
+ * needs the scrim. Derived from the list state, so it also holds for a scroll position restored after navigation.
+ */
+@Composable
+fun rememberListScrolled(list: LazyListState): Boolean {
+    val scrolled by androidx.compose.runtime.remember(list) {
+        androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
+    }
+    return scrolled
 }
 
 /** When the current screen was first shown; entrances revealed later by scrolling skip the stagger delay. */
@@ -344,12 +366,17 @@ fun PpChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
 /** Bottom sheet of design B: rounded 28dp, surface colour, drag handle. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PpSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+fun PpSheet(onDismiss: () -> Unit, title: String? = null, dismissible: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    // Not dismissible while a request runs: swipe, tap outside and back all stay in place. The check is remembered
+    // because the sheet state is keyed on it.
+    val canDismiss by androidx.compose.runtime.rememberUpdatedState(dismissible)
+    val confirmChange = androidx.compose.runtime.remember { { value: SheetValue -> value != SheetValue.Hidden || canDismiss } }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = confirmChange)
     val c = Pp.colors
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (canDismiss) onDismiss() },
         sheetState = state,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible),
         containerColor = c.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 5.dp).clip(RoundedCornerShape(50)).background(c.border)) },
@@ -359,6 +386,20 @@ fun PpSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable C
             content()
         }
     }
+}
+
+private val StickyBarSpace = 96.dp
+
+/**
+ * Ends a scrolling form above the [PpStickyBar] while the keyboard is open, so the focused field scrolls into view above
+ * the bar and not behind it. With the keyboard closed the content still runs under the floating bar.
+ */
+@Composable
+fun Modifier.clearStickyBarWhileTyping(): Modifier {
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val typing by remember(density, ime) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return if (typing) padding(bottom = StickyBarSpace) else this
 }
 
 /** Sticky bottom action area (price + buttons) floating above the content. */

@@ -43,7 +43,9 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.designsystem.clearStickyBarWhileTyping
 import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import kotlinx.coroutines.launch
 
 private val classTypes = listOf("kelas" to "Kelas Video", "bootcamp" to "Live Bootcamp")
@@ -88,7 +90,7 @@ fun MerchantClassEditScreen(route: MerchantClassEditRoute) {
     val titleError = when { title.isBlank() -> "Judul wajib diisi."; title.length > 255 -> "Maksimal 255 karakter."; else -> null }
     val skillError = if (creating && skill == null) "Pilih kategori skill." else null
     val discountError = if (discountValue != null && discountValue > original) "Harga diskon tidak boleh melebihi harga normal." else null
-    val valid = titleError == null && skillError == null && discountError == null && description.length <= 10000
+    val valid = titleError == null && skillError == null && discountError == null && description.length <= TextLimits.LONG_CONTENT
 
     PpScreen {
         Column {
@@ -102,11 +104,11 @@ fun MerchantClassEditScreen(route: MerchantClassEditRoute) {
                 return@Column
             }
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
+                Modifier.clearStickyBarWhileTyping().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 PpTextField(title, { title = it.take(255) }, label = "Judul kelas", placeholder = "Contoh: AutoCAD 2D untuk Pemula", error = if (attempted) titleError else null)
-                PpTextField(description, { description = it.take(10000) }, label = "Deskripsi", placeholder = "Apa yang dipelajari dan untuk siapa kelas ini", singleLine = false, minLines = 4)
+                PpTextField(description, { description = it.take(TextLimits.LONG_CONTENT) }, label = "Deskripsi", placeholder = "Apa yang dipelajari dan untuk siapa kelas ini", singleLine = false, minLines = 4)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Tipe kelas", style = Pp.type.smStrong, color = Pp.colors.text)
                     PpTabs(classTypes.map { it.second }, classTypes.indexOfFirst { it.first == type }.coerceAtLeast(0), { type = classTypes[it].first })

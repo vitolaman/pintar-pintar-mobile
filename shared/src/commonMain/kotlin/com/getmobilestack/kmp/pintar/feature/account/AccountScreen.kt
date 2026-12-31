@@ -36,17 +36,14 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.ClipboardList
 import com.composables.icons.lucide.FileText
-import com.composables.icons.lucide.GraduationCap
 import com.composables.icons.lucide.LifeBuoy
 import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Presentation
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.UserPlus
 import com.getmobilestack.kmp.pintar.account.AccountProfile
 import com.getmobilestack.kmp.pintar.account.LearningItem
@@ -59,16 +56,12 @@ import com.getmobilestack.kmp.pintar.app.LearningHistoryRoute
 import com.getmobilestack.kmp.pintar.app.Load
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.LoginRoute
-import com.getmobilestack.kmp.pintar.app.MentorRegisterRoute
-import com.getmobilestack.kmp.pintar.app.MerchantRegisterRoute
 import com.getmobilestack.kmp.pintar.app.ProfileEditRoute
 import com.getmobilestack.kmp.pintar.app.RegisterRoute
 import com.getmobilestack.kmp.pintar.app.SettingsRoute
 import com.getmobilestack.kmp.pintar.app.ThemeSettingsRoute
 import com.getmobilestack.kmp.pintar.app.WebConfig
-import com.getmobilestack.kmp.pintar.app.Workspace
 import com.getmobilestack.kmp.pintar.app.rememberLoad
-import com.getmobilestack.kmp.pintar.app.rootOf
 import com.getmobilestack.kmp.pintar.designsystem.BadgeTone
 import com.getmobilestack.kmp.pintar.designsystem.FloatingNavSpace
 import com.getmobilestack.kmp.pintar.designsystem.Pp
@@ -130,14 +123,9 @@ fun AccountScreen() {
                         }
                     }
                 }
-                item(key = "workspace") {
-                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp).staggerIn(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GroupLabel("Ruang Kerja")
-                        WorkspaceGroup(app, profile)
-                    }
-                }
+                // No Ruang Kerja group: mode switching and merchant sign-up live in the account menu (owner, 2026-12-17).
                 item(key = "more") {
-                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp).staggerIn(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp).padding(top = 18.dp).staggerIn(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GroupLabel("Lainnya")
                         PpGroup {
                             PpListRow("Pengaturan", icon = Lucide.Settings, onClick = { app.nav.open(SettingsRoute) })
@@ -158,33 +146,6 @@ fun AccountScreen() {
 
 fun signOut(app: AppScope) {
     app.signOut()
-}
-
-@Composable
-private fun WorkspaceGroup(app: AppScope, profile: AccountProfile?) {
-    PpGroup {
-        if (profile == null) {
-            Box(Modifier.padding(16.dp)) { PpSkeleton(Modifier.fillMaxWidth().height(44.dp)) }
-            return@PpGroup
-        }
-        if (profile.isMerchant) {
-            PpListRow(
-                "Mode Merchant", subtitle = "Kelas, produk, penjualan, dan saldo", icon = Lucide.Store,
-                onClick = { if (app.session.switchWorkspace(Workspace.Merchant)) app.nav.resetTo(rootOf(Workspace.Merchant)) },
-            )
-        } else {
-            PpListRow("Daftar jadi Merchant", subtitle = "Jual kelas, bootcamp, dan produk digital", icon = Lucide.Store, onClick = { app.nav.open(MerchantRegisterRoute) })
-        }
-        PpDivider()
-        if (profile.isMentor) {
-            PpListRow(
-                "Mode Mentor", subtitle = "Kelas yang kamu ajar, diskusi, dan lamaran", icon = Lucide.Presentation, tone = BadgeTone.Purple,
-                onClick = { if (app.session.switchWorkspace(Workspace.Mentor)) app.nav.resetTo(rootOf(Workspace.Mentor)) },
-            )
-        } else {
-            PpListRow("Daftar jadi Mentor", subtitle = "Ajar kelas dan bootcamp dari merchant", icon = Lucide.GraduationCap, tone = BadgeTone.Purple, onClick = { app.nav.open(MentorRegisterRoute) })
-        }
-    }
 }
 
 @Composable

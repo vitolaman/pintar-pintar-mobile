@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +59,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpScreen
 import com.getmobilestack.kmp.pintar.designsystem.PpStickyBar
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.designsystem.clearStickyBarWhileTyping
 import com.getmobilestack.kmp.pintar.designsystem.pressable
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import kotlinx.coroutines.CancellationException
@@ -126,17 +126,15 @@ fun FormScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     PpScreen(modifier) {
-        Box(Modifier.fillMaxSize().imePadding()) {
-            Column(Modifier.fillMaxSize()) {
-                PpTopBar(title, onBack = onBack)
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    content = content,
-                )
-            }
-            PpStickyBar { PpButton(primaryLabel, onPrimary, Modifier.weight(1f), enabled = primaryEnabled, loading = busy) }
+        Column(Modifier.fillMaxSize()) {
+            PpTopBar(title, onBack = onBack)
+            Column(
+                Modifier.weight(1f).clearStickyBarWhileTyping().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 120.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
         }
+        PpStickyBar { PpButton(primaryLabel, onPrimary, Modifier.weight(1f), enabled = primaryEnabled, loading = busy) }
     }
 }
 

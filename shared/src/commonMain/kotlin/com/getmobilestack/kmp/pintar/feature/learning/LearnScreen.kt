@@ -55,6 +55,7 @@ import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Radio
 import com.composables.icons.lucide.Video
 import com.composables.icons.lucide.X
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.LoadContent
 import com.getmobilestack.kmp.pintar.app.LocalApp
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
@@ -89,6 +90,7 @@ import com.getmobilestack.kmp.pintar.learning.LearningVideo
 import com.getmobilestack.kmp.pintar.learning.VideoPlayback
 import com.getmobilestack.kmp.pintar.learning.playback
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.UserText
 import com.getmobilestack.kmp.pintar.ui.LearningVideoPlayer
 import kotlinx.coroutines.launch
 
@@ -109,7 +111,7 @@ fun LearnScreen(classId: String, kind: String) {
             return@PpScreen
         }
         val course = rememberLoad(token, classId) { unlessNotOwned { app.graph.learning.getClass(token, classId) } }
-        LoadContent(course, loading = { Column { PpTopBar(onBack = app.nav::back); LearnSkeleton() } }) { data ->
+        LoadContent(course, frame = { BackFrame(body = it) }, loading = { LearnSkeleton() }) { data ->
             if (data == null) {
                 val bootcamp = kind == "bootcamp"
                 NotOwnedState(
@@ -198,19 +200,17 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
         }
     }
 
-    val currentPlayback = if (!isBootcamp) activePlayback else null
-
     Column(Modifier.fillMaxSize()) {
         PpTopBar(
             if (isBootcamp) "Bootcamp" else "Belajar",
             onBack = app.nav::back,
             actions = {
-                if (currentPlayback != null) {
+                if (activePlayback != null) {
                     PpIconButton(Lucide.X, "Tutup pemutar video", { selectedVideoId = null; activePlayback = null })
                 }
             },
         )
-        if (currentPlayback != null) {
+        activePlayback?.let { playing ->
             // Pin the active player outside LazyColumn so scrolling through chapters or discussions never disposes playback.
             Box(
                 Modifier
@@ -221,11 +221,11 @@ private fun LearnContent(course: LearningClass, kind: String, token: String, onR
                     .ppShadow(PpShapes.card, Pp.colors)
                     .clip(RoundedCornerShape(24.dp)),
             ) {
-                LearningVideoPlayer(currentPlayback, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
+                LearningVideoPlayer(playing, Modifier.fillMaxSize(), onEnded = { selectedVideo?.let(::complete) })
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 40.dp)) {
-            if (isBootcamp || currentPlayback == null) {
+            if (isBootcamp || activePlayback == null) {
                 item(key = "media") {
                     if (isBootcamp) {
                         BootcampHeader(course.meetings) { meeting -> app.nav.open(MeetingRoute(meeting.id)) }
@@ -345,7 +345,7 @@ private fun MaterialsTab(
                     Icon(Lucide.Info, null, tint = Pp.colors.primary, modifier = Modifier.size(20.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Petunjuk dari merchant", style = Pp.type.smStrong, color = Pp.colors.text)
-                        Text(instructions, style = Pp.type.sm, color = Pp.colors.text)
+                        UserText(instructions, style = Pp.type.sm, color = Pp.colors.text, linkColor = Pp.colors.primary)
                     }
                 }
             }
@@ -360,7 +360,7 @@ private fun MaterialsTab(
                 initiallyOpen = chapter.videos.any { it.id == selectedVideoId } || (selectedVideoId == null && index == course.chapters.indexOfFirst { ch -> ch.videos.any { !it.completed } }),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    chapter.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = Pp.colors.text2, modifier = Modifier.padding(bottom = 6.dp)) }
+                    chapter.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary, modifier = Modifier.padding(bottom = 6.dp)) }
                     chapter.videos.forEach { video ->
                         VideoRow(video, playing = video.id == selectedVideoId, saving = video.id in saving, enabled = !refreshing, onPlay = { onPlay(video) }, onComplete = { onComplete(video) })
                     }

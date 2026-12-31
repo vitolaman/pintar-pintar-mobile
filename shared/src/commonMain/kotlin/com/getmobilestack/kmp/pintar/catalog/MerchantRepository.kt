@@ -1,5 +1,6 @@
 package com.getmobilestack.kmp.pintar.catalog
 
+import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.config.ApiConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -34,7 +35,7 @@ class ApiMerchantRepository(private val client: HttpClient, private val baseUrl:
     override suspend fun storefront(id: String): MerchantStorefront {
         require(id.isNotBlank())
         val response = client.get("${baseUrl.trimEnd('/')}/api/v1/merchants/${id.encodeURLPathPart()}")
-        check(response.status.isSuccess()) { "Merchant request failed (${response.status.value})" }
+        if (!response.status.isSuccess()) throw AccountApiException(response.status.value, "Merchant request failed")
         return json.decodeFromString<MerchantResponse>(response.bodyAsText()).data
     }
 }

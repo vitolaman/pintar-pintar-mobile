@@ -3,6 +3,7 @@ package com.getmobilestack.kmp.pintar.learning
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.catalog.CatalogMeta
 import com.getmobilestack.kmp.pintar.config.ApiConfig
+import com.getmobilestack.kmp.pintar.text.TextLimits
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -74,7 +75,9 @@ fun certificateView(certificate: CertificateStatus?): CertificateView? {
 fun certificateDownloadUrl(certificate: CertificateStatus?): String? =
     certificate?.takeIf { it.status == "issued" }?.downloadUrl?.let(::safeLearningUrl)
 
-@Serializable private data class ThreadRequest(@SerialName("class_id") val classId: String, val title: String, val content: String)
+// Only "Pengumuman" emails and notifies the students; without a badge the backend files the topic as "Tanya Jawab".
+private const val ANNOUNCEMENT_BADGE = "Pengumuman"
+@Serializable private data class ThreadRequest(@SerialName("class_id") val classId: String, val title: String, val content: String, val badge: String)
 @Serializable private data class CommentRequest(@SerialName("thread_id") val threadId: String, val content: String)
 @Serializable private data class CheckInRequest(val feedback: String?)
 @Serializable private data class GradesResponse(val data: Grades)
@@ -82,6 +85,7 @@ fun certificateDownloadUrl(certificate: CertificateStatus?): String? =
 
 interface ClassWorkspaceRepository {
     suspend fun threads(token: String, classId: String, page: Int): DiscussionPage
+    /** Posts an announcement: the only topics people start in a class ("Buat Pengumuman"). */
     suspend fun createThread(token: String, classId: String, title: String, content: String)
     suspend fun addComment(token: String, threadId: String, content: String)
     suspend fun grades(token: String, classId: String): Grades
@@ -99,20 +103,20 @@ class ApiClassWorkspaceRepository(
     override suspend fun threads(token: String, classId: String, page: Int): DiscussionPage {
         require(page > 0 && classId.isNotBlank())
         return json.decodeFromString(client.get(url("discussions/threads")) {
-            header(HttpHeaders.Authorization, "Bearer $token"); parameter("class_id", classId); parameter("page", page); parameter("limit", 20)
+            header(HttpHeaders.Authorization, "Bearer $token"); parameter("class_id", classId); parameter("page", page); parameter("limit", 100)
         }.checkedBody())
     }
 
     override suspend fun createThread(token: String, classId: String, title: String, content: String) {
-        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 160 && content.isNotBlank() && content.length <= 5000)
+        require(classId.isNotBlank() && title.isNotBlank() && title.length <= 160 && content.isNotBlank() && content.length <= TextLimits.TEACHING_TEXT)
         client.post(url("discussions/threads")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json)
-            setBody(json.encodeToString(ThreadRequest(classId, title.trim(), content.trim())))
+            setBody(json.encodeToString(ThreadRequest(classId, title.trim(), content.trim(), ANNOUNCEMENT_BADGE)))
         }.checkedBody()
     }
 
     override suspend fun addComment(token: String, threadId: String, content: String) {
-        require(threadId.isNotBlank() && content.isNotBlank() && content.length <= 2000)
+        require(threadId.isNotBlank() && content.isNotBlank() && content.length <= TextLimits.REPLY)
         client.post(url("discussions/comments")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json)
             setBody(json.encodeToString(CommentRequest(threadId, content.trim())))
@@ -128,7 +132,7 @@ class ApiClassWorkspaceRepository(
     ).data
 
     override suspend fun checkIn(token: String, meetingId: String, feedback: String?): MeetingAttendance {
-        require(feedback == null || feedback.length <= 2000)
+        require(feedback == null || feedback.length <= TextLimits.SHORT_FORM_TEXT)
         return json.decodeFromString<MeetingResponse>(client.post(url("learning/meetings/${meetingId.encodeURLPathPart()}/check-in")) {
             header(HttpHeaders.Authorization, "Bearer $token"); contentType(ContentType.Application.Json)
             setBody(json.encodeToString(CheckInRequest(feedback?.trim()?.ifEmpty { null })))

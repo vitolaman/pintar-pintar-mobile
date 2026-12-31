@@ -168,8 +168,8 @@ fun NotificationSettingsScreen() {
     val loaded = rememberLoad(app.session.token) { app.requireToken()?.let { app.graph.accountSettings.notificationPreferences(it) } ?: emptyMap() }
     var edits by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     val submit = rememberSubmit()
-    LoadContent(loaded, loading = {
-        SettingsPage("Notifikasi") { repeat(5) { PpSkeleton(Modifier.fillMaxWidth().height(52.dp)) } }
+    LoadContent(loaded, frame = { body -> SettingsPage("Notifikasi") { body() } }, loading = {
+        repeat(5) { PpSkeleton(Modifier.fillMaxWidth().height(52.dp)) }
     }) { stored ->
         val values = stored + edits
         FormScreen("Notifikasi", "Simpan Pengaturan", busy = submit.busy, primaryEnabled = edits.isNotEmpty(), onPrimary = {
@@ -437,10 +437,8 @@ fun BlockedUsersScreen() {
     }
 
     val loaded = rememberLoad(token, app.moderationRevision) { app.graph.community.blockedUsers(token) }
-    LoadContent(loaded, loading = {
-        SettingsPage("Pengguna Diblokir") {
-            repeat(3) { PpSkeleton(Modifier.fillMaxWidth().height(64.dp)) }
-        }
+    LoadContent(loaded, frame = { body -> SettingsPage("Pengguna Diblokir") { body() } }, loading = {
+        repeat(3) { PpSkeleton(Modifier.fillMaxWidth().height(64.dp)) }
     }) { users ->
         SettingsPage("Pengguna Diblokir") {
             Text(

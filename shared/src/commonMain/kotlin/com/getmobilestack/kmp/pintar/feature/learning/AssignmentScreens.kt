@@ -1,6 +1,7 @@
 package com.getmobilestack.kmp.pintar.feature.learning
 
 import androidx.compose.ui.text.style.TextDecoration
+import com.getmobilestack.kmp.pintar.app.BackFrame
 import com.getmobilestack.kmp.pintar.app.PublicProfileRoute
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -74,9 +76,11 @@ import com.getmobilestack.kmp.pintar.designsystem.PpStickyBar
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.designsystem.clearStickyBarWhileTyping
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
+import com.getmobilestack.kmp.pintar.designsystem.rememberListScrolled
 import com.getmobilestack.kmp.pintar.designsystem.staggerIn
 import com.getmobilestack.kmp.pintar.designsystem.toneColors
 import com.getmobilestack.kmp.pintar.learning.Assignment
@@ -84,6 +88,8 @@ import com.getmobilestack.kmp.pintar.learning.Question
 import com.getmobilestack.kmp.pintar.learning.QuizAnswer
 import com.getmobilestack.kmp.pintar.learning.assignmentFileError
 import com.getmobilestack.kmp.pintar.learning.safeLearningUrl
+import com.getmobilestack.kmp.pintar.text.TextLimits
+import com.getmobilestack.kmp.pintar.text.UserText
 import io.github.vinceglb.filekit.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.core.PickerType
 import io.github.vinceglb.filekit.core.PlatformFile
@@ -148,8 +154,9 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
             uploadedAsset = null
         }
     }
-    PpScreen {
-        LoadContent(list, loading = { Column { PpTopBar("Tugas", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(160.dp), PpShapes.card) } }) { items ->
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LoadContent(list, frame = { BackFrame("Tugas", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(160.dp), PpShapes.card) }) { items ->
             val a = items.firstOrNull { it.id == assignmentId }
             if (a == null) {
                 Column { PpTopBar("Tugas", onBack = app.nav::back); PpEmptyState(Lucide.FileText, "Tugas tidak ditemukan") }
@@ -157,7 +164,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
             }
             val submitted = a.submission?.status in setOf("submitted", "graded")
             val locked = submitted && a.isPastDue
-            LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 120.dp)) {
                 item { PpTopBar(a.title, onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -168,7 +175,7 @@ fun AssignmentDetailScreen(classId: String, assignmentId: String) = SignedIn("Tu
                         PpCard(Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 PpText("Instruksi", Pp.type.h3, heading = true)
-                                Text(a.description?.takeIf { it.isNotBlank() } ?: "Tidak ada instruksi tambahan.", style = Pp.type.body, color = Pp.colors.text)
+                                UserText(a.description?.takeIf { it.isNotBlank() } ?: "Tidak ada instruksi tambahan.", style = Pp.type.body, color = Pp.colors.text, linkColor = Pp.colors.primary)
                                 Text("Format: PDF, DWG, atau ZIP · maksimal 20 MB", style = Pp.type.xs, color = Pp.colors.text2)
                             }
                         }
@@ -298,8 +305,9 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
     val answers = remember { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Assignment?>(null) }
-    PpScreen {
-        LoadContent(quiz, loading = { Column { PpTopBar("Quiz", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) } }) { q ->
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LoadContent(quiz, frame = { BackFrame("Quiz", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(240.dp), PpShapes.card) }) { q ->
             if (q == null) {
                 NotOwnedState(
                     "Quiz",
@@ -312,7 +320,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
             val submission = result?.submission ?: q.submission
             val done = submission?.status in setOf("submitted", "graded")
             val answered = q.questions.count { !answers[it.id].isNullOrBlank() }
-            LazyColumn(contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.clearStickyBarWhileTyping(), state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { PpTopBar(q.title, onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,7 +329,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
                             Text(if (done) "Sudah dikirim" else "$answered dari ${q.questions.size} terjawab", style = Pp.type.smStrong, color = Pp.colors.text)
                         }
                         PpProgress(if (done) 1f else if (q.questions.isEmpty()) 0f else answered / q.questions.size.toFloat(), height = 6.dp)
-                        q.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.sm, color = Pp.colors.text2) }
+                        q.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.sm, color = Pp.colors.text2, linkColor = Pp.colors.primary) }
                         q.due?.let { Text("Tenggat ${formatDate(it, withTime = true)}", style = Pp.type.xs, color = Pp.colors.text2) }
                     }
                 }
@@ -393,7 +401,7 @@ private fun QuestionCard(index: Int, question: Question, answer: String, enabled
                     }
                 }
             } else {
-                PpTextField(answer, { onAnswer(it.take(10000)) }, placeholder = "Tulis jawabanmu", singleLine = false, minLines = 4, enabled = enabled)
+                PpTextField(answer, { onAnswer(it.take(TextLimits.TEACHING_TEXT)) }, placeholder = "Tulis jawabanmu", singleLine = false, minLines = 4, enabled = enabled)
             }
         }
     }
@@ -406,14 +414,25 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
     val app = LocalApp.current
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    val meeting = rememberLoad(meetingId, token) { app.graph.classWorkspace.meeting(token, meetingId) }
+    val meeting = rememberLoad(meetingId, token) { unlessNotOwned { app.graph.classWorkspace.meeting(token, meetingId) } }
     var feedback by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    PpScreen {
-        LoadContent(meeting, loading = { Column { PpTopBar("Sesi Live", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) } }) { data ->
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LoadContent(meeting, frame = { BackFrame("Sesi Live", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(200.dp), PpShapes.card) }) { data ->
+            if (data == null) {
+                // Older notifications still open a session that was cancelled since.
+                NotOwnedState(
+                    "Sesi Live",
+                    "Sesi ini tidak tersedia.",
+                    "Sesi sudah dibatalkan atau kamu tidak terdaftar di bootcamp-nya.",
+                    "Kembali",
+                ) { app.nav.back() }
+                return@LoadContent
+            }
             val m = data.meeting
             val attended = data.myAttendance
-            LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
                 item { PpTopBar("Sesi Live", onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -456,7 +475,7 @@ fun MeetingScreen(meetingId: String) = SignedIn("Sesi Live") { token ->
                                 } else if (!m.hasStarted) {
                                     Text("Absensi dibuka saat sesi dimulai.", style = Pp.type.sm, color = Pp.colors.text2)
                                 } else {
-                                    PpTextField(feedback, { feedback = it.take(1000) }, label = "Masukan untuk sesi (opsional)", placeholder = "Apa yang kamu pelajari hari ini?", singleLine = false, minLines = 3)
+                                    PpTextField(feedback, { feedback = it.take(TextLimits.SHORT_FORM_TEXT) }, label = "Masukan untuk sesi (opsional)", placeholder = "Apa yang kamu pelajari hari ini?", singleLine = false, minLines = 3)
                                     PpButton("Catat Kehadiran", {
                                         busy = true
                                         scope.launch {
@@ -485,27 +504,28 @@ fun OwnedProductScreen(productId: String) = SignedIn("Produk Saya") { token ->
     val scope = rememberCoroutineScope()
     val product = rememberLoad(productId, token) { unlessNotOwned { app.graph.learning.getProduct(token, productId) } }
     var busy by remember { mutableStateOf(false) }
-    PpScreen {
-        LoadContent(product, loading = { Column { PpTopBar("Produk Saya", onBack = app.nav::back); PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) } }) { p ->
+    val listState = rememberLazyListState()
+    PpScreen(statusBarScrim = rememberListScrolled(listState)) {
+        LoadContent(product, frame = { BackFrame("Produk Saya", it) }, loading = { PpSkeleton(Modifier.padding(16.dp).fillMaxWidth().height(220.dp), PpShapes.card) }) { p ->
             if (p == null) {
                 NotOwnedState("Produk Saya", "Kamu belum memiliki akses ke produk ini.", "File dan petunjuk produk tersedia untuk akun yang memiliki akses.", "Kembali") {
                     app.nav.back()
                 }
                 return@LoadContent
             }
-            LazyColumn(contentPadding = PaddingValues(bottom = 40.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
                 item { PpTopBar("Produk Saya", onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         PpRemoteImage(p.coverUrl, null, Modifier.fillMaxWidth().height(200.dp).clip(PpShapes.card))
                         PpBadge("Produk Digital", BadgeTone.Green)
                         PpText(p.title, Pp.type.h1, heading = true)
-                        p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = Pp.type.body, color = Pp.colors.text) }
+                        p.description?.takeIf { it.isNotBlank() }?.let { UserText(it, style = Pp.type.body, color = Pp.colors.text, linkColor = Pp.colors.primary) }
                         p.instructions?.takeIf { it.isNotBlank() }?.let {
                             PpCard(Modifier.fillMaxWidth(), color = Pp.colors.primarySoft) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Petunjuk dari merchant", style = Pp.type.smStrong, color = Pp.colors.text)
-                                    Text(it, style = Pp.type.sm, color = Pp.colors.text)
+                                    UserText(it, style = Pp.type.sm, color = Pp.colors.text, linkColor = Pp.colors.primary)
                                 }
                             }
                         }

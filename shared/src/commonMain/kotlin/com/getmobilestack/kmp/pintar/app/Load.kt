@@ -19,6 +19,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WifiOff
 import com.getmobilestack.kmp.pintar.account.AccountApiException
 import com.getmobilestack.kmp.pintar.designsystem.PpEmptyState
+import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
 import kotlinx.coroutines.CancellationException
 
 /** State of a screen's remote data. */
@@ -70,26 +71,42 @@ private val roleNotFound = mapOf(
 internal fun missingRole(error: Throwable, workspace: Workspace): Workspace? =
     workspace.takeIf { error is AccountApiException && error.statusCode == 404 && error.message in roleNotFound[workspace].orEmpty() }
 
-/** Renders loading, error (with retry) or content for a [Loaded] value. */
+/** A back button above [body]: the [LoadContent] frame of a page whose content draws its own top bar. */
+@Composable
+fun BackFrame(title: String? = null, body: @Composable () -> Unit) {
+    val app = LocalApp.current
+    Column { PpTopBar(title, onBack = app.nav::back); body() }
+}
+
+/**
+ * Renders loading, error (with retry) or content for a [Loaded] value. A page that draws its top bar inside [content]
+ * must pass a [frame] with a back button: it surrounds loading and errors, which would otherwise leave no way back.
+ */
 @Composable
 fun <T> LoadContent(
     loaded: Loaded<T>,
     loading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    frame: @Composable (body: @Composable () -> Unit) -> Unit = { body -> body() },
     content: @Composable (T) -> Unit,
 ) {
     when (val s = loaded.state) {
-        Load.Loading -> loading()
-        is Load.Failed -> Column(modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.Center) {
-            if (s.missingRole != null) {
-                RoleMissing(s.missingRole)
-            } else if (s.unauthorized) {
-                val app = LocalApp.current
-                PpEmptyState(Lucide.LogIn, "Masuk dulu", subtitle = s.message, actionLabel = "Masuk", onAction = { app.nav.open(LoginRoute) })
-            } else {
-                PpEmptyState(Lucide.WifiOff, "Gagal memuat", subtitle = s.message, actionLabel = "Coba Lagi", onAction = loaded.retry)
-            }
-        }
+        Load.Loading -> frame(loading)
+        is Load.Failed -> frame { LoadFailure(s, loaded.retry, modifier) }
         is Load.Ready -> content(s.value)
+    }
+}
+
+@Composable
+private fun LoadFailure(s: Load.Failed, retry: () -> Unit, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.Center) {
+        if (s.missingRole != null) {
+            RoleMissing(s.missingRole)
+        } else if (s.unauthorized) {
+            val app = LocalApp.current
+            PpEmptyState(Lucide.LogIn, "Masuk dulu", subtitle = s.message, actionLabel = "Masuk", onAction = { app.nav.open(LoginRoute) })
+        } else {
+            PpEmptyState(Lucide.WifiOff, "Gagal memuat", subtitle = s.message, actionLabel = "Coba Lagi", onAction = retry)
+        }
     }
 }

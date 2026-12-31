@@ -60,7 +60,6 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheck
-import com.composables.icons.lucide.CircleUserRound
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.LayoutGrid
@@ -71,15 +70,23 @@ import com.composables.icons.lucide.Package
 import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Wallet
+import com.getmobilestack.kmp.pintar.account.SavedAccountStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
+import com.getmobilestack.kmp.pintar.account.otherAccounts
 import com.getmobilestack.kmp.pintar.designsystem.LocalNavAnimatedScope
 import com.getmobilestack.kmp.pintar.designsystem.LocalSharedScope
+import com.getmobilestack.kmp.pintar.designsystem.LocalSplashShown
 import com.getmobilestack.kmp.pintar.designsystem.NavItem
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
 import com.getmobilestack.kmp.pintar.designsystem.PpShapes
 import com.getmobilestack.kmp.pintar.designsystem.PpTheme
+import com.getmobilestack.kmp.pintar.feature.account.ProfileDestination
+import com.getmobilestack.kmp.pintar.feature.account.ProfileMenuOverlay
 import com.getmobilestack.kmp.pintar.feature.account.accountGraph
+import com.getmobilestack.kmp.pintar.feature.account.destinationOf
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuAvailable
+import com.getmobilestack.kmp.pintar.feature.account.profileMenuEntries
 import com.getmobilestack.kmp.pintar.feature.auth.authGraph
 import com.getmobilestack.kmp.pintar.feature.community.communityGraph
 import com.getmobilestack.kmp.pintar.feature.discover.discoverGraph
@@ -92,10 +99,12 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.reflect.KClass
 
 /** Everything a screen needs: repositories, session, navigation and snackbar messages. */
@@ -116,7 +125,11 @@ class AppScope(
     fun alert(text: String) = show(SnackbarMessage(text, isError = true))
 
     /** Shows the Indonesian sentence for a failed action ([userMessage]). */
-    fun failure(error: Throwable, fallback: String = GENERIC_MESSAGE) = alert(userMessage(error, fallback))
+    fun failure(error: Throwable, fallback: String = GENERIC_MESSAGE) {
+        // Leaving a screen cancels its running action. That is not a failure, and the request may have succeeded.
+        if (error is CancellationException) return
+        alert(userMessage(error, fallback))
+    }
 
     private fun show(visuals: SnackbarMessage) {
         scope.launch {
@@ -252,9 +265,9 @@ class AppScope(
             return true
         }
 
-        if (session.workspace.value != Workspace.Learner) {
-            session.switchWorkspace(Workspace.Learner)
-        }
+        // Also when already in the learner area: on a cold start the saved Merchant or Mentor mode is restored once the
+        // profile loads, which would replace the page this link just opened.
+        session.switchWorkspace(Workspace.Learner)
         if (nav.root != PortalRoute) {
             nav.resetTo(PortalRoute)
             if (target.route != PortalRoute) {
@@ -278,6 +291,7 @@ class AppScope(
     fun signOut(showNotice: Boolean = true) {
         if (signingOut) return
         signingOut = true
+        switching?.cancel()
         val authToken = session.token
         scope.launch {
             try {
@@ -285,16 +299,72 @@ class AppScope(
                     pushTokens.unregisterBeforeSignOut(authToken, AppExternalBridge.pushTokens.value)
                 }
             } finally {
-                session.signOut()
+                val erased = try {
+                    session.signOut()
+                    true
+                } catch (_: IllegalStateException) {
+                    false
+                }
                 scope.launch { runCatching { GoogleSignIn.forgetAccount() } }
                 unreadNotifications = 0
                 pendingDeepLink = null
                 pendingNotificationId = null
                 nav.resetTo(PortalRoute)
+                nav.forgetTabs()
                 signingOut = false
-                if (showNotice) message("Kamu sudah keluar")
+                when {
+                    !erased -> alert("Data masuk belum terhapus dari HP ini. Buka ulang aplikasi, lalu keluar sekali lagi.")
+                    showNotice -> message("Kamu sudah keluar")
+                }
             }
         }
+    }
+
+    /** The saved account being checked for a switch, shown with a spinner in the menu. */
+    var switchingAccountId by mutableStateOf<String?>(null)
+        private set
+    private var switching: Job? = null
+
+    /**
+     * Switches to a saved account ("Ganti akun"). The device's push registration follows the new token through
+     * [syncPushToken]; the backend reassigns the device token to the account that registers it last.
+     */
+    fun switchAccount(id: String) {
+        if (switchingAccountId != null || signingOut) return
+        switchingAccountId = id
+        switching = scope.launch {
+            try {
+                when (val result = session.switchTo(id)) {
+                    is AccountSwitch.Switched -> {
+                        unreadNotifications = 0
+                        pendingDeepLink = null
+                        pendingNotificationId = null
+                        nav.resetTo(PortalRoute)
+                        nav.forgetTabs()
+                        message("Sekarang masuk sebagai ${result.name}")
+                    }
+                    AccountSwitch.Expired -> {
+                        alert("Sesi akun ini sudah berakhir. Masuk lagi.")
+                        nav.open(LoginRoute)
+                    }
+                    AccountSwitch.Failed -> alert("Gagal mengganti akun. Coba lagi.")
+                    AccountSwitch.Superseded -> Unit
+                }
+            } finally {
+                switchingAccountId = null
+            }
+        }
+    }
+
+    /**
+     * "Tambah akun": sign-in over the current account, which stays saved. It starts from a fresh portal, so the new
+     * account never lands on the previous one's screen, search or revealed balance.
+     */
+    fun addAccount() {
+        session.switchWorkspace(Workspace.Learner)
+        nav.resetTo(PortalRoute)
+        nav.forgetTabs()
+        nav.open(LoginRoute)
     }
 
     /** Token for calls that need sign-in; opens the login screen and returns null when signed out. */
@@ -330,6 +400,11 @@ class Navigator(val controller: NavHostController) {
         restoreState = true
     }
 
+    /** Drops the state each tab saved (search, filters, a revealed balance), so the next account starts clean. */
+    fun forgetTabs() {
+        (learnerTabs + merchantTabs + mentorTabs).forEach { controller.clearBackStack(it.route) }
+    }
+
     /** Clears the stack and shows a workspace's first tab (after sign-in or a workspace switch). */
     fun resetTo(route: Any) {
         root = route
@@ -346,21 +421,23 @@ private val learnerTabs = listOf(
     Tab(NavItem("portal", Lucide.LayoutGrid, "Portal Saya"), PortalRoute, PortalRoute::class),
     Tab(NavItem("community", Lucide.Users, "Komunitas"), CommunityRoute, CommunityRoute::class),
     Tab(NavItem("career", Lucide.Briefcase, "Karir"), JobsRoute, JobsRoute::class),
-    Tab(NavItem("account", Lucide.CircleUserRound, "Akun"), AccountRoute, AccountRoute::class),
+    Tab(NavItem("account", Lucide.Menu, "Menu"), AccountRoute, AccountRoute::class),
 )
 private val merchantTabs = listOf(
     Tab(NavItem("m-dashboard", Lucide.LayoutDashboard, "Dashboard"), MerchantDashboardRoute, MerchantDashboardRoute::class),
     Tab(NavItem("m-sales", Lucide.ReceiptText, "Penjualan"), MerchantSalesRoute, MerchantSalesRoute::class),
     Tab(NavItem("m-products", Lucide.Package, "Produk"), MerchantProductsRoute, MerchantProductsRoute::class),
     Tab(NavItem("m-balance", Lucide.Wallet, "Saldo"), MerchantBalanceRoute, MerchantBalanceRoute::class),
-    Tab(NavItem("m-more", Lucide.Menu, "Lainnya"), MerchantMoreRoute, MerchantMoreRoute::class),
+    // The last tab of every mode opens the account menu, so it shows the same menu icon everywhere (Rexi,
+    // 2026-12-17); its Lainnya page is "Menu Merchant" in that menu.
+    Tab(NavItem("m-more", Lucide.Menu, "Menu"), MerchantMoreRoute, MerchantMoreRoute::class),
 )
 private val mentorTabs = listOf(
     Tab(NavItem("t-home", Lucide.House, "Beranda"), MentorHomeRoute, MentorHomeRoute::class),
     Tab(NavItem("t-classes", Lucide.BookOpen, "Kelas"), MentorClassesRoute, MentorClassesRoute::class),
     Tab(NavItem("t-discussion", Lucide.MessagesSquare, "Diskusi"), MentorDiscussionRoute, MentorDiscussionRoute::class),
     Tab(NavItem("t-applications", Lucide.Briefcase, "Lamaran"), MentorApplicationsRoute, MentorApplicationsRoute::class),
-    Tab(NavItem("t-account", Lucide.CircleUserRound, "Akun"), MentorAccountRoute, MentorAccountRoute::class),
+    Tab(NavItem("t-account", Lucide.Menu, "Menu"), MentorAccountRoute, MentorAccountRoute::class),
 )
 
 private fun tabsFor(workspace: Workspace) = when (workspace) {
@@ -400,12 +477,12 @@ inline fun <reified T : Any> NavGraphBuilder.screen(noinline content: @Composabl
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
+fun PintarRoot(sessionStore: SessionStore, savedAccounts: SavedAccountStore, preferences: PreferenceStore) {
     val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     val graph = remember { AppGraph(createApiClient()) }
     DisposableEffect(Unit) { onDispose { graph.client.close(); appScope.cancel() } }
     val session = remember {
-        SessionController(sessionStore, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
+        SessionController(sessionStore, savedAccounts, preferences, graph.account, appScope).also { graph.client.reportRejectedTokens(it::onUnauthorized) }
     }
     val pushTokenController = remember {
         PushTokenController(
@@ -428,7 +505,9 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
     val hazeState = remember { HazeState() }
 
     PpTheme(theme) {
-        CompositionLocalProvider(LocalApp provides app) {
+        // Cold-start splash only: saved state keeps it from replaying after rotation or process restore.
+        var splashDone by rememberSaveable { mutableStateOf(false) }
+        CompositionLocalProvider(LocalApp provides app, LocalSplashShown provides !splashDone) {
             Box(Modifier.fillMaxSize().background(Pp.colors.bg)) {
                 SharedTransitionLayout(Modifier.fillMaxSize().haze(hazeState)) {
                     CompositionLocalProvider(LocalSharedScope provides this) {
@@ -486,6 +565,7 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 LaunchedEffect(app) {
                     AppExternalBridge.refreshSignals.collect {
                         if (session.isSignedIn) {
+                            if (session.profile.value == null) session.refreshProfile()
                             app.refreshUnreadNotifications()
                             PlatformPush.refreshToken()
                             // An unchanged token emits nothing, so a registration that failed earlier is retried here.
@@ -499,6 +579,49 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                 }
                 val tabs = tabsFor(workspace)
                 val current = tabs.firstOrNull { tab -> entry?.destination?.hasRoute(tab.type) == true }
+                var profileMenuOpen by remember { mutableStateOf(false) }
+                val signedIn = currentSession != null
+                val profileMenu = remember(signedIn, currentProfile, workspace) {
+                    profileMenuEntries(currentProfile.takeIf { signedIn }, workspace)
+                }
+                val menuAvailable = profileMenuAvailable(profileMenu)
+                val showProfileMenu = profileMenuOpen && current != null && menuAvailable
+                val savedAccounts by session.accounts.collectAsState()
+                LaunchedEffect(showProfileMenu) { if (!showProfileMenu) profileMenuOpen = false }
+                // A switch or another sign-in changes the account; the menu closes on it.
+                LaunchedEffect(currentSession?.token) { profileMenuOpen = false }
+                ProfileMenuOverlay(
+                    visible = showProfileMenu,
+                    profile = currentProfile,
+                    entries = profileMenu,
+                    workspace = workspace,
+                    otherAccounts = otherAccounts(savedAccounts, currentSession?.user?.id),
+                    switchingAccountId = app.switchingAccountId,
+                    onChoose = { choice ->
+                        profileMenuOpen = false
+                        when (val destination = destinationOf(choice, workspace)) {
+                            is ProfileDestination.Tab -> navigator.switchTab(destination.route)
+                            is ProfileDestination.Page -> navigator.open(destination.route)
+                            is ProfileDestination.Mode -> {
+                                val target = destination.workspace
+                                if (session.switchWorkspace(target)) {
+                                    navigator.resetTo(rootOf(target))
+                                    destination.tab?.takeIf { it != rootOf(target) }?.let(navigator::switchTab)
+                                } else {
+                                    // The role disappeared after the profile loaded; stay in the current mode.
+                                    app.alert("Akun kamu belum memiliki akses ke ruang kerja tersebut.")
+                                }
+                            }
+                            ProfileDestination.SignOut -> app.signOut()
+                        }
+                    },
+                    onSwitchAccount = app::switchAccount,
+                    onAddAccount = {
+                        profileMenuOpen = false
+                        app.addAccount()
+                    },
+                    onDismiss = { profileMenuOpen = false },
+                )
                 AnimatedVisibility(
                     visible = current != null,
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -508,7 +631,15 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                     PpFloatingNavBar(
                         items = tabs.map { it.item },
                         selectedKey = current?.item?.key ?: tabs.first().item.key,
-                        onSelect = { selected -> tabs.first { it.item.key == selected.key }.let { navigator.switchTab(it.route) } },
+                        onSelect = { selected ->
+                            val tab = tabs.first { it.item.key == selected.key }
+                            if (tab == tabs.last() && menuAvailable) {
+                                profileMenuOpen = !profileMenuOpen
+                            } else {
+                                profileMenuOpen = false
+                                navigator.switchTab(tab.route)
+                            }
+                        },
                         hazeState = hazeState,
                     )
                 }
@@ -522,8 +653,6 @@ fun PintarRoot(sessionStore: SessionStore, preferences: PreferenceStore) {
                         Text(data.visuals.message, style = Pp.type.sm, color = Color.White, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
-                // Cold-start splash only: saved state keeps it from replaying after rotation or process restore.
-                var splashDone by rememberSaveable { mutableStateOf(false) }
                 AnimatedVisibility(!splashDone, enter = EnterTransition.None, exit = fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.04f)) {
                     PintarSplash(onFinished = { splashDone = true })
                 }

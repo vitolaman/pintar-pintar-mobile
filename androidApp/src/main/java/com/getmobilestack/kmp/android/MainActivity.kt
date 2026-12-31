@@ -12,6 +12,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.getmobilestack.kmp.pintar.account.AccountSession
+import com.getmobilestack.kmp.pintar.account.SavedAccount
+import com.getmobilestack.kmp.pintar.account.SavedAccountStore
+import com.getmobilestack.kmp.pintar.account.SecureSavedAccountStore
 import com.getmobilestack.kmp.pintar.account.SecureSessionStore
 import com.getmobilestack.kmp.pintar.account.SessionStore
 import com.getmobilestack.kmp.pintar.app.AndroidPushHooks
@@ -34,10 +37,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        // One encrypted store holds the session and the accounts saved for "Ganti akun".
+        val vault by lazy { KVault(applicationContext, "pintar_secure_session") }
         val sessionStore = object : SessionStore {
-            private val delegate by lazy { SecureSessionStore(KVault(applicationContext, "pintar_secure_session")) }
+            private val delegate by lazy { SecureSessionStore(vault) }
             override fun load() = delegate.load()
             override fun save(session: AccountSession) = delegate.save(session)
+            override fun clear() = delegate.clear()
+        }
+        val savedAccounts = object : SavedAccountStore {
+            private val delegate by lazy { SecureSavedAccountStore(vault) }
+            override fun load() = delegate.load()
+            override fun save(accounts: List<SavedAccount>) = delegate.save(accounts)
             override fun clear() = delegate.clear()
         }
         // Non-secret UI preferences only (theme, workspace); the session token stays in the encrypted store.
@@ -62,7 +73,7 @@ class MainActivity : ComponentActivity() {
             handleExternalIntent(intent)
         }
 
-        setContent { PintarRoot(sessionStore, preferences) }
+        setContent { PintarRoot(sessionStore, savedAccounts, preferences) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -85,12 +96,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleExternalIntent(incoming: Intent?) {
         if (incoming == null) return
-        val deepLinkPath = incoming.getStringExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)?.trim()
-        val notificationId = incoming.getStringExtra(PushRuntime.EXTRA_NOTIFICATION_ID)?.trim()
-        if (!deepLinkPath.isNullOrEmpty()) {
-            incoming.removeExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)
-            incoming.removeExtra(PushRuntime.EXTRA_NOTIFICATION_ID)
-            AppExternalBridge.emitNavigation(deepLinkPath, notificationId)
+        val deepLinkPath = incoming.getStringExtra(PushRuntime.EXTRA_DEEP_LINK_PATH)
+        if (!deepLinkPath.isNullOrBlank()) {
+            AppExternalBridge.emitNotification(
+                type = incoming.getStringExtra(PushRuntime.EXTRA_TYPE),
+                deepLinkPath = deepLinkPath,
+                refType = incoming.getStringExtra(PushRuntime.EXTRA_REF_TYPE),
+                refId = incoming.getStringExtra(PushRuntime.EXTRA_REF_ID),
+                notificationId = incoming.getStringExtra(PushRuntime.EXTRA_NOTIFICATION_ID),
+            )
+            PushRuntime.TAP_EXTRAS.forEach(incoming::removeExtra)
             return
         }
         if (incoming.action == Intent.ACTION_VIEW) {

@@ -45,6 +45,14 @@ data class NavItem(val key: String, val icon: ImageVector, val label: String)
 /** Space screens leave at the bottom so content can scroll above the floating bar. */
 val FloatingNavSpace = 104.dp
 
+/** Side margin of the floating bar. */
+val FloatingNavMargin = 14.dp
+private val FloatingNavBottomGap = 12.dp
+private val FloatingNavHeight = 64.dp
+
+/** Distance from the bottom system inset to the top edge of the floating bar, for menus that open above it. */
+val FloatingNavTop = FloatingNavBottomGap + FloatingNavHeight
+
 /**
  * Floating glass tab bar of design B, icons only (owner revision 2026-11-24). The selected item is a blue pill
  * that springs in; labels stay as accessibility names.
@@ -57,12 +65,12 @@ fun PpFloatingNavBar(items: List<NavItem>, selectedKey: String, onSelect: (NavIt
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+            .padding(start = FloatingNavMargin, end = FloatingNavMargin, bottom = FloatingNavBottomGap)
             .ppShadow(shape, c, 18.dp)
             .clip(shape)
             .hazeChild(hazeState, style = HazeStyle(backgroundColor = c.surface, tint = HazeTint(c.navBg), blurRadius = 24.dp))
             .border(1.dp, c.navLine, shape)
-            .height(64.dp)
+            .height(FloatingNavHeight)
             .padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
