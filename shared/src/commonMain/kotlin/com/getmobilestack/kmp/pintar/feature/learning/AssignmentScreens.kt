@@ -76,6 +76,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpStickyBar
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.designsystem.clearStickyBarWhileTyping
 import com.getmobilestack.kmp.pintar.designsystem.formatDate
 import com.getmobilestack.kmp.pintar.designsystem.formatWibTime
 import com.getmobilestack.kmp.pintar.designsystem.pressable
@@ -319,7 +320,7 @@ fun QuizScreen(classId: String, assignmentId: String) = SignedIn("Quiz") { token
             val submission = result?.submission ?: q.submission
             val done = submission?.status in setOf("submitted", "graded")
             val answered = q.questions.count { !answers[it.id].isNullOrBlank() }
-            LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.clearStickyBarWhileTyping(), state = listState, contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { PpTopBar(q.title, onBack = app.nav::back) }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

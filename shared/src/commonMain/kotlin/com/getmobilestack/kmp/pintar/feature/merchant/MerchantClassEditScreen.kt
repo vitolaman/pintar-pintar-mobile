@@ -43,6 +43,7 @@ import com.getmobilestack.kmp.pintar.designsystem.PpTabs
 import com.getmobilestack.kmp.pintar.designsystem.PpText
 import com.getmobilestack.kmp.pintar.designsystem.PpTextField
 import com.getmobilestack.kmp.pintar.designsystem.PpTopBar
+import com.getmobilestack.kmp.pintar.designsystem.clearStickyBarWhileTyping
 import com.getmobilestack.kmp.pintar.designsystem.formatRupiah
 import com.getmobilestack.kmp.pintar.text.TextLimits
 import kotlinx.coroutines.launch
@@ -103,7 +104,7 @@ fun MerchantClassEditScreen(route: MerchantClassEditRoute) {
                 return@Column
             }
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
+                Modifier.clearStickyBarWhileTyping().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 PpTextField(title, { title = it.take(255) }, label = "Judul kelas", placeholder = "Contoh: AutoCAD 2D untuk Pemula", error = if (attempted) titleError else null)
