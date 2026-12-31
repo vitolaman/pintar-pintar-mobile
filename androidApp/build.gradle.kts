@@ -14,8 +14,8 @@ android {
         applicationId = "id.pintarpintar.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.0.3"
+        versionCode = 4
+        versionName = "1.0.4"
     }
     signingConfigs {
         val prop = Properties().apply {
