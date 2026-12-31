@@ -24,10 +24,14 @@ import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,7 +45,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.getmobilestack.kmp.pintar.designsystem.PlatformBackHandler
+import com.getmobilestack.kmp.pintar.learning.PlayerLink
 import com.getmobilestack.kmp.pintar.learning.VideoPlayback
+import com.getmobilestack.kmp.pintar.learning.youTubePlayerLink
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -75,6 +82,7 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val ended = rememberUpdatedState(onEnded)
+    val links = rememberUpdatedState(LocalUriHandler.current)
 
     when (playback) {
         is VideoPlayback.File -> {
@@ -212,15 +220,29 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
         }
 
         is VideoPlayback.YouTube -> {
-            var customViewDialog: Dialog? = remember(context) { null }
+            // Shown in the activity's own window. A dialog's window becomes visible only a moment later, and YouTube
+            // pauses the video while its page counts as hidden.
+            var fullscreenHost by remember(context) { mutableStateOf<View?>(null) }
             var customViewCallback: WebChromeClient.CustomViewCallback? = remember(context) { null }
 
             fun hideCustomView() {
-                customViewDialog?.dismiss()
+                val host = fullscreenHost ?: return
+                fullscreenHost = null
+                (host.parent as? ViewGroup)?.removeView(host)
+                (host as ViewGroup).removeAllViews()
+                val callback = customViewCallback
+                customViewCallback = null
+                callback?.onCustomViewHidden()
+                setSystemBarsVisible(activity?.window, true)
+                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
+
+            PlatformBackHandler(enabled = fullscreenHost != null) { hideCustomView() }
 
             val web = remember(context) {
                 WebView(context).apply {
+                    // Without these a WebView wraps its content and gives the page no height: the video plays unseen.
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setBackgroundColor(Color.BLACK)
                     keepScreenOn = true
                     settings.javaScriptEnabled = true
@@ -231,53 +253,31 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                             if (request?.isForMainFrame != true) return false
-                            val uri = request.url
-                            val host = uri.host?.lowercase()
-                            return uri.scheme != "https" || host !in setOf(
-                                "www.youtube.com",
-                                "youtube.com",
-                                "m.youtube.com",
-                                "www.youtube-nocookie.com",
-                            )
+                            val url = request.url.toString()
+                            val link = youTubePlayerLink(url)
+                            if (link == PlayerLink.OpenOutside) links.value.openUri(url)
+                            return link != PlayerLink.Stay
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
                         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                            if (view == null || customViewDialog?.isShowing == true) {
+                            val window = activity?.window
+                            if (view == null || window == null || fullscreenHost != null) {
                                 callback?.onCustomViewHidden()
                                 return
                             }
                             customViewCallback = callback
+                            val fill = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             val host = FrameLayout(context).apply {
                                 setBackgroundColor(Color.BLACK)
                                 keepScreenOn = true
-                                addView(
-                                    view,
-                                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-                                )
+                                isClickable = true // touches must not reach the page underneath
+                                addView(view, fill)
                             }
-                            val dialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen).apply {
-                                setContentView(
-                                    host,
-                                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-                                )
-                                window?.let { dialogWindow ->
-                                    WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
-                                    setSystemBarsVisible(dialogWindow, false)
-                                }
-                                setOnDismissListener {
-                                    host.removeAllViews()
-                                    val cb = customViewCallback
-                                    customViewCallback = null
-                                    customViewDialog = null
-                                    cb?.onCustomViewHidden()
-                                    setSystemBarsVisible(activity?.window, true)
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                                }
-                            }
-                            customViewDialog = dialog
-                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                            dialog.show()
+                            (window.decorView as ViewGroup).addView(host, fill)
+                            fullscreenHost = host
+                            setSystemBarsVisible(window, false)
+                            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         }
 
                         override fun onHideCustomView() {

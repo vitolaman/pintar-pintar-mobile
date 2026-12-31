@@ -67,6 +67,18 @@ class LearningRepositoryTest {
         assertNull(LearningVideo("v", "Video", videoUrl = "https://user:password@example.com/file", source = "file").playback())
     }
 
+    @Test fun `the YouTube player keeps the embed and sends other YouTube pages outside`() {
+        assertEquals(PlayerLink.Stay, youTubePlayerLink("https://www.youtube.com/embed/aqz-KE-bpKQ?playsinline=1"))
+        assertEquals(PlayerLink.Stay, youTubePlayerLink("https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ"))
+        assertEquals(PlayerLink.OpenOutside, youTubePlayerLink("https://www.youtube.com/watch?v=aqz-KE-bpKQ"))
+        assertEquals(PlayerLink.OpenOutside, youTubePlayerLink("https://m.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg"))
+        assertEquals(PlayerLink.Block, youTubePlayerLink("https://example.com/embed/aqz-KE-bpKQ"))
+        assertEquals(PlayerLink.Block, youTubePlayerLink("https://www.youtube.com.example.com/embed/x"))
+        assertEquals(PlayerLink.Block, youTubePlayerLink("http://www.youtube.com/embed/aqz-KE-bpKQ"))
+        assertEquals(PlayerLink.Block, youTubePlayerLink("intent://www.youtube.com/embed/x"))
+        assertEquals(PlayerLink.Block, youTubePlayerLink(null))
+    }
+
     @Test fun `certificate links require issued status and a web URL`() {
         assertEquals("https://cdn.example/cert.pdf", certificateDownloadUrl(CertificateStatus("issued", downloadUrl = "https://cdn.example/cert.pdf")))
         assertNull(certificateDownloadUrl(CertificateStatus("pending", downloadUrl = "https://cdn.example/cert.pdf")))

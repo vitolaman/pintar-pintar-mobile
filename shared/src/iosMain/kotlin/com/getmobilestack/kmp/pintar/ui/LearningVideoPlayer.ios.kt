@@ -8,7 +8,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.interop.UIKitView
 import androidx.compose.ui.interop.UIKitViewController
+import androidx.compose.ui.platform.LocalUriHandler
+import com.getmobilestack.kmp.pintar.learning.PlayerLink
 import com.getmobilestack.kmp.pintar.learning.VideoPlayback
+import com.getmobilestack.kmp.pintar.learning.youTubePlayerLink
 import platform.AVFoundation.*
 import platform.AVKit.AVPlayerViewController
 import platform.Foundation.*
@@ -20,15 +23,15 @@ import platform.WebKit.WKNavigationActionPolicy
 import platform.darwin.NSObject
 import kotlinx.cinterop.ExperimentalForeignApi
 
-private class YouTubeNavigationDelegate : NSObject(), WKNavigationDelegateProtocol {
+private class YouTubeNavigationDelegate(private val openOutside: (String) -> Unit) : NSObject(), WKNavigationDelegateProtocol {
     override fun webView(webView: WKWebView, decidePolicyForNavigationAction: WKNavigationAction, decisionHandler: (platform.WebKit.WKNavigationActionPolicy) -> Unit) {
         val action = decidePolicyForNavigationAction
         if (action.request.URL?.absoluteString == "about:blank") { decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow); return }
         if (action.targetFrame?.isMainFrame() == false) { decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow); return }
-        val url = action.request.URL
-        val host = url?.host?.lowercase()
-        val allowed = url?.scheme == "https" && host in setOf("www.youtube.com", "youtube.com", "m.youtube.com", "www.youtube-nocookie.com")
-        decisionHandler(if (allowed) WKNavigationActionPolicy.WKNavigationActionPolicyAllow else WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
+        val url = action.request.URL?.absoluteString
+        val link = youTubePlayerLink(url)
+        if (link == PlayerLink.OpenOutside && url != null) openOutside(url)
+        decisionHandler(if (link == PlayerLink.Stay) WKNavigationActionPolicy.WKNavigationActionPolicyAllow else WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
     }
 }
 
@@ -36,6 +39,7 @@ private class YouTubeNavigationDelegate : NSObject(), WKNavigationDelegateProtoc
 @Composable
 actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEnded: () -> Unit) {
     val ended = rememberUpdatedState(onEnded)
+    val links = rememberUpdatedState(LocalUriHandler.current)
     when (playback) {
         is VideoPlayback.File -> key(playback.url) {
             val nativePlayer: AVPlayer? = remember(playback.url) { NSURL.URLWithString(playback.url)?.let { AVPlayer.playerWithURL(it) } }
@@ -62,7 +66,7 @@ actual fun LearningVideoPlayer(playback: VideoPlayback, modifier: Modifier, onEn
             UIKitViewController(factory = { controller }, modifier = modifier, onRelease = { nativePlayer?.pause() })
         }
         is VideoPlayback.YouTube -> key(playback.id) {
-            val delegate = remember(playback.id) { YouTubeNavigationDelegate() }
+            val delegate = remember(playback.id) { YouTubeNavigationDelegate { links.value.openUri(it) } }
             val web = remember(playback.id) {
                 WKWebView(frame = kotlinx.cinterop.cValue { }, configuration = WKWebViewConfiguration().apply { allowsInlineMediaPlayback = true }).apply {
                     navigationDelegate = delegate
