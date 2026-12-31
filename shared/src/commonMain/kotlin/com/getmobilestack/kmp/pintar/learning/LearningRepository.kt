@@ -113,6 +113,24 @@ sealed interface VideoPlayback {
     data class External(val url: String) : VideoPlayback
 }
 
+/** What the embedded YouTube player does with a link that would replace its page. */
+enum class PlayerLink { Stay, OpenOutside, Block }
+
+private val YOUTUBE_HOSTS = setOf("www.youtube.com", "youtube.com", "m.youtube.com", "www.youtube-nocookie.com")
+
+/**
+ * The player only shows the embedded video. Its links to the channel or the video page would load all of YouTube inside
+ * the small player with no way back, so they open outside the app; any other site is blocked.
+ */
+fun youTubePlayerLink(url: String?): PlayerLink {
+    val parsed = safeLearningUrl(url)?.let(::Url) ?: return PlayerLink.Block
+    return when {
+        parsed.protocol.name != "https" || parsed.host.lowercase() !in YOUTUBE_HOSTS -> PlayerLink.Block
+        parsed.encodedPath.startsWith("/embed/") -> PlayerLink.Stay
+        else -> PlayerLink.OpenOutside
+    }
+}
+
 /** Only YouTube IDs are embedded; arbitrary links are not loaded into a privileged WebView. */
 fun LearningVideo.playback(): VideoPlayback? {
     if (source == "file" || (source == null && videoUrl != null)) return safeLearningUrl(videoUrl)?.let(VideoPlayback::File)

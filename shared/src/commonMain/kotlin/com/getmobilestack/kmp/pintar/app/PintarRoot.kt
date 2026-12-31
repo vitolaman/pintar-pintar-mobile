@@ -75,6 +75,7 @@ import com.getmobilestack.kmp.pintar.account.SessionStore
 import com.getmobilestack.kmp.pintar.account.otherAccounts
 import com.getmobilestack.kmp.pintar.designsystem.LocalNavAnimatedScope
 import com.getmobilestack.kmp.pintar.designsystem.LocalSharedScope
+import com.getmobilestack.kmp.pintar.designsystem.LocalSplashShown
 import com.getmobilestack.kmp.pintar.designsystem.NavItem
 import com.getmobilestack.kmp.pintar.designsystem.Pp
 import com.getmobilestack.kmp.pintar.designsystem.PpFloatingNavBar
@@ -504,7 +505,9 @@ fun PintarRoot(sessionStore: SessionStore, savedAccounts: SavedAccountStore, pre
     val hazeState = remember { HazeState() }
 
     PpTheme(theme) {
-        CompositionLocalProvider(LocalApp provides app) {
+        // Cold-start splash only: saved state keeps it from replaying after rotation or process restore.
+        var splashDone by rememberSaveable { mutableStateOf(false) }
+        CompositionLocalProvider(LocalApp provides app, LocalSplashShown provides !splashDone) {
             Box(Modifier.fillMaxSize().background(Pp.colors.bg)) {
                 SharedTransitionLayout(Modifier.fillMaxSize().haze(hazeState)) {
                     CompositionLocalProvider(LocalSharedScope provides this) {
@@ -650,8 +653,6 @@ fun PintarRoot(sessionStore: SessionStore, savedAccounts: SavedAccountStore, pre
                         Text(data.visuals.message, style = Pp.type.sm, color = Color.White, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
-                // Cold-start splash only: saved state keeps it from replaying after rotation or process restore.
-                var splashDone by rememberSaveable { mutableStateOf(false) }
                 AnimatedVisibility(!splashDone, enter = EnterTransition.None, exit = fadeOut(tween(320)) + scaleOut(tween(320), targetScale = 1.04f)) {
                     PintarSplash(onFinished = { splashDone = true })
                 }
